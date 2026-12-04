@@ -554,7 +554,8 @@ function makeFig(spec){
   f.opts = spec.opts || [{ label: spec.title }];
   const paper = spec.paperCtrls ? `<label>Paper speed <select class="spd"><option value="12.5">12.5 mm/s</option><option value="25" selected>25 mm/s</option><option value="50">50 mm/s</option></select></label><label>Gain <select class="gn"><option value="5">5 mm/mV</option><option value="10" selected>10 mm/mV</option><option value="20">20 mm/mV</option></select></label><label title="Second tracing with the V4–V6 electrodes moved to V4R, V8 and V9"><input type="checkbox" class="l15"> 15-lead</label>` : '';
   el.innerHTML = `<div class="fig-head"><h4>${spec.title}</h4>${paper}<label><input type="checkbox" class="lad"> Ladder diagram</label></div>` +
-    (f.opts.length > 1 && !spec.hideOpts ? `<div class="opts" role="group" aria-label="Examples">${f.opts.map((o, i) => `<button type="button" data-i="${i}">${o.label}</button>`).join('')}</div>` : '') +
+    (spec.matrix ? spec.matrix.map((m, gi) => `<div class="opts" role="group" aria-label="${m[0]}"><b style="font-size:13px;align-self:center;margin-right:4px">${m[0]}</b>${m[1].map((l, i) => `<button type="button" data-g="${gi}" data-v="${i}">${l}</button>`).join('')}</div>`).join('') : '') +
+    (f.opts.length > 1 && !spec.hideOpts && !spec.matrix ? `<div class="opts" role="group" aria-label="Examples">${f.opts.map((o, i) => `<button type="button" data-i="${i}">${o.label}</button>`).join('')}</div>` : '') +
     `<div class="ctrls"></div>` + (spec.hex ? `<div class="side">${hexSVG()}<p class="hexout" style="margin:0;flex:1 1 200px"></p></div>` : '') +
     `<div class="paper-wrap"><canvas role="img"></canvas></div>` +
     (spec.live ? `<div class="mon-bar"><b>Live rhythm strip</b><label>Lead <select class="tl">${['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'].map(l => `<option${l === 'II' ? ' selected' : ''}>${l}</option>`).join('')}</select></label>${spec.heart ? `<label>Speed <select class="tsp">${[[1,'1×'],[0.5,'½×'],[0.25,'¼×'],[0.1,'⅒×']].map(([v, l]) => `<option value="${v}"${v === (spec.tspeed || 1) ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}<button type="button" class="play">Pause</button></div><div class="monitor"><canvas class="tele" role="img" aria-label="Live scrolling rhythm strip"></canvas><div class="hr"><b>—</b><span>HR /min</span></div></div><div class="monitor"><canvas class="tlad" role="img" aria-label="Live ladder diagram"></canvas></div>` : '') +
@@ -571,7 +572,8 @@ function makeFig(spec){
     $('.gn', el).addEventListener('change', (e) => { f.gain = +e.target.value; drawFig(f); });
     $('.l15', el).addEventListener('change', (e) => { f.lead15 = e.target.checked; drawFig(f); });
   }
-  el.querySelectorAll('.opts button').forEach(b => b.addEventListener('click', () => select(+b.dataset.i)));
+  el.querySelectorAll('.opts button[data-i]').forEach(b => b.addEventListener('click', () => select(+b.dataset.i)));
+  if (spec.matrix){ f.mv = spec.matrix.map(() => 0); el.querySelectorAll('.opts button[data-g]').forEach(b => b.addEventListener('click', () => { f.mv[+b.dataset.g] = +b.dataset.v; select(f.mv.reduce((acc, v, g) => acc*spec.matrix[g][1].length + v, 0)); })); }
   $('.rev', el).addEventListener('click', () => { const m = $('.meas', el); m.hidden = !m.hidden; $('.rev', el).textContent = m.hidden ? 'Show measurements' : 'Hide measurements'; fillMeas(); });
   $('.new', el).addEventListener('click', () => { if (spec.mystery){ spec.mystery(f); return; } f.seed++; rebuild(); });
   if (spec.mystery) $('.ans', el).addEventListener('click', () => { const a = $('.answer', el); a.hidden = false; a.innerHTML = f.opt.answer; });
@@ -618,7 +620,8 @@ function makeFig(spec){
   }
   function select(i){
     f.idx = i; f.opt = f.opts[i]; f.P = mkP(f.opt);
-    el.querySelectorAll('.opts button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+    el.querySelectorAll('.opts button[data-i]').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+    if (spec.matrix){ let k = i; for (let g = spec.matrix.length - 1; g >= 0; g--){ const n = spec.matrix[g][1].length; f.mv[g] = k % n; k = Math.floor(k/n); } el.querySelectorAll('.opts button[data-g]').forEach(b => b.setAttribute('aria-pressed', String(f.mv[+b.dataset.g] === +b.dataset.v))); }
     const cap = $('.caption', el);
     const note = [f.opt.note, spec.note].filter(Boolean).join('</p><p style="margin:8px 0 0">');
     if (note){ cap.hidden = false; cap.innerHTML = note; } else cap.hidden = true;
@@ -1165,19 +1168,22 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { label: '1st degree', r: 'avb1', site: 'Slow conduction (not block) in the AV node: every impulse gets through, but late.' },
     { label: 'Mobitz I (Wenckebach)', r: 'mobitz1', set: { avnERP: 560, wk: 4 }, site: 'Block in the <b>AV node</b>: it conducts a little more slowly with each beat until one impulse fails, then recovers.',
       sliders: [{ key: 'wk', label: 'Conduction ratio (P waves : QRS)', min: 3, max: 6, step: 1, fmt: (n) => `${n}:${n-1}`, apply: (P, n) => { P.wk = n; P.avnERP = { 3: 640, 4: 560, 5: 530, 6: 510 }[n]; } }] },
-    { label: 'Mobitz II', r: 'mobitz2', p: 'rbbb', site: 'Block <b>below the AV node</b>. The right bundle is already blocked (wide QRS), so each dropped beat is a sudden failure of the left bundle.',
+    { label: 'Mobitz II', r: 'mobitz2', site: 'Block <b>below the AV node</b>, in the His–Purkinje system: the PR stays the same, then an impulse suddenly fails. In practice the QRS is often wide from coexisting bundle branch block.',
       sliders: [{ key: 'ratio', label: 'Conduction ratio (P waves : QRS)', min: 3, max: 6, step: 1, fmt: (n) => `${n}:${n-1}` }] },
     { label: '2:1', r: 'avb21', site: 'Every second impulse is blocked. This example is infranodal; see the next section for why one strip cannot tell you the level.' },
     { label: 'High-grade', r: 'avbhg', site: 'Two or more P waves in a row are blocked below the AV node. A junctional escape may fill the longest pauses.',
       sliders: [{ key: 'ratio', label: 'Conduction ratio (P waves : QRS)', min: 3, max: 5, step: 1, fmt: (n) => `${n}:1` }] },
     { label: 'Complete, junctional escape', r: 'chb', site: 'Complete block in the <b>AV node</b>. A pacemaker in the junction just below it takes over: narrow QRS, 40–60 /min.' },
     { label: 'Complete, ventricular escape', r: 'chb', set: { escape: 'ventricular', vrate: 35 }, site: 'Complete block <b>below the His bundle</b>. Only a ventricular pacemaker is left: wide QRS, 20–40 /min, and unreliable.' }] },
-  { type: '12', live: true, heart: true, ladder: true, tspeed: 0.5, title: '2:1 block: AV node or His–Purkinje?', note: 'Illustrative: the drug and manoeuvre effects are simplified to show the direction of change.', opts: [
-    { label: 'Nodal 2:1', r: 'mobitz1', set: { rate: 85, pr: 260, avnERP: 700 }, site: 'Block in the <b>AV node</b>. Clues: narrow QRS and a long PR on the conducted beats.' },
-    { label: 'Nodal + atropine', r: 'mobitz1', set: { rate: 100, pr: 230, avnERP: 480 }, site: '<b>Atropine</b>: faster sinus rate, better nodal conduction. The 2:1 turns into 3:2 Wenckebach, and now the PR can be seen lengthening: the block is nodal.' },
-    { label: 'Infranodal 2:1', r: 'avb21', p: 'rbbb', set: { rate: 85 }, site: 'Block <b>below the node</b>. Clues: wide QRS (RBBB) and a normal PR on the conducted beats.' },
-    { label: 'Infranodal + atropine', r: 'avbhg', p: 'rbbb', set: { rate: 110, ratio: 3 }, site: '<b>Atropine</b>: the sinus rate rises but the diseased His–Purkinje system cannot keep up. 2:1 becomes 3:1 and the ventricular rate falls.' },
-    { label: 'Infranodal + carotid massage', r: 'sinus', p: 'rbbb', set: { rate: 58 }, site: '<b>Carotid sinus massage</b>: the sinus rate slows, the His–Purkinje system has time to recover between impulses, and conduction becomes 1:1.' }] }],
+  { type: '12', live: true, heart: true, ladder: true, tspeed: 0.5, title: '2:1 block: AV node or His–Purkinje?',
+    matrix: [['Level of block', ['AV node', 'His–Purkinje (infranodal)']], ['Intervention', ['None', 'Atropine or exercise', 'Vagal manoeuvre or carotid massage']]],
+    note: 'Choose the level of block first, then try each intervention. Illustrative: the drug and manoeuvre effects are simplified to show the direction of change.', opts: [
+    { label: 'Nodal 2:1', r: 'mobitz1', set: { rate: 85, pr: 260, avnERP: 700 }, site: '<b>2:1 block in the AV node.</b> Clue: a long PR (about 270 ms) on the conducted beats.' },
+    { label: 'Nodal + atropine', r: 'mobitz1', set: { rate: 100, pr: 230, avnERP: 480 }, site: '<b>Nodal block + atropine:</b> faster sinus rate and better nodal conduction. 2:1 becomes 3:2 Wenckebach, and now the PR can be seen lengthening before the dropped beat. The ventricular rate rises. <b>Better.</b>' },
+    { label: 'Nodal + vagal', r: 'mobitz1', set: { rate: 85, pr: 360, avnERP: 480 }, site: '<b>Nodal block + vagal manoeuvre:</b> the AV node conducts even more slowly. The PR on the conducted beats lengthens (about 270 to 360 ms); with more vagal tone the block worsens to 3:1 or beyond. <b>Worse.</b>' },
+    { label: 'Infranodal 2:1', r: 'avb21', set: { rate: 95 }, site: '<b>2:1 block below the AV node.</b> Clue: a normal PR on the conducted beats. (The QRS is often wide from bundle branch disease, but block within the His bundle can leave it narrow, as here.)' },
+    { label: 'Infranodal + atropine', r: 'avbhg', set: { rate: 130, ratio: 3 }, site: '<b>Infranodal block + atropine:</b> the sinus rate rises but the diseased His–Purkinje system cannot keep up. 2:1 becomes 3:1 and the ventricular rate <b>falls</b> (about 48 to 43 /min) even though the sinus rate went up. <b>Worse.</b>' },
+    { label: 'Infranodal + vagal', r: 'sinus', set: { rate: 70 }, site: '<b>Infranodal block + carotid sinus massage:</b> the sinus rate slows, the His–Purkinje system has time to recover between impulses, and conduction becomes 1:1, so the ventricular rate rises (about 48 to 70 /min). <b>Better.</b>' }] }],
   quiz: [
     { q: 'The PR interval gets longer with each beat until a P wave is not followed by a QRS. This is:', c: ['First-degree block', 'Mobitz I (Wenckebach)', 'Mobitz II', 'Complete heart block'], a: 1, why: 'Progressive PR prolongation ending in a dropped beat is Wenckebach (Mobitz I).' },
     { q: 'Which second-degree block is more likely to progress to complete heart block?', c: ['Mobitz I', 'Mobitz II', 'They carry equal risk', 'Neither progresses'], a: 1, why: 'Mobitz II is infranodal and can suddenly become complete heart block; it is an indication for pacing.' },

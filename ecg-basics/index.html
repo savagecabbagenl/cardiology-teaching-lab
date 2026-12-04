@@ -416,6 +416,16 @@ function rateDemo(g, f, X, yb, mm, secs, sp, H){
       g.lineWidth = 1; g.globalAlpha = 0.55; g.beginPath(); for (let k = 1; k < small; k++){ const x = X(t0) + k*mm; g.moveTo(x, yLow - 2*mm); g.lineTo(x, yLow); } g.stroke(); g.globalAlpha = 1;
       box(`${small} small squares → 1500 ÷ ${small} = ${Math.round(1500/small)} /min`, (X(t0) + X(t1))/2, yLow + 6*mm);
     }
+  } else if (f.rateDemo === 'rr'){
+    const a = peaks[peaks.length > 2 ? 1 : 0], b = peaks[peaks.length > 2 ? 2 : 1];
+    const ms = Math.round(60000/f.P.rate/10)*10, small = ms/40; // nominal R–R for a clean worked example (the model adds a few ms of natural jitter)
+    g.lineWidth = 2;
+    for (const t of [a, b]){ g.beginPath(); g.moveTo(X(t), yTop + 3*mm); g.lineTo(X(t), yLow); g.stroke(); }
+    g.beginPath(); g.moveTo(X(a), yTop + 3*mm); g.lineTo(X(b), yTop + 3*mm); g.stroke();
+    box('R–R interval: peak to peak', (X(a) + X(b))/2, yTop + 1*mm);
+    g.lineWidth = 1; g.globalAlpha = 0.55; g.beginPath(); for (let k = 1; k < Math.round(small); k++){ const x = X(a) + k*mm; g.moveTo(x, yLow - 2*mm); g.lineTo(x, yLow); } g.stroke(); g.globalAlpha = 1;
+    box(`R–R = ${ms} ms = ${(ms/1000).toFixed(2)} s = ${small % 1 ? small.toFixed(1) : small} small squares (${(small/5).toFixed(1)} large)`, (X(a) + X(b))/2, yLow + 5.5*mm);
+    box(`Heart rate = 60 ÷ ${(ms/1000).toFixed(2)} s = ${Math.round(60000/ms)} /min`, (X(a) + X(b))/2, yLow + 12*mm);
   } else if (f.rateDemo === 'count'){
     peaks.forEach((t, i) => box(String(i + 1), X(t), yTop));
     const y = yLow + 2*mm; g.lineWidth = 1.6;
@@ -592,7 +602,7 @@ function makeFig(spec){
       const d = document.createElement('div'); d.className = 'ctrl'; const id = 'r' + Math.random().toString(36).slice(2);
       d.innerHTML = `<div class="h"><label for="${id}">${s.label}</label><output></output></div><input type="range" id="${id}" min="${s.min}" max="${s.max}" step="${s.step}" value="${f.P[s.key]}">`;
       const inp = $('input', d), out = $('output', d);
-      const show = () => { const v = +inp.value; out.textContent = (s.fmt ? s.fmt(v) : (s.key === 'axis' && v > 0 ? '+' : '') + v) + (s.unit ? ' ' + s.unit : ''); };
+      const show = () => { const v = +inp.value; out.textContent = s.hide ? 'hidden: use Show measurements' : (s.fmt ? s.fmt(v) : (s.key === 'axis' && v > 0 ? '+' : '') + v) + (s.unit ? ' ' + s.unit : ''); };
       show(); inp.addEventListener('input', () => { f.P[s.key] = +inp.value; show(); rebuild(); });
       box.appendChild(d);
     }
@@ -645,7 +655,7 @@ function drawTele(f){
   if (RHYTHMS[f.P.rhythm].auto === 'vf') hr = '---';
   else if (vs.length >= 3){ const n = Math.min(5, vs.length-1); hr = Math.round(60*n/(vs[vs.length-1].t - vs[vs.length-1-n].t)); }
   if (vs.length && f.tNow - vs[vs.length-1].t > 4) hr = Math.round(60/(f.tNow - vs[vs.length-1].t));
-  $('.monitor .hr b', f.el).textContent = hr;
+  $('.monitor .hr b', f.el).textContent = f.hideHR && $('.meas', f.el).hidden ? '?' : hr;
 }
 let lastFrame = 0;
 function frame(ts){
@@ -824,6 +834,7 @@ const CH = [
 { id: 'rate', t: 'Rate', lede: 'Three quick ways to get the heart rate, and when to use each one.',
   body: `
 <div class="key"><b>The R–R interval</b>The time from the peak of one R wave to the peak of the next. It is one complete heartbeat, so the heart rate is 60 ÷ R–R in seconds. For example, an R–R of 0.8 s (4 large squares or 20 small squares) gives 60 ÷ 0.8 = 75 /min. Every method below is a shortcut for this sum. When the R–R changes from beat to beat, the rhythm is irregular.</div>
+<div data-fig="4"></div>
 <h3>Method 1: count the large squares (regular rhythms)</h3>
 <p>Find an R wave on a thick line and count the large squares to the next R wave. Divide <b>300</b> by that number. Remember the sequence for 1, 2, 3, 4, 5, 6 large squares: <b class="mono">300, 150, 100, 75, 60, 50</b>.</p>
 <div data-fig="0"></div>
@@ -847,11 +858,14 @@ const CH = [
     { type: 'strip', title: 'Worked example: count the complexes', rateDemo: 'count', opts: [
       { label: 'Atrial fibrillation', r: 'af', set: { avnERP: 320, noise: 0, wander: 0 } }, { label: 'AF, faster', r: 'af', set: { avnERP: 230, noise: 0, wander: 0 } }, { label: 'Regular 72', set: { rate: 72, noise: 0, wander: 0 } }],
       note: 'Count every QRS on the 10-second strip and multiply by 6. In an irregular rhythm the box methods would give a different answer for every pair of beats.' },
-    { type: '12', live: true, title: 'Now you try', opts: [
-    { label: 'Regular, adjustable', sliders: [{ key: 'rate', label: 'Sinus rate', min: 30, max: 180, step: 1, unit: '/min' }], note: 'Move the slider, then try both the 300 and 1500 methods before revealing the answer.' },
-    { label: 'Sinus bradycardia', r: 'sinus_brady' },
-    { label: 'Sinus tachycardia', set: { rate: 125 } },
-    { label: 'Irregular (AF)', r: 'af', set: { avnERP: 320 }, note: 'The R–R interval varies, so the box methods give a different answer for every pair of beats. Count the QRS complexes on the 10 s strip and multiply by 6.' }] }],
+    { type: '12', live: true, hideHR: true, title: 'Now you try', opts: [
+    { label: 'Regular, adjustable', sliders: [{ key: 'rate', label: 'Change the rate', min: 30, max: 180, step: 1, unit: '/min', hide: true }], note: 'Move the slider (the value is hidden), work out the rate with the 300 and 1500 methods, then press Show measurements to check.' },
+    { label: 'Mystery rate A', set: { rate: 46 } },
+    { label: 'Mystery rate B', set: { rate: 128 } },
+    { label: 'Irregular (AF)', r: 'af', set: { avnERP: 320 }, note: 'The R–R interval varies, so the box methods give a different answer for every pair of beats. Count the QRS complexes on the 10 s strip and multiply by 6.' }] },
+    { type: 'strip', title: 'Worked example: the R–R interval (5 s, enlarged)', rateDemo: 'rr', secs: 5, opts: [
+      { label: 'R–R 0.80 s', set: { rate: 75, rsa: 0, noise: 0, wander: 0 } }, { label: 'R–R 1.00 s', set: { rate: 60, rsa: 0, noise: 0, wander: 0 } }, { label: 'R–R 0.60 s', set: { rate: 100, rsa: 0, noise: 0, wander: 0 } }, { label: 'R–R 1.20 s', set: { rate: 50, rsa: 0, noise: 0, wander: 0 } }],
+      note: 'Measure from the peak of one R wave to the peak of the next. Convert to seconds (each small square is 0.04 s) and divide 60 by it to get the heart rate.' }],
   quiz: [
     { q: 'A regular rhythm has 4 large squares between R waves. What is the rate?', c: ['60 /min', '75 /min', '100 /min', '150 /min'], a: 1, why: '300 ÷ 4 = 75. Sequence: 300, 150, 100, 75, 60, 50.' },
     { q: 'There are 15 small squares between R waves. What is the rate?', c: ['75 /min', '90 /min', '100 /min', '150 /min'], a: 2, why: '1500 ÷ 15 = 100 /min.' },

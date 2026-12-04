@@ -257,9 +257,9 @@ function drawFig(f){
   const grid = f.lead15 ? GRID15 : GRID;
   const extraRow = is12 && !f.lead15 && f.opt.extra ? EXTRA : null;
   const extra = !!extraRow;
-  const rowH = is12 ? 27 : 32, topPad = 3, botPad = 7; // fixed, like real paper: at 20 mm/mV complexes run into neighbouring rows
+  const rowH = is12 ? 27 : 32, topPad = f.rateDemo ? 10 : 3, botPad = 7; // fixed, like real paper: at 20 mm/mV complexes run into neighbouring rows
   const nRows = is12 ? grid.length + (extra ? 1 : 0) + 1 : 1;
-  const annH = f.annotate ? 13 : 0;
+  const annH = f.annotate ? 13 : f.rateDemo ? 14 : 0;
   const lad = f.ladder ? 24 : 0;
   const Hmm = topPad + nRows*rowH + annH + (lad ? lad + 3 : 0) + botPad;
   const H = Math.round(Hmm*pxmm), dpr = window.devicePixelRatio || 1;
@@ -314,6 +314,7 @@ function drawFig(f){
     g.strokeStyle = ink; g.lineWidth = Math.max(1.1, Math.min(2.2, pxmm*0.34)); trace(LI[lead], 0, secs, yb);
     g.fillStyle = ink; g.fillText(lead, X(0) + 4, yb - 17*pxmm); yLast = yb;
     if (f.annotate) annotate(g, f, X, yb, pxmm, ink);
+    if (f.rateDemo) rateDemo(g, f, X, yb, pxmm, secs, sp, H);
   }
   if (lad){
     const ly = (topPad + nRows*rowH + annH + 3)*pxmm;
@@ -360,6 +361,52 @@ function annotate(g, f, X, yb, pxmm, ink){
   g.restore();
 }
 
+
+/* worked examples for the rate chapter: 300 sequence on thick lines, 1500 small squares, count × 6 */
+function rateDemo(g, f, X, yb, mm, secs, sp, H){
+  const blue = '#1f5f9e', sim = f.sim;
+  const peaks = sim.ven.filter(v => v.m && v.t >= 0 && v.t <= secs).map(v => v.t + v.m.D*0.42).filter(t => t >= 0.02 && t <= secs - 0.02);
+  if (peaks.length < 2) return;
+  const fs = Math.max(11, Math.min(14, mm*3.2));
+  g.save(); g.font = `600 ${fs}px ${css('--font-mono')}`; g.textAlign = 'center'; g.fillStyle = blue; g.strokeStyle = blue;
+  const Wc = parseFloat(g.canvas.style.width);
+  const box = (txt, x, y) => { const w = g.measureText(txt).width; x = Math.max(w/2 + 6, Math.min(Wc - w/2 - 6, x)); g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.93)'; g.fillRect(x - w/2 - 4, y - fs, w + 8, fs + 6); g.fillStyle = blue; g.fillText(txt, x, y); };
+  const yTop = yb - 26*mm, yLow = yb + 8*mm;
+  if (f.rateDemo === 'boxes' || f.rateDemo === 'small'){
+    // choose the R wave that sits closest to a thick (5 mm) line, as you would on paper
+    let best = null;
+    for (let i = 0; i < peaks.length - 1; i++){ const t = peaks[i]; if (t > secs*0.6) break;
+      const mmPos = (X(t)/mm), line = Math.round(mmPos/5)*5, d = Math.abs(mmPos - line);
+      if (!best || d < best.d) best = { i, d, tLine: (line - X(0)/mm)/sp }; }
+    const t0 = f.rateDemo === 'boxes' ? best.tLine : peaks[best.i], t1 = peaks[best.i + 1], rr = t1 - peaks[best.i];
+    g.lineWidth = 2;
+    g.beginPath(); g.moveTo(X(t0), yTop + 4*mm); g.lineTo(X(t0), yLow); g.stroke();
+    if (f.rateDemo === 'boxes') box('start', X(t0), yLow + 4.5*mm); else box('start', X(t0), yTop);
+    if (f.rateDemo === 'boxes'){
+      const seq = [300, 150, 100, 75, 60, 50];
+      g.setLineDash([4, 3]); g.lineWidth = 1.4;
+      seq.forEach((r, k) => { const x = X(t0 + 0.2*(k + 1)); if (x > X(secs)) return; g.beginPath(); g.moveTo(x, yTop + 4*mm); g.lineTo(x, yLow); g.stroke(); box(String(r), x, yTop); });
+      g.setLineDash([]);
+      const n = rr/0.2, rate = Math.round(60/rr);
+      const lo = Math.floor(n), hi = Math.ceil(n);
+      const where = Math.abs(n - Math.round(n)) < 0.15 ? `on the ${seq[Math.round(n) - 1] || '…'} line` : (lo >= 1 && hi <= 6 ? `between ${seq[lo-1]} and ${seq[hi-1]}` : 'beyond the 50 line');
+      g.lineWidth = 2.4; g.beginPath(); g.moveTo(X(t1), yLow + 6*mm); g.lineTo(X(t1), yLow + 1*mm); g.lineTo(X(t1) - 1.2*mm, yLow + 2.6*mm); g.moveTo(X(t1), yLow + 1*mm); g.lineTo(X(t1) + 1.2*mm, yLow + 2.6*mm); g.stroke();
+      box(`Next R wave falls ${where}: rate ≈ ${rate} /min (300 ÷ ${n.toFixed(1)} large squares)`, X(t1), yLow + 12*mm);
+    } else {
+      const small = Math.round(rr*sp);
+      g.fillStyle = 'rgba(31,95,158,.13)'; g.fillRect(X(t0), yTop + 4*mm, X(t1) - X(t0), yLow - yTop - 4*mm);
+      g.fillStyle = blue; g.lineWidth = 2; g.beginPath(); g.moveTo(X(t1), yTop + 4*mm); g.lineTo(X(t1), yLow); g.stroke();
+      g.lineWidth = 1; g.globalAlpha = 0.55; g.beginPath(); for (let k = 1; k < small; k++){ const x = X(t0) + k*mm; g.moveTo(x, yLow - 2*mm); g.lineTo(x, yLow); } g.stroke(); g.globalAlpha = 1;
+      box(`${small} small squares → 1500 ÷ ${small} = ${Math.round(1500/small)} /min`, (X(t0) + X(t1))/2, yLow + 6*mm);
+    }
+  } else if (f.rateDemo === 'count'){
+    peaks.forEach((t, i) => box(String(i + 1), X(t), yTop));
+    const y = yLow + 2*mm; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(X(0), y - 2*mm); g.lineTo(X(0), y); g.lineTo(X(secs), y); g.lineTo(X(secs), y - 2*mm); g.stroke();
+    box(`${secs.toFixed(0)} s strip: ${peaks.length} QRS complexes × ${(60/secs).toFixed(0)} = ${Math.round(peaks.length*60/secs)} /min`, (X(0) + X(secs))/2, y + 7*mm);
+  }
+  g.restore();
+}
 /* hexaxial reference: lead axes, normal sector and the model's measured QRS axis */
 function hexSVG(){
   const C = 95, R = 70; let s = `<svg class="hex" viewBox="-24 -6 238 202" role="img" aria-label="Hexaxial reference system with the QRS axis">`;
@@ -442,7 +489,8 @@ function makeFig(spec){
     f.idx = i; f.opt = f.opts[i]; f.P = mkP(f.opt);
     el.querySelectorAll('.opts button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
     const cap = $('.caption', el);
-    if (f.opt.note){ cap.hidden = false; cap.innerHTML = f.opt.note; } else cap.hidden = true;
+    const note = f.opt.note || spec.note;
+    if (note){ cap.hidden = false; cap.innerHTML = note; } else cap.hidden = true;
     const a = $('.answer', el); a.hidden = true;
     buildCtrls(); rebuild();
     if (spec.onSelect) spec.onSelect(f, i);
@@ -622,15 +670,28 @@ const CH = [
   body: `
 <h3>Method 1: count the large squares (regular rhythms)</h3>
 <p>Find an R wave on a thick line and count the large squares to the next R wave. Divide <b>300</b> by that number. Remember the sequence for 1, 2, 3, 4, 5, 6 large squares: <b class="mono">300, 150, 100, 75, 60, 50</b>.</p>
+<div data-fig="0"></div>
 <h3>Method 2: count the small squares (more precise)</h3>
 <p>Divide <b>1500</b> by the number of small squares between two R waves. For example 20 small squares gives 75 /min.</p>
+<div data-fig="1"></div>
 <h3>Method 3: count the complexes (irregular rhythms)</h3>
 <p>A standard ECG is 10 seconds long. Count every QRS on the rhythm strip and multiply by <b>6</b>. This is the method to use in atrial fibrillation or any irregular rhythm, where the gap between beats keeps changing.</p>
+<div data-fig="2"></div>
 <div class="key"><b>Normal ranges</b>Adult resting rate 60–100 /min. Below 60 is <b>bradycardia</b>, above 100 is <b>tachycardia</b>. Many cardiologists accept 50–60 as normal at rest, especially in fit people and during sleep.</div>
 <p>Atria and ventricles can beat at different rates (for example in flutter or complete heart block). Count P waves for the atrial rate and QRS complexes for the ventricular rate.</p>
-<div data-fig="0"></div>
+<div data-fig="3"></div>
 <p>Practise: use the calipers (click twice on two R waves) and check your rate against the measurement panel.</p>`,
-  figs: [{ type: 'strip', title: 'Work out the rate', opts: [
+  figs: [
+    { type: 'strip', title: 'Worked example: the 300, 150, 100 method (5 s, enlarged)', rateDemo: 'boxes', secs: 5, opts: [
+      { label: 'Rate 75', set: { rate: 75, rsa: 0, noise: 0, wander: 0 } }, { label: 'Rate 100', set: { rate: 100, rsa: 0, noise: 0, wander: 0 } }, { label: 'Rate 150 (flutter 2:1)', r: 'flutter' }, { label: 'Rate 60', set: { rate: 60, rsa: 0, noise: 0, wander: 0 } }, { label: 'In between (88)', set: { rate: 88, rsa: 0, noise: 0, wander: 0 } }],
+      note: 'Start at an R wave sitting on a thick line. Name the next thick lines 300, 150, 100, 75, 60, 50, and read off where the next R wave lands. If it falls between two lines, the rate is between those two numbers.' },
+    { type: 'strip', title: 'Worked example: the 1500 method (5 s, enlarged)', rateDemo: 'small', secs: 5, opts: [
+      { label: 'Rate 75', set: { rate: 75, rsa: 0, noise: 0, wander: 0 } }, { label: 'Rate 88', set: { rate: 88, rsa: 0, noise: 0, wander: 0 } }, { label: 'Rate 52', set: { rate: 52, rsa: 0, noise: 0, wander: 0 } }, { label: 'Rate 125', set: { rate: 125, rsa: 0, noise: 0, wander: 0 } }],
+      note: 'Count the small squares between two neighbouring R waves (shaded) and divide 1500 by that number. More precise than the large-square method, and the one to use when the R wave falls between thick lines.' },
+    { type: 'strip', title: 'Worked example: count the complexes', rateDemo: 'count', opts: [
+      { label: 'Atrial fibrillation', r: 'af', set: { avnERP: 320, noise: 0, wander: 0 } }, { label: 'AF, faster', r: 'af', set: { avnERP: 230, noise: 0, wander: 0 } }, { label: 'Regular 72', set: { rate: 72, noise: 0, wander: 0 } }],
+      note: 'Count every QRS on the 10-second strip and multiply by 6. In an irregular rhythm the box methods would give a different answer for every pair of beats.' },
+    { type: 'strip', title: 'Now you try', opts: [
     { label: 'Regular, adjustable', sliders: [{ key: 'rate', label: 'Sinus rate', min: 30, max: 180, step: 1, unit: '/min' }], note: 'Move the slider, then try both the 300 and 1500 methods before revealing the answer.' },
     { label: 'Sinus bradycardia', r: 'sinus_brady' },
     { label: 'Sinus tachycardia', set: { rate: 125 } },

@@ -19,6 +19,7 @@
   --ladder-block:#c0261d; --ladder-ap:#c46a00;
   --mon-bg:#06110e; --mon-grid:#0f2620; --mon-trace:#43f08f; --mon-text:#9fd8b8; --mon-ladder:#c9e6d6; --mon-block:#ff6b5e; --mon-ap:#ffb347;
   --hl-st:rgba(200,40,30,0.11); --hl-rec:rgba(30,100,190,0.12);
+  --ax-normal:rgba(46,150,90,0.20); --ax-lad:rgba(40,110,200,0.18); --ax-rad:rgba(214,140,20,0.22); --ax-ext:rgba(190,40,40,0.20);
   --font-body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-head:"IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
   --font-mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -134,6 +135,21 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .caption li{ margin:2px 0; }
 .side{ display:flex; flex-wrap:wrap; gap:14px; align-items:center; padding:10px 14px 0; }
 .hex{ width:230px; height:auto; max-width:100%; flex:none; }
+.axw-box{ flex:none; width:250px; max-width:100%; }
+.axw{ width:100%; display:block; touch-action:none; cursor:grab; user-select:none; }
+.axw:active{ cursor:grabbing; }
+.axw:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; border-radius:50%; }
+.axw .wl, .axw .wd{ text-anchor:middle; font-family:var(--font-mono); fill:var(--fg); }
+.axw .wn{ font-size:11px; font-weight:600; }
+.axw .wd{ font-size:8.5px; fill:var(--muted); }
+.wheel-key{ display:flex; flex-wrap:wrap; gap:4px 10px; justify-content:center; font-size:11px; color:var(--muted); margin-top:4px; }
+.wheel-key i{ font-style:normal; display:inline-flex; align-items:center; gap:4px; }
+.wheel-key i::before{ content:""; width:10px; height:10px; border-radius:2px; background:var(--c); border:1px solid var(--line); }
+.axwork{ flex:1 1 300px; font-size:14px; }
+.axwork h5{ margin:6px 0 4px; font-size:13px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+.axwork ol{ margin:0 0 6px; padding-left:20px; }
+.axwork li{ margin:2px 0; }
+.axwork .res{ font-weight:600; }
 .hex text{ font-family:var(--font-mono); font-size:9.5px; fill:var(--fg); text-anchor:middle; dominant-baseline:middle; }
 
 /* territories */
@@ -526,24 +542,81 @@ function fillQtCalc(f){
     <p style="margin:6px 0 0;font-size:13.5px;color:var(--muted)">${Math.round(H) === 60 ? 'At 60 /min all formulas agree.' : `The formulas differ by ${spread} ms at this rate.${H > 90 ? ' Bazett reads highest: it over-corrects at fast rates.' : H < 60 ? ' Bazett reads lowest: it under-corrects at slow rates.' : ''}`} Move the sliders above to change the heart rate or the QT and watch the tracing and the numbers change together.</p>`;
 }
 /* hexaxial reference: lead axes, normal sector and the model's measured QRS axis */
-function hexSVG(){
-  const C = 95, R = 70; let s = `<svg class="hex" viewBox="-24 -6 238 202" role="img" aria-label="Hexaxial reference system with the QRS axis">`;
-  const pol = (d, r) => [C + r*Math.cos(d*Math.PI/180), C + r*Math.sin(d*Math.PI/180)];
-  const [x0, y0] = pol(-30, R), [x1, y1] = pol(90, R);
-  s += `<path d="M${C},${C} L${x0},${y0} A${R},${R} 0 0 1 ${x1},${y1} Z" fill="rgba(46,150,90,.18)"/>`;
-  s += `<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="var(--line)"/>`;
-  for (const [n, d] of [['I',0],['II',60],['III',120],['aVF',90],['aVL',-30],['aVR',-150]]){
-    const [a, b] = pol(d, R), [c, e] = pol(d + 180, R), [lx, ly] = pol(d, R + 13);
-    s += `<line x1="${c}" y1="${e}" x2="${a}" y2="${b}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 2"/><text x="${lx}" y="${ly}">${n} ${d > 0 ? '+' : ''}${d}°</text>`;
+const LIMB = [['I', 0], ['II', 60], ['III', 120], ['aVF', 90], ['aVL', -30], ['aVR', -150]];
+const PERP = { I: 'aVF', aVF: 'I', II: 'aVL', aVL: 'II', III: 'aVR', aVR: 'III' };
+const ANG = Object.fromEntries(LIMB);
+const WC = 115, WR = 84;
+const wpol = (d, r) => [WC + r*Math.cos(d*Math.PI/180), WC + r*Math.sin(d*Math.PI/180)];
+const sector = (a0, a1, r) => { const [x0, y0] = wpol(a0, r), [x1, y1] = wpol(a1, r); return `M${WC},${WC} L${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 ${Math.abs(a1 - a0) > 180 ? 1 : 0} 1 ${x1.toFixed(1)},${y1.toFixed(1)} Z`; };
+const sgn = (d) => (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d) + '°';
+const normDeg = (d) => { d = Math.round(d); while (d > 180) d -= 360; while (d <= -180) d += 360; return d; };
+function axisZone(d){ return d >= -30 && d <= 90 ? 'normal axis' : d < -30 && d >= -90 ? 'left axis deviation' : d > 90 ? 'right axis deviation' : 'extreme (northwest) axis'; }
+function wheelSVG(interactive){
+  let s = `<div class="axw-box"><svg class="axw" viewBox="0 0 230 230" ${interactive ? 'role="slider" tabindex="0" aria-label="QRS axis wheel: drag the knob, or use the arrow keys" aria-valuemin="-180" aria-valuemax="180"' : 'role="img" aria-label="Hexaxial wheel showing the QRS axis"'}>`;
+  s += `<path d="${sector(-30, 90, WR)}" fill="var(--ax-normal)"/><path d="${sector(-90, -30, WR)}" fill="var(--ax-lad)"/><path d="${sector(90, 180, WR)}" fill="var(--ax-rad)"/><path d="${sector(-180, -90, WR)}" fill="var(--ax-ext)"/>`;
+  s += `<circle cx="${WC}" cy="${WC}" r="${WR}" fill="none" stroke="var(--line)"/>`;
+  for (let d = -180; d < 180; d += 30){ const [x0, y0] = wpol(d, WR - 5), [x1, y1] = wpol(d, WR); s += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="var(--muted)"/>`; }
+  for (const [n, d] of LIMB){
+    const [x0, y0] = wpol(d + 180, WR), [x1, y1] = wpol(d, WR), [lx, ly] = wpol(d, WR + 17);
+    s += `<line class="ll" data-l="${n}" x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="${n.startsWith('aV') ? '3 3' : ''}"/>`;
+    s += `<text x="${lx}" y="${ly}" class="wl"><tspan class="wn">${n}</tspan><tspan x="${lx}" dy="10" class="wd">${sgn(d)}</tspan></text>`;
   }
-  s += `<line class="axl" x1="${C}" y1="${C}" x2="${C+R}" y2="${C}" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/><circle cx="${C}" cy="${C}" r="3" fill="var(--accent)"/></svg>`;
+  const [x180, y180] = wpol(180, WR + 17); s += `<text x="${x180}" y="${y180 + 5}" class="wd">±180°</text>`;
+  s += `<line class="ndl" x1="${WC}" y1="${WC}" x2="${WC + WR}" y2="${WC}" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>`;
+  s += `<circle cx="${WC}" cy="${WC}" r="4" fill="var(--accent)"/><circle class="knob" cx="${WC + WR}" cy="${WC}" r="${interactive ? 8 : 4}" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/></svg>`;
+  s += `<div class="wheel-key"><i style="--c:var(--ax-normal)">Normal</i><i style="--c:var(--ax-lad)">Left deviation</i><i style="--c:var(--ax-rad)">Right deviation</i><i style="--c:var(--ax-ext)">Extreme</i></div></div>`;
   return s;
 }
+function bindWheel(f){
+  const svg = f.el.querySelector('.axw'); if (!svg || !f.wheel) return;
+  let pend = 0;
+  const setAx = (d) => { d = normDeg(d); if (d === f.P.axis) return; f.P.axis = d; placeNeedle(f, d); cancelAnimationFrame(pend); pend = requestAnimationFrame(() => f.rebuild()); };
+  const from = (ev) => { const r = svg.getBoundingClientRect(); const x = (ev.clientX - r.left)/r.width*230 - WC, y = (ev.clientY - r.top)/r.height*230 - WC; setAx(Math.round(Math.atan2(y, x)*180/Math.PI/5)*5); };
+  let drag = false;
+  svg.addEventListener('pointerdown', (e) => { drag = true; svg.setPointerCapture(e.pointerId); from(e); e.preventDefault(); });
+  svg.addEventListener('pointermove', (e) => { if (drag) from(e); });
+  svg.addEventListener('pointerup', () => { drag = false; }); svg.addEventListener('pointercancel', () => { drag = false; });
+  svg.addEventListener('keydown', (e) => { const k = { ArrowRight: 5, ArrowDown: 5, ArrowLeft: -5, ArrowUp: -5, PageDown: 30, PageUp: -30 }[e.key]; if (!k) return; e.preventDefault(); setAx(f.P.axis + k); });
+}
+function placeNeedle(f, d){
+  const svg = f.el.querySelector('.axw'); if (!svg) return;
+  const [x, y] = wpol(d, WR - 2); const n = svg.querySelector('.ndl'), k = svg.querySelector('.knob');
+  n.setAttribute('x2', x); n.setAttribute('y2', y); k.setAttribute('cx', x); k.setAttribute('cy', y);
+  if (f.wheel){ svg.setAttribute('aria-valuenow', d); svg.setAttribute('aria-valuetext', `${sgn(d)}, ${axisZone(d)}`); }
+}
+// net QRS (area of the R minus the Q and S) in each limb lead, from the model beat
+function limbNet(f){
+  const v = f.sim.ven.find((x, i) => i > 0 && x.m && x.t > 0.5) || f.sim.ven.find(x => x.m); if (!v) return null;
+  const out = {}; for (const [n] of LIMB) out[n] = 0;
+  for (const cp of v.m.comps){ if (cp.tag !== 'q' || cp.k !== 'g' || cp.rterm) continue; const ar = cp.sl + cp.sr; for (const [n] of LIMB) out[n] += cp.p[LI[n]]*ar; }
+  return { net: out, axis: measureAxis(v.m) };
+}
+function axisWorkHTML(f, mode){
+  const L = limbNet(f); if (!L) return '';
+  const { net } = L, big = Math.max(...Object.values(net).map(Math.abs)) || 1;
+  const pol = (n) => { const r = net[n]/big; return Math.abs(r) < 0.12 ? 'equiphasic' : r > 0 ? 'positive' : 'negative'; };
+  const word = (n) => { const p = pol(n); return `<b>${p === 'positive' ? 'positive (mostly up)' : p === 'negative' ? 'negative (mostly down)' : 'about equally up and down'}</b>`; };
+  let h = '';
+  if (mode !== 'iso'){
+    const I = net.I >= 0, F = net.aVF >= 0;
+    let res, extra = '';
+    if (I && F) res = 'both positive: the axis is between 0° and +90°, a <span class="res">normal axis</span>.';
+    else if (!I && F) res = 'I negative, aVF positive: <span class="res">right axis deviation</span> (+90° to +180°).';
+    else if (!I && !F) res = 'both negative: <span class="res">extreme (northwest) axis</span> (−90° to ±180°).';
+    else { extra = `<li>Tie-breaker, lead II: ${word('II')}.</li>`; res = net.II >= 0 ? 'I positive, aVF negative but II positive: the axis is between 0° and −30°, still a <span class="res">normal axis</span>.' : 'I positive, aVF negative and II negative: beyond −30°, <span class="res">left axis deviation</span>.'; }
+    h += `<h5>Quick method</h5><ol><li>Lead I: ${word('I')}.</li><li>aVF: ${word('aVF')}.</li>${extra}<li>So: ${res}</li></ol>`;
+  }
+  if (mode !== 'quick'){
+    const iso = LIMB.map(([n]) => n).sort((a, b) => Math.abs(net[a]) - Math.abs(net[b]))[0];
+    const pp = PERP[iso], a = ANG[pp], est = net[pp] >= 0 ? a : normDeg(a + 180);
+    h += `<h5>Isoelectric lead method</h5><ol><li>The smallest, most equiphasic limb lead is <b>${iso}</b> (${sgn(ANG[iso])}).</li><li>The axis is at right angles to ${iso}: either ${sgn(a)} or ${sgn(normDeg(a + 180))}. The lead lying on that line is <b>${pp}</b> (${sgn(a)}).</li><li>${pp} is ${word(pp)}, so the axis points ${net[pp] >= 0 ? 'towards' : 'away from'} it: about <span class="res">${sgn(est)}</span>, ${axisZone(est)}.</li></ol>`;
+  }
+  h += `<p style="margin:4px 0 0;color:var(--muted);font-size:13px">Calculated from the tracing: ${sgn(L.axis)}.</p>`;
+  return h;
+}
 function drawHex(f){
-  const m = measureSim(f.sim, f.P); const l = f.el.querySelector('.axl'); if (!l || m.axisN == null) return;
-  const t = m.axisN*Math.PI/180; l.setAttribute('x2', 95 + 62*Math.cos(t)); l.setAttribute('y2', 95 + 62*Math.sin(t));
-  const z = m.axisN >= -30 && m.axisN <= 90 ? 'normal' : m.axisN < -30 && m.axisN >= -90 ? 'left axis deviation' : m.axisN > 90 ? 'right axis deviation' : 'extreme (northwest) axis';
-  const o = f.el.querySelector('.hexout'); if (o) o.innerHTML = `Measured QRS axis <b class="mono">${m.axis}</b>: ${z}.`;
+  placeNeedle(f, f.wheel ? f.P.axis : (limbNet(f) || { axis: 0 }).axis);
+  const o = f.el.querySelector('.axwork'); if (o) o.innerHTML = axisWorkHTML(f, f.axisWork || 'both');
 }
 
 /* ---------- figure widget ---------- */
@@ -556,7 +629,7 @@ function makeFig(spec){
   el.innerHTML = `<div class="fig-head"><h4>${spec.title}</h4>${paper}<label><input type="checkbox" class="lad"> Ladder diagram</label></div>` +
     (spec.matrix ? spec.matrix.map((m, gi) => `<div class="opts" role="group" aria-label="${m[0]}"><b style="font-size:13px;align-self:center;margin-right:4px">${m[0]}</b>${m[1].map((l, i) => `<button type="button" data-g="${gi}" data-v="${i}">${l}</button>`).join('')}</div>`).join('') : '') +
     (f.opts.length > 1 && !spec.hideOpts && !spec.matrix ? `<div class="opts" role="group" aria-label="Examples">${f.opts.map((o, i) => `<button type="button" data-i="${i}">${o.label}</button>`).join('')}</div>` : '') +
-    `<div class="ctrls"></div>` + (spec.hex ? `<div class="side">${hexSVG()}<p class="hexout" style="margin:0;flex:1 1 200px"></p></div>` : '') +
+    `<div class="ctrls"></div>` + (spec.hex ? `<div class="side">${wheelSVG(spec.wheel)}<div class="axwork"></div></div>` : '') +
     `<div class="paper-wrap"><canvas role="img"></canvas></div>` +
     (spec.live ? `<div class="mon-bar"><b>Live rhythm strip</b><label>Lead <select class="tl">${['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'].map(l => `<option${l === 'II' ? ' selected' : ''}>${l}</option>`).join('')}</select></label>${spec.heart ? `<label>Speed <select class="tsp">${[[1,'1×'],[0.5,'½×'],[0.25,'¼×'],[0.1,'⅒×']].map(([v, l]) => `<option value="${v}"${v === (spec.tspeed || 1) ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}<button type="button" class="play">Pause</button></div><div class="monitor"><canvas class="tele" role="img" aria-label="Live scrolling rhythm strip"></canvas><div class="hr"><b>—</b><span>HR /min</span></div></div><div class="monitor"><canvas class="tlad" role="img" aria-label="Live ladder diagram"></canvas></div>` : '') +
     (spec.heart ? `<div class="heartbox"><canvas class="heart" role="img" aria-label="Animation of each impulse travelling through the conduction system, in step with the rhythm strip"></canvas><div class="hcap"></div></div>` : '') +
@@ -630,6 +703,7 @@ function makeFig(spec){
     if (spec.onSelect) spec.onSelect(f, i);
   }
   f.select = select; f.rebuild = rebuild;
+  if (spec.hex) bindWheel(f);
   FIGS.push(f);
   return { el, f, init(){ select(spec.start || 0); } };
 }
@@ -1045,6 +1119,62 @@ const CH = [
     { q: 'A regular narrow-complex tachycardia at exactly 150 /min should make you look hard for:', c: ['Flutter waves', 'Delta waves', 'U waves', 'Q waves'], a: 0, why: 'Flutter at about 300 /min with 2:1 block gives a ventricular rate near 150. One flutter wave is often hidden in the QRS or T.' },
     { q: 'An early, wide, bizarre QRS with no P wave before it and a compensatory pause after it is:', c: ['A PAC', 'A PVC', 'An escape beat', 'A fusion beat'], a: 1, why: 'Premature ventricular complexes are early and wide, with no preceding P; the sinus node is not reset, so the pause is fully compensatory.' } ] },
 
+{ id: 'axis', t: 'Axis', lede: 'The axis is the average direction of ventricular depolarisation in the frontal plane. Two leads get you most of the way.',
+  body: `
+<h3>The hexaxial system</h3>
+<p>The six limb leads each look along a line in the frontal plane, 30° apart. Lead I points to 0° (the patient's left), aVF to +90° (straight down), II to +60°, III to +120°, aVL to −30° and aVR to −150°. Angles above the horizontal are negative, below it positive.</p>
+<p>A lead records an upright QRS when the wave of depolarisation travels towards its positive pole, a negative QRS when it travels away, and an equiphasic (equally up and down) QRS when it travels at right angles to it.</p>
+<div class="key"><b>Normal axis</b>−30° to +90°. Left axis deviation: −30° to −90°. Right axis deviation: +90° to +180°. Extreme (northwest) axis: −90° to ±180°.</div>
+<h3>Method 1, the quick method: leads I and aVF</h3>
+<div class="tbl"><table><tr><th>Lead I</th><th>aVF</th><th>Axis</th></tr><tr><td>Positive</td><td>Positive</td><td>Normal (0° to +90°)</td></tr><tr><td>Positive</td><td>Negative</td><td><b>Check lead II:</b> positive means still normal (0° to −30°); negative means left axis deviation</td></tr><tr><td>Negative</td><td>Positive</td><td>Right axis deviation</td></tr><tr><td>Negative</td><td>Negative</td><td>Extreme (northwest) axis</td></tr></table></div>
+<p>"Positive" means the QRS is more up than down overall: add the height of the R wave and subtract the depths of the Q and S waves. Lead I tells you left or right; aVF tells you up or down. Together they give the quadrant, and lead II splits the upper-left quadrant at −30°.</p>
+<p>Work through each example below. Leads I and aVF are shaded red and lead II blue, and the steps are written out under the wheel.</p>
+<div data-fig="0"></div>
+<h3>Method 2, the isoelectric lead: getting within about 15°</h3>
+<ol><li>Find the limb lead with the smallest or most equally up-and-down QRS. That is the isoelectric lead.</li>
+<li>The axis is at right angles to it. On the hexaxial wheel the lead at right angles is always another limb lead: <b>I and aVF</b>, <b>II and aVL</b>, <b>III and aVR</b> are the perpendicular pairs.</li>
+<li>Look at that perpendicular lead. If its QRS is positive the axis points towards its positive pole; if negative, the axis points the opposite way.</li></ol>
+<p>If no lead is truly equiphasic, the axis lies between the two candidate answers, closer to the smaller lead's perpendicular. In the examples below the isoelectric lead is shaded red and its perpendicular partner blue.</p>
+<div data-fig="1"></div>
+<h3>Try it: turn the axis wheel</h3>
+<p>Drag the knob around the wheel (or focus it and use the arrow keys) and watch the limb leads change. Both methods are worked out live underneath.</p>
+<div data-fig="2"></div>
+<h3>Common causes</h3>
+<ul><li><b>Left axis deviation:</b> left anterior fascicular block (the commonest), inferior MI, LBBB, ventricular pacing, some WPW pathways, sometimes LVH.</li><li><b>Right axis deviation:</b> RVH and right heart strain (pulmonary embolism, COPD, pulmonary hypertension), left posterior fascicular block, lateral MI, normal in children and tall thin adults; also dextrocardia and swapped arm leads.</li></ul>
+<h3>Extreme (northwest) axis</h3>
+<p>An axis between −90° and ±180° means the ventricles are being depolarised from the apex upwards and to the right: the opposite of normal. Lead I and aVF are both negative, and aVR, which normally shows a negative QRS, is upright. It is sometimes called "no man's land" because normal conduction from the AV node and bundle branches cannot produce it.</p>
+<div class="tbl"><table><tr><th>Cause</th><th>Clues</th></tr>
+<tr><td><b>Ventricular rhythm</b> (VT, ventricular escape, ventricular ectopics)</td><td>Wide QRS. In a broad-complex tachycardia, an extreme axis strongly favours VT over SVT with aberration</td></tr>
+<tr><td><b>Lead misplacement</b> (left and right arm electrodes swapped)</td><td>P wave and QRS both inverted in lead I, upright in aVR, chest leads normal. Repeat the ECG before drawing conclusions</td></tr>
+<tr><td><b>Dextrocardia</b></td><td>Inverted P and QRS in lead I, plus poor R-wave progression across the chest leads; right-sided chest leads look normal</td></tr>
+<tr><td><b>Severe hyperkalaemia</b>, sodium-channel blocker toxicity</td><td>Very wide, bizarre QRS; peaked T waves (potassium) or a tall terminal R in aVR (tricyclics)</td></tr>
+<tr><td><b>Ventricular pacing</b>, complex congenital heart disease, severe RVH</td><td>Pacing spikes; known history</td></tr></table></div>
+<div class="tip"><b>What to do.</b> First check the electrodes: an unexpected extreme axis on a routine ECG is often a lead swap. If the QRS is wide and the patient is unwell, treat a broad-complex tachycardia with an extreme axis as VT until proven otherwise.</div>
+<div data-fig="3"></div>`,
+  figs: [
+  { type: '12', title: 'Quick method: worked examples', hex: true, axisWork: 'quick', hlKey: 'Red: leads I and aVF. Blue: lead II, the tie-breaker.', opts: [
+    { label: 'Example 1 (+60°)', p: 'normal', set: { axis: 60 }, hl: { st: ['I','aVF'], rec: ['II'] }, hlKey: 'Red: leads I and aVF. Blue: lead II, the tie-breaker.' },
+    { label: 'Example 2 (−15°)', p: 'normal', set: { axis: -15 }, hl: { st: ['I','aVF'], rec: ['II'] }, hlKey: 'Red: leads I and aVF. Blue: lead II, the tie-breaker.', note: 'Lead I and aVF alone would suggest left axis deviation. Lead II is still positive, so the axis is above −30°: normal. This is why lead II matters.' },
+    { label: 'Example 3 (−55°)', p: 'lafb', hl: { st: ['I','aVF'], rec: ['II'] }, hlKey: 'Red: leads I and aVF. Blue: lead II, the tie-breaker.', note: 'This is left anterior fascicular block, the commonest cause of left axis deviation.' },
+    { label: 'Example 4 (+120°)', p: 'normal', set: { axis: 120 }, hl: { st: ['I','aVF'], rec: ['II'] }, hlKey: 'Red: leads I and aVF. Blue: lead II, the tie-breaker.' },
+    { label: 'Example 5 (−150°)', p: 'normal', set: { axis: -150 }, hl: { st: ['I','aVF'], rec: ['aVR'] }, hlKey: 'Red: leads I and aVF. Blue: aVR, upright here.', note: 'Both negative, and aVR is upright: extreme axis. On a real ECG, check the electrodes first.' }] },
+  { type: '12', title: 'Isoelectric lead method: worked examples', hex: true, axisWork: 'iso', opts: [
+    { label: 'Example 1 (aVL)', p: 'normal', set: { axis: 60 }, hl: { st: ['aVL'], rec: ['II'] }, hlKey: 'Red: the isoelectric lead. Blue: the lead at right angles to it.' },
+    { label: 'Example 2 (II)', p: 'normal', set: { axis: -30 }, hl: { st: ['II'], rec: ['aVL'] }, hlKey: 'Red: the isoelectric lead. Blue: the lead at right angles to it.', note: 'Lead II equiphasic means the axis sits exactly on −30°, the border between normal and left axis deviation.' },
+    { label: 'Example 3 (I)', p: 'normal', set: { axis: 90 }, hl: { st: ['I'], rec: ['aVF'] }, hlKey: 'Red: the isoelectric lead. Blue: the lead at right angles to it.' },
+    { label: 'Example 4 (aVR)', p: 'normal', set: { axis: -60 }, hl: { st: ['aVR'], rec: ['III'] }, hlKey: 'Red: the isoelectric lead. Blue: the lead at right angles to it.' },
+    { label: 'Example 5 (II again)', p: 'normal', set: { axis: 150 }, hl: { st: ['II'], rec: ['aVL'] }, hlKey: 'Red: the isoelectric lead. Blue: the lead at right angles to it.', note: 'Lead II is equiphasic again, as in example 2, but this time aVL is negative, so the axis points the other way: +150°, right axis deviation.' }] },
+  { type: '12', title: 'Turn the wheel and watch the limb leads', hex: true, wheel: true, axisWork: 'both', opts: [{ label: 'Adjustable axis', p: 'normal', set: { axis: 60 }, hl: { st: ['I','aVF'] },
+    note: 'Watch I and aVF (highlighted). Find the axis where lead II becomes equally up and down: that is −30°, the border of left axis deviation. Where is aVL isoelectric?' }] },
+  { type: '12', title: 'Extreme axis: examples', opts: [
+    { label: 'Extreme axis (−150°)', p: 'normal', set: { axis: -150 }, hl: { st: ['aVR'], rec: ['I','aVF'] }, hlKey: 'Red: upright aVR. Blue: negative I and aVF.', note: 'Narrow QRS with I and aVF both negative and aVR upright. With a narrow QRS, suspect lead misplacement or dextrocardia before anything else.' },
+    { label: 'Ventricular tachycardia', r: 'vt', hl: { st: ['aVR'], rec: ['I','aVF'] }, hlKey: 'Red: upright aVR. Blue: negative I and aVF.', note: 'A broad-complex tachycardia with the axis around −110°: the extreme axis strongly favours VT.' },
+    { label: 'Left/right arm leads swapped', p: 'lara', hl: { st: ['I','aVR'] }, hlKey: 'Red: lead I and aVR.', note: 'Lead I is upside down (P wave, QRS and T all inverted) and aVR looks like a normal lead II. Here it mimics right axis deviation; the chest leads are normal. Re-site the electrodes and repeat.' }] }],
+  quiz: [
+    { q: 'Lead I is positive and aVF is positive. The axis is:', c: ['Normal', 'Left axis deviation', 'Right axis deviation', 'Extreme'], a: 0, why: 'Both positive puts the axis between 0° and +90°.' },
+    { q: 'Lead I is positive, aVF is negative and lead II is mostly negative. The axis is:', c: ['Normal', 'Left axis deviation', 'Right axis deviation', 'Extreme'], a: 1, why: 'If II is negative the axis is beyond −30°, which is left axis deviation.' },
+    { q: 'Lead I is negative and aVF is positive. Which of these is a likely cause?', c: ['Left anterior fascicular block', 'Inferior MI', 'Right ventricular hypertrophy', 'LBBB'], a: 2, why: 'I negative with aVF positive is right axis deviation, seen with RVH, PE and left posterior fascicular block.' } ] },
+
 { id: 'intervals', t: 'Intervals: PR, QRS and QT', lede: 'Three measurements, each of which can be too short or too long, and each with its own list of causes. First, exactly where each one starts and ends.',
   body: `
 <h3>Intervals and segments: where each one starts and ends</h3>
@@ -1062,7 +1192,7 @@ const CH = [
 <div data-fig="0"></div>
 <h3>PR interval (120–200 ms)</h3>
 <p>Measured from the <b>start of the P wave to the start of the QRS</b>, whether the QRS begins with a Q or an R wave. Example: P starts on a thick line, QRS starts 4 small squares later: PR = 4 × 40 = 160 ms.</p>
-<ul><li><b>Long (&gt; 200 ms):</b> first-degree AV block (chapter 6).</li><li><b>Short (&lt; 120 ms):</b> pre-excitation through an accessory pathway (WPW, with a delta wave), or a low atrial or junctional rhythm.</li></ul>
+<ul><li><b>Long (&gt; 200 ms):</b> first-degree AV block (chapter 7).</li><li><b>Short (&lt; 120 ms):</b> pre-excitation through an accessory pathway (WPW, with a delta wave), or a low atrial or junctional rhythm.</li></ul>
 <h3>QRS duration (&lt; 120 ms)</h3>
 <p>Measured from the <b>first deflection of the QRS to the J point</b>, where the QRS ends and the ST segment begins. Use the lead with the widest QRS.</p>
 <ul><li><b>120 ms or more:</b> bundle branch block, ventricular rhythm, paced rhythm, pre-excitation, hyperkalaemia or sodium-channel blocking drugs (such as tricyclic overdose).</li><li><b>110–119 ms</b> with a bundle branch block shape is called incomplete block.</li></ul>
@@ -1203,7 +1333,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <div class="tip"><b>A quick way to tell them apart in V1:</b> if the main QRS deflection in V1 is up, think right bundle; if it is down, think left bundle. Then confirm with the lateral leads.</div>
 <div data-fig="0"></div>
 <h3>Fascicular blocks (hemiblocks)</h3>
-<p>The left bundle has an anterior and a posterior fascicle. Blocking one changes the direction of activation (the axis, chapter 8) but barely widens the QRS.</p>
+<p>The left bundle has an anterior and a posterior fascicle. Blocking one changes the direction of activation (the axis, chapter 5) but barely widens the QRS.</p>
 <ul><li><b>Left anterior fascicular block:</b> left axis deviation (−45° to −90°), qR in I and aVL, rS in II, III and aVF. Common.</li><li><b>Left posterior fascicular block:</b> right axis deviation (over +90°), rS in I and aVL, qR in III and aVF. Rare, and only diagnosed after excluding other causes of right axis deviation.</li><li><b>Bifascicular block:</b> RBBB plus one fascicular block (usually anterior). Only one fascicle is left, so watch for syncope and higher-grade block.</li></ul>`,
   figs: [{ type: '12', live: true, heart: true, tspeed: 0.5, title: 'Compare the patterns', opts: [
     { label: 'Normal', p: 'normal', note: 'Narrow QRS, small r and deep S in V1, small septal q and tall R in V6. Compare each pattern with this one.' },
@@ -1216,27 +1346,6 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { q: 'QRS 140 ms, rsR′ in V1 and broad S waves in I and V6. Diagnosis?', c: ['LBBB', 'RBBB', 'Left anterior fascicular block', 'WPW'], a: 1, why: 'A wide QRS with an M-shaped rsR′ in V1 and slurred lateral S waves is right bundle branch block.' },
     { q: 'Which axis is typical of left anterior fascicular block?', c: ['+30° to +90°', '−45° to −90°', '+90° to +180°', '−90° to ±180°'], a: 1, why: 'LAFB pushes the axis up and to the left, −45° to −90°.' },
     { q: 'A broad QRS with a deep QS in V1 and broad notched R waves in V6 without q waves is:', c: ['RBBB', 'LBBB', 'Left posterior fascicular block', 'Normal variant'], a: 1, why: 'Down in V1 and broad, notched up in the lateral leads is LBBB.' } ] },
-
-{ id: 'axis', t: 'Axis', lede: 'The axis is the average direction of ventricular depolarisation in the frontal plane. Two leads get you most of the way.',
-  body: `
-<h3>The hexaxial system</h3>
-<p>The six limb leads each look along a line in the frontal plane, 30° apart. Lead I points to 0° (the patient's left), aVF to +90° (straight down), II to +60°, III to +120°, aVL to −30° and aVR to −150°.</p>
-<div class="key"><b>Normal axis</b>−30° to +90°. Left axis deviation: −30° to −90°. Right axis deviation: +90° to +180°. Extreme (northwest) axis: −90° to ±180°.</div>
-<h3>The quick method: leads I and aVF</h3>
-<div class="tbl"><table><tr><th>Lead I</th><th>aVF</th><th>Axis</th></tr><tr><td>Positive</td><td>Positive</td><td>Normal (0° to +90°)</td></tr><tr><td>Positive</td><td>Negative</td><td><b>Check lead II:</b> positive means still normal (0° to −30°); negative means left axis deviation</td></tr><tr><td>Negative</td><td>Positive</td><td>Right axis deviation</td></tr><tr><td>Negative</td><td>Negative</td><td>Extreme (northwest) axis</td></tr></table></div>
-<p>"Positive" means the QRS is more up than down overall.</p>
-<h3>Getting closer: the isoelectric lead</h3>
-<p>Find the limb lead where the QRS is smallest or equally up and down. The axis is at right angles to that lead. Use the quadrant from I and aVF to choose which of the two perpendicular directions is right.</p>
-<h3>Common causes</h3>
-<ul><li><b>Left axis deviation:</b> left anterior fascicular block, inferior MI, LBBB, ventricular pacing, some WPW pathways, sometimes LVH.</li><li><b>Right axis deviation:</b> RVH and right heart strain (pulmonary embolism, COPD, pulmonary hypertension), left posterior fascicular block, lateral MI, normal in children and tall thin adults; also dextrocardia and swapped arm leads.</li></ul>
-<div data-fig="0"></div>`,
-  figs: [{ type: '12', title: 'Move the axis and watch the limb leads', hex: true, opts: [{ label: 'Adjustable axis', p: 'normal', set: { axis: 60 }, hl: { st: ['I','aVF'] },
-    sliders: [{ key: 'axis', label: 'QRS axis', min: -120, max: 180, step: 5, unit: '°' }],
-    note: 'Watch I and aVF (highlighted). Find the axis where lead II becomes equally up and down: that is −30°, the border of left axis deviation. Where is aVL isoelectric?' }] }],
-  quiz: [
-    { q: 'Lead I is positive and aVF is positive. The axis is:', c: ['Normal', 'Left axis deviation', 'Right axis deviation', 'Extreme'], a: 0, why: 'Both positive puts the axis between 0° and +90°.' },
-    { q: 'Lead I is positive, aVF is negative and lead II is mostly negative. The axis is:', c: ['Normal', 'Left axis deviation', 'Right axis deviation', 'Extreme'], a: 1, why: 'If II is negative the axis is beyond −30°, which is left axis deviation.' },
-    { q: 'Lead I is negative and aVF is positive. Which of these is a likely cause?', c: ['Left anterior fascicular block', 'Inferior MI', 'Right ventricular hypertrophy', 'LBBB'], a: 2, why: 'I negative with aVF positive is right axis deviation, seen with RVH, PE and left posterior fascicular block.' } ] },
 
 { id: 'hypertrophy', t: 'Hypertrophy and chamber enlargement', lede: 'A thicker wall generates more voltage; a bigger atrium takes longer to depolarise. Both show up on the ECG, though not reliably.',
   body: `

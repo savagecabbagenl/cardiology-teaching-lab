@@ -266,9 +266,9 @@ function drawFig(f){
   const grid = f.lead15 ? GRID15 : GRID;
   const extraRow = is12 && !f.lead15 && f.opt.extra ? EXTRA : null;
   const extra = !!extraRow;
-  const rowH = is12 ? 27 : 32, topPad = f.rateDemo || f.qtDemo ? 10 : f.annotate ? 8 : 3, botPad = 7; // fixed, like real paper: at 20 mm/mV complexes run into neighbouring rows
+  const rowH = is12 ? 27 : 32, topPad = f.rateDemo ? 10 : f.annotate ? 8 : 3, botPad = 7; // fixed, like real paper: at 20 mm/mV complexes run into neighbouring rows
   const nRows = is12 ? grid.length + (extra ? 1 : 0) + 1 : 1;
-  const annH = f.annotate ? 13 : f.rateDemo ? 14 : f.qtDemo ? 22 : 0;
+  const annH = f.annotate ? 13 : f.rateDemo ? 14 : 0;
   const lad = f.ladder && !f.live ? 24 : 0; // live figures draw the ladder under the moving monitor instead
   const Hmm = topPad + nRows*rowH + annH + (lad ? lad + 3 : 0) + botPad;
   const H = Math.round(Hmm*pxmm), dpr = window.devicePixelRatio || 1;
@@ -317,6 +317,10 @@ function drawFig(f){
     const yr = (topPad + rowsAll.length*rowH + rowH*0.6)*pxmm; drawCal(yr);
     g.strokeStyle = ink; g.lineWidth = Math.max(1, pxmm*0.32); trace(LI.II, 0, secs, yr);
     g.fillStyle = ink; g.fillText('II rhythm', X(0) + 4, yr - 13.2*pxmm); yLast = yr;
+    if (f.qtZoom){ f.qm = qtMeasure(f, f.zLead || 'II');
+      if (f.qm){ const q = f.qm, isV5 = q.lead === 'V5', yc = isV5 ? (topPad + 1*rowH + rowH*0.62)*pxmm : yr;
+        g.save(); g.strokeStyle = '#1f5f9e'; g.lineWidth = 2; g.strokeRect(X(q.on - 0.06), yc - 15*pxmm, X(q.r2 + 0.06) - X(q.on - 0.06), 22*pxmm);
+        g.fillStyle = '#1f5f9e'; g.font = `600 ${fs}px ${css('--font-mono')}`; g.fillText('measured beat, enlarged below', X(q.on - 0.06), yc + 7*pxmm + fs + 2); g.restore(); } }
   } else {
     const lead = f.opt.lead || f.lead || 'II';
     const yb = (topPad + rowH*0.66)*pxmm; drawCal(yb);
@@ -324,7 +328,6 @@ function drawFig(f){
     g.fillStyle = ink; g.fillText(lead, X(0) + 4, yb - 17*pxmm); yLast = yb;
     if (f.annotate) annotate(g, f, X, yb, pxmm, ink);
     if (f.rateDemo) rateDemo(g, f, X, yb, pxmm, secs, sp, H);
-    if (f.qtDemo) qtDemo(g, f, X, yb, pxmm, secs, sp);
   }
   if (lad){
     const ly = (topPad + nRows*rowH + annH + 3)*pxmm;
@@ -352,6 +355,7 @@ function drawFig(f){
   const hk = $('.hlkey', f.el); if (hk) hk.textContent = is12 && f.opt.hl ? (f.opt.hlKey || 'Shaded leads: where to look (red first, then blue).') : '';
   f.cv.setAttribute('aria-label', (is12 ? '12-lead ECG: ' : 'Rhythm strip: ') + (f.opt.label || f.title));
   if (f.hex) drawHex(f);
+  if (f.qtZoom) drawQtZoom(f);
 }
 
 // label P, QRS, T and the PR, QRS and QT intervals on one conducted beat
@@ -421,43 +425,90 @@ function rateDemo(g, f, X, yb, mm, secs, sp, H){
   g.restore();
 }
 
-/* worked QT measurement: QRS onset, tangent to the T downslope, R–R and Bazett, plus the half-R–R rule of thumb */
-function qtDemo(g, f, X, yb, mm, secs, sp){
-  const sim = f.sim, li = LI.II, sig = (t) => signal(sim, t, li, { clean: true });
+
+/* ---------- QT measurement on a 12-lead: tangent method, enlarged beat and QTc calculator ---------- */
+function qtMeasure(f, lead){
+  const sim = f.sim, li = LI[lead], sig = (t) => signal(sim, t, li, { clean: true });
+  const [w0, w1] = lead === 'V5' ? [7.5, 10] : [1, 10];
   const vs = sim.ven.filter(v => v.m && v.src);
-  const i = vs.findIndex((v, k) => v.t > 0.4 && vs[k+1] && vs[k+1].t + vs[k+1].m.D < secs - 0.05);
-  if (i < 0) return;
-  const v = vs[i], nv = vs[i+1], a = v.src, m = v.m;
-  const base = sig(a.t - 0.02);
-  let on = v.t - 0.03; while (on < v.t + 0.03 && Math.abs(sig(on) - base) < 0.02) on += 0.001;
   const rPeak = (b) => { let tb = b.t, mx = -9; for (let t = b.t; t < b.t + b.m.D; t += 0.001){ const y = sig(t); if (y > mx){ mx = y; tb = t; } } return tb; };
-  const r1 = rPeak(v), r2 = rPeak(nv), rr = r2 - r1;
-  let tp = v.t + m.D + 0.05, ymax = -9; for (let t = tp; t < v.t + m.QT; t += 0.002){ const y = sig(t); if (y > ymax){ ymax = y; tp = t; } }
-  let ts = tp, slope = 0; for (let t = tp; t < v.t + m.QT + 0.06; t += 0.002){ const d = (sig(t + 0.002) - sig(t - 0.002))/0.004; if (d < slope){ slope = d; ts = t; } }
-  const ys = sig(ts), tEnd = ts + (base - ys)/slope;
-  const qt = Math.round((tEnd - on)*1000/5)*5, rrMs = Math.round(rr*1000/5)*5;
-  const blue = '#1f5f9e', red = '#b3261e', gain = 10*mm, Y = (val) => yb - (val - base)*gain;
-  const fs = Math.max(11, Math.min(14, mm*3.2));
-  g.save(); g.lineWidth = 1.6; g.font = `600 ${fs}px ${css('--font-mono')}`; g.textAlign = 'center';
-  const Wc = parseFloat(g.canvas.style.width);
-  const box = (txt, x, y, col) => { const w = g.measureText(txt).width; x = Math.max(w/2 + 6, Math.min(Wc - w/2 - 6, x)); g.fillStyle = 'rgba(255,255,255,.93)'; g.fillRect(x - w/2 - 4, y - fs, w + 8, fs + 6); g.fillStyle = col || blue; g.fillText(txt, x, y); };
-  // tangent line
-  g.strokeStyle = red; g.setLineDash([5, 3]); g.beginPath(); g.moveTo(X(ts - 0.05), Y(ys - slope*0.05)); g.lineTo(X(tEnd + 0.03), Y(base + slope*0.03)); g.stroke(); g.setLineDash([]);
-  g.fillStyle = red; g.beginPath(); g.arc(X(tEnd), Y(base), 3.2, 0, 7); g.fill();
-  box('tangent', X(ts) + 9*mm, Y(ys) - 2*mm, red);
-  // verticals and QT bracket
-  g.strokeStyle = blue; for (const t of [on, tEnd]){ g.beginPath(); g.moveTo(X(t), yb - 14*mm); g.lineTo(X(t), yb + 8*mm); g.stroke(); }
-  const yq = yb + 8*mm; g.beginPath(); g.moveTo(X(on), yq); g.lineTo(X(tEnd), yq); g.stroke();
-  box(`QT = ${qt} ms (${(qt/40).toFixed(1)} small squares)`, (X(on) + X(tEnd))/2, yq + 5.5*mm);
-  // R–R bracket on top
-  const yr = yb - 24*mm; g.beginPath(); g.moveTo(X(r1), yr + 2*mm); g.lineTo(X(r1), yr); g.lineTo(X(r2), yr); g.lineTo(X(r2), yr + 2*mm); g.stroke();
-  box(`R–R = ${rrMs} ms → HR ${Math.round(60000/rrMs)} /min`, (X(r1) + X(r2))/2, yr - 1.5*mm);
-  // half R–R marker
-  const half = on + rr/2; // QT < ½ R–R: compare the QT (from QRS onset) with half the R–R g.strokeStyle = '#2e7d4f'; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(X(half), yr + 3*mm); g.lineTo(X(half), yb + 3*mm); g.stroke(); g.setLineDash([]);
-  box('½ R–R', X(half), yb + 0.5*mm, '#2e7d4f');
-  const qtc = Math.round(qt/Math.sqrt(rrMs/1000));
-  box(`QTc (Bazett) = ${qt} ÷ √${(rrMs/1000).toFixed(2)} = ${qtc} ms.   Rule of thumb: QT ${qt} ${qt < rrMs/2 ? '<' : '>'} ½ R–R ${Math.round(rrMs/2)} ms`, (X(on) + X(r2))/2 + 10*mm, yq + 13*mm);
-  g.restore();
+  for (let k = 0; k < vs.length - 1; k++){
+    const v = vs[k], nv = vs[k+1];
+    if (v.t < w0 + 0.08 || nv.t + nv.m.D > w1 - 0.06) continue;
+    const a = v.src, m = v.m, base = sig(a.t - 0.02);
+    let on = v.t - 0.03; while (on < v.t + 0.03 && Math.abs(sig(on) - base) < 0.02) on += 0.001;
+    const r1 = rPeak(v), r2 = rPeak(nv);
+    let tp = v.t + m.D + 0.05, ymax = -9; for (let t = tp; t < v.t + m.QT; t += 0.002){ const y = sig(t); if (y > ymax){ ymax = y; tp = t; } }
+    let ts = tp, slope = 0; for (let t = tp; t < v.t + m.QT + 0.06; t += 0.002){ const d = (sig(t + 0.002) - sig(t - 0.002))/0.004; if (d < slope){ slope = d; ts = t; } }
+    if (slope >= 0) return null;
+    const ys = sig(ts), tEnd = ts + (base - ys)/slope;
+    return { lead, li, sig, on, tEnd, ts, ys, slope, base, r1, r2, tp, ymax,
+      qt: Math.round((tEnd - on)*1000/5)*5, rr: Math.round((r2 - r1)*1000/5)*5 };
+  }
+  return null;
+}
+function drawQtZoom(f){
+  const cv = $('.zoom', f.el), q = f.qm; if (!cv) return;
+  const W = Math.max(600, cv.parentElement.clientWidth);
+  if (!q){ cv.width = W; cv.height = 40; cv.style.width = W + 'px'; cv.style.height = '40px'; return; }
+  const t0 = q.on - 0.28, t1 = q.r2 + 0.14, span = t1 - t0;
+  const mm = Math.max(4, Math.min(12, W/(span*25 + 6))), Hmm = 42, H = Math.round(Hmm*mm), dpr = devicePixelRatio || 1;
+  cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = css('--paper'); g.fillRect(0, 0, W, H);
+  const Wmm = W/mm;
+  g.strokeStyle = css('--grid-minor'); g.lineWidth = 0.6; g.beginPath();
+  for (let x = 0; x <= Wmm; x++) if (x % 5){ g.moveTo(x*mm, 0); g.lineTo(x*mm, H); }
+  for (let y = 0; y <= Hmm; y++) if (y % 5){ g.moveTo(0, y*mm); g.lineTo(W, y*mm); } g.stroke();
+  g.strokeStyle = css('--grid-major'); g.lineWidth = 1; g.beginPath();
+  for (let x = 0; x <= Wmm; x += 5){ g.moveTo(x*mm, 0); g.lineTo(x*mm, H); }
+  for (let y = 0; y <= Hmm; y += 5){ g.moveTo(0, y*mm); g.lineTo(W, y*mm); } g.stroke();
+  // align the start of the QRS to a thick line so squares can be counted
+  const pad = Math.max(0, Math.floor((W/mm - span*25)/2/5)*5); // centre the beat, keeping the QRS start on a thick line
+  const x0 = (pad + Math.ceil(((q.on - t0)*25 + 3)/5)*5)*mm - (q.on - t0)*25*mm;
+  const X = (t) => x0 + (t - t0)*25*mm, yb = 23*mm, Y = (v) => yb - (v - q.base)*10*mm;
+  const fs = Math.max(12, Math.min(15, mm*2.4)), mono = css('--font-mono');
+  const blue = '#1f5f9e', red = '#c0261d', green = '#2e7d4f';
+  const label = (txt, x, y, col, align) => { g.font = `600 ${fs}px ${mono}`; const w = g.measureText(txt).width; let lx = align === 'left' ? x : align === 'right' ? x - w : x - w/2; lx = Math.max(4, Math.min(W - w - 4, lx)); g.fillStyle = 'rgba(255,255,255,.94)'; g.fillRect(lx - 4, y - fs, w + 8, fs + 7); g.fillStyle = col; g.fillText(txt, lx, y); };
+  // trace
+  g.strokeStyle = css('--ink'); g.lineWidth = 2.2; g.lineJoin = 'round'; g.beginPath();
+  for (let t = t0, i = 0; t <= t1; t += 1/(mm*25*2), i++){ const x = X(t), y = Y(q.sig(t)); if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
+  g.fillStyle = css('--ink'); g.font = `600 ${fs}px ${mono}`; g.fillText(q.lead, 8, 10*mm);
+  // guides: start of QRS and end of T
+  g.strokeStyle = blue; g.lineWidth = 1.2; g.setLineDash([4, 4]);
+  for (const t of [q.on, q.tEnd]){ g.beginPath(); g.moveTo(X(t), 7*mm); g.lineTo(X(t), 30*mm); g.stroke(); }
+  g.setLineDash([]);
+  // tangent: long, thick, extended past the baseline
+  const tA = q.tp - 0.015, tB = q.tEnd + 0.1;
+  g.strokeStyle = red; g.lineWidth = 3; g.beginPath(); g.moveTo(X(tA), Y(q.ys + q.slope*(tA - q.ts))); g.lineTo(X(tB), Y(q.ys + q.slope*(tB - q.ts))); g.stroke();
+  g.fillStyle = red; g.beginPath(); g.arc(X(q.tEnd), Y(q.base), 5.5, 0, 7); g.fill();
+  label('tangent meets baseline = end of T', X(q.tEnd) + 4*mm, Y(q.base) - 3*mm, red, 'left');
+  // R–R on top
+  const yR = 4.5*mm; g.strokeStyle = blue; g.lineWidth = 2; g.beginPath(); g.moveTo(X(q.r1), yR + 2.5*mm); g.lineTo(X(q.r1), yR); g.lineTo(X(q.r2), yR); g.lineTo(X(q.r2), yR + 2.5*mm); g.stroke();
+  label(`R–R ${q.rr} ms (${(q.rr/40).toFixed(1)} small squares) → HR ${Math.round(60000/q.rr)} /min`, (X(q.r1) + X(q.r2))/2, yR - 0.8*mm, blue);
+  // QT bar
+  const yQ = 31*mm; g.strokeStyle = blue; g.lineWidth = 3; g.beginPath(); g.moveTo(X(q.on), yQ - 2*mm); g.lineTo(X(q.on), yQ); g.lineTo(X(q.tEnd), yQ); g.lineTo(X(q.tEnd), yQ - 2*mm); g.stroke();
+  label(`QT ${q.qt} ms (${(q.qt/40).toFixed(1)} small squares)`, X(q.tEnd) + 3*mm, yQ + fs*0.35, blue, 'left');
+  // half R–R bar, measured from the start of the QRS
+  const yH = 38*mm, half = q.on + q.rr/2000; g.strokeStyle = green; g.lineWidth = 3; g.beginPath(); g.moveTo(X(q.on), yH - 2*mm); g.lineTo(X(q.on), yH); g.lineTo(X(half), yH); g.lineTo(X(half), yH - 2*mm); g.stroke();
+  label(`½ R–R ${Math.round(q.rr/2)} ms: QT is ${q.qt < q.rr/2 ? 'shorter' : 'longer'}`, X(half) + 3*mm, yH + fs*0.35, green, 'left');
+  fillQtCalc(f);
+}
+function fillQtCalc(f){
+  const box = $('.qtcalc', f.el), q = f.qm; if (!box) return;
+  if (!q){ box.innerHTML = '<p>No clean beat to measure on this strip. Press New strip.</p>'; return; }
+  const Q = q.qt, RR = q.rr/1000, H = 60/RR;
+  const rows = [
+    ['Bazett', `${Q} ÷ √${RR.toFixed(2)} = ${Q} ÷ ${Math.sqrt(RR).toFixed(3)}`, Q/Math.sqrt(RR)],
+    ['Fridericia', `${Q} ÷ ∛${RR.toFixed(2)} = ${Q} ÷ ${Math.cbrt(RR).toFixed(3)}`, Q/Math.cbrt(RR)],
+    ['Framingham', `${Q} + 154 × (1 − ${RR.toFixed(2)})`, Q + 154*(1 - RR)],
+    ['Hodges', `${Q} + 1.75 × (${Math.round(H)} − 60)`, Q + 1.75*(Math.round(H) - 60)],
+    ['Rautaharju', `${Q} × (120 + ${Math.round(H)}) ÷ 180`, Q*(120 + Math.round(H))/180]];
+  const flag = (v) => v >= 500 ? ' <span style="color:var(--accent)">(very long)</span>' : v > 460 ? ' <span style="color:var(--accent)">(long)</span>' : v > 450 ? ' <span style="color:var(--accent)">(long in men)</span>' : v < 340 ? ' (short)' : '';
+  const vals = rows.map(r => r[2]), spread = Math.round(Math.max(...vals) - Math.min(...vals));
+  box.innerHTML = `<b>QTc calculator, using the measured beat:</b> QT ${Q} ms, R–R ${q.rr} ms (HR ${Math.round(H)} /min)
+    <div class="tbl"><table><thead><tr><th>Formula</th><th>Working</th><th>QTc</th></tr></thead><tbody>${rows.map(([n, w, v]) => `<tr><td><b>${n}</b></td><td class="mono">${w}</td><td class="mono"><b>${Math.round(v)} ms</b>${flag(Math.round(v))}</td></tr>`).join('')}</tbody></table></div>
+    <p style="margin:6px 0 0;font-size:13.5px;color:var(--muted)">${Math.round(H) === 60 ? 'At 60 /min all formulas agree.' : `The formulas differ by ${spread} ms at this rate.${H > 90 ? ' Bazett reads highest: it over-corrects at fast rates.' : H < 60 ? ' Bazett reads lowest: it under-corrects at slow rates.' : ''}`} Move the sliders above to change the heart rate or the QT and watch the tracing and the numbers change together.</p>`;
 }
 /* hexaxial reference: lead axes, normal sector and the model's measured QRS axis */
 function hexSVG(){
@@ -492,6 +543,7 @@ function makeFig(spec){
     `<div class="ctrls"></div>` + (spec.hex ? `<div class="side">${hexSVG()}<p class="hexout" style="margin:0;flex:1 1 200px"></p></div>` : '') +
     `<div class="paper-wrap"><canvas role="img"></canvas></div>` +
     (spec.live ? `<div class="mon-bar"><b>Live rhythm strip</b><label>Lead <select class="tl">${['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'].map(l => `<option${l === 'II' ? ' selected' : ''}>${l}</option>`).join('')}</select></label><button type="button" class="play">Pause</button></div><div class="monitor"><canvas class="tele" role="img" aria-label="Live scrolling rhythm strip"></canvas><div class="hr"><b>—</b><span>HR /min</span></div></div><div class="monitor"><canvas class="tlad" role="img" aria-label="Live ladder diagram"></canvas></div>` : '') +
+    (spec.qtZoom ? `<div class="mon-bar" style="background:var(--surface-2);color:var(--fg)"><b>Enlarged beat</b><label>From lead <select class="zl"><option>II</option><option>V5</option></select></label></div><div class="paper-wrap" style="margin-top:0"><canvas class="zoom" role="img" aria-label="Enlarged beat showing how the QT is measured"></canvas></div><div class="qtcalc caption" style="border-top:0"></div>` : '') +
     `<div class="meas" hidden></div><div class="answer" hidden></div>` +
     `<div class="fig-foot"><button type="button" class="rev">Show measurements</button><button type="button" class="new">New strip</button>${spec.mystery ? '<button type="button" class="ans primary btn">Reveal diagnosis</button>' : ''}<span class="cal">Click the tracing twice to measure an interval.</span><span class="hlkey"></span></div>` +
     `<div class="caption" hidden></div>`;
@@ -518,6 +570,7 @@ function makeFig(spec){
     const m = measureSim(f.sim, f.P), box = $('.meas', el);
     box.innerHTML = [['Vent rate', m.vrate], ['QRS in 10 s', m.count], ['Atrial rate', m.arate], ['PR ms', m.pr], ['QRS ms', m.qrs], ['QTc ms', m.qtc], ['Axis', m.axis]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
   }
+  if (spec.qtZoom) $('.zl', el).addEventListener('change', (e) => { f.zLead = e.target.value; drawFig(f); });
   if (spec.live){
     f.teleLead = 'II'; f.playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     $('.play', el).textContent = f.playing ? 'Pause' : 'Play';
@@ -549,7 +602,7 @@ function makeFig(spec){
     f.idx = i; f.opt = f.opts[i]; f.P = mkP(f.opt);
     el.querySelectorAll('.opts button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
     const cap = $('.caption', el);
-    const note = f.opt.note || spec.note;
+    const note = [f.opt.note, spec.note].filter(Boolean).join('</p><p style="margin:8px 0 0">');
     if (note){ cap.hidden = false; cap.innerHTML = note; } else cap.hidden = true;
     const a = $('.answer', el); a.hidden = true;
     buildCtrls(); rebuild();
@@ -602,30 +655,6 @@ function frame(ts){
 }
 requestAnimationFrame(frame);
 
-/* QTc calculator: every formula side by side */
-function makeQtCalc(){
-  const el = document.createElement('div'); el.className = 'fig';
-  el.innerHTML = `<div class="fig-head"><h4>QTc calculator</h4></div><div class="ctrls">
-    <div class="ctrl"><div class="h"><label for="qc-qt">Measured QT</label><output></output></div><input id="qc-qt" type="range" min="260" max="600" step="5" value="340"></div>
-    <div class="ctrl"><div class="h"><label for="qc-hr">Heart rate</label><output></output></div><input id="qc-hr" type="range" min="40" max="150" step="1" value="100"></div></div>
-    <div class="caption" style="border-top:0"><div class="tbl"><table><thead><tr><th>Formula</th><th>Working</th><th>QTc</th></tr></thead><tbody></tbody></table></div><p class="qc-note" style="margin:6px 0 0;font-size:13.5px;color:var(--muted)"></p></div>`;
-  const qt = $('#qc-qt', el), hr = $('#qc-hr', el);
-  const upd = () => {
-    const Q = +qt.value, H = +hr.value, RR = 60/H;
-    qt.previousElementSibling.querySelector('output').textContent = Q + ' ms'; hr.previousElementSibling.querySelector('output').textContent = `${H} /min (RR ${RR.toFixed(2)} s)`;
-    const rows = [
-      ['Bazett', `${Q} ÷ √${RR.toFixed(2)} = ${Q} ÷ ${Math.sqrt(RR).toFixed(3)}`, Q/Math.sqrt(RR)],
-      ['Fridericia', `${Q} ÷ ∛${RR.toFixed(2)} = ${Q} ÷ ${Math.cbrt(RR).toFixed(3)}`, Q/Math.cbrt(RR)],
-      ['Framingham', `${Q} + 154 × (1 − ${RR.toFixed(2)})`, Q + 154*(1 - RR)],
-      ['Hodges', `${Q} + 1.75 × (${H} − 60)`, Q + 1.75*(H - 60)],
-      ['Rautaharju', `${Q} × (120 + ${H}) ÷ 180`, Q*(120 + H)/180]];
-    $('tbody', el).innerHTML = rows.map(([n, w, v]) => `<tr><td><b>${n}</b></td><td class="mono">${w}</td><td class="mono"><b>${Math.round(v)} ms</b></td></tr>`).join('');
-    const vals = rows.map(r => r[2]), spread = Math.round(Math.max(...vals) - Math.min(...vals));
-    $('.qc-note', el).textContent = H === 60 ? 'At 60 /min all formulas agree: QTc = QT.' : `The formulas differ by ${spread} ms at this rate.${H > 90 ? ' Bazett reads highest here: it over-corrects at fast rates.' : H < 60 ? ' Bazett reads lowest here: it under-corrects at slow rates.' : ''}`;
-  };
-  qt.addEventListener('input', upd); hr.addEventListener('input', upd); upd();
-  return el;
-}
 /* ---------- quiz ---------- */
 function makeQuiz(items){
   const wrap = document.createElement('section'); wrap.className = 'quiz';
@@ -888,9 +917,8 @@ const CH = [
 <li><b>Find the end of the T wave</b> with the <b>tangent method</b>: draw a line along the steepest part of the T wave's downslope and see where it crosses the baseline. This avoids guessing where a flat tail ends, and it leaves out a separate U wave.</li>
 <li><b>Measure the RR interval</b> just before that beat (in seconds), and average 3 to 5 beats. In atrial fibrillation the RR varies, so average 5 to 10 beats or use the longest and shortest RR and average the two QTc values.</li>
 <li><b>Correct it</b> with one of the formulas below.</li></ol>
-<div data-fig="1"></div>
 <h3>Rule of thumb: QT less than half the R–R</h3>
-<p>Measure the R–R interval and halve it. If the QT is <b>shorter</b> than half the R–R (in the example below, the T wave ends before the green ½ R–R line measured from the start of the QRS), the QT is probably not prolonged. It is quick and needs no arithmetic, but it has real limits:</p>
+<p>Measure the R–R interval and halve it. If the QT is <b>shorter</b> than half the R–R (the green bar in the worked example further down), the QT is probably not prolonged. It is quick and needs no arithmetic, but it has real limits:</p>
 <ul><li><b>Only reliable at about 60–100 /min.</b> It works best around 70–80 /min.</li>
 <li><b>Falsely reassuring at slow rates.</b> At 50 /min the R–R is 1.2 s, so half is 600 ms. A QT of 550 ms passes the rule, yet its QTc is about 500 ms by Bazett and 518 ms by Fridericia: clearly prolonged.</li>
 <li><b>False alarms at fast rates.</b> At 120 /min half the R–R is only 250 ms. A normal QT of 300 ms fails the rule even though its QTc is 378 ms by Fridericia.</li>
@@ -913,7 +941,9 @@ Framingham: 340 + 154 × (1 − 0.6) = 340 + 61.6 = <b>402 ms</b><br>
 Hodges: 340 + 1.75 × (100 − 60) = 340 + 70 = <b>410 ms</b><br>
 Rautaharju: 340 × 220 ÷ 180 = <b>416 ms</b><br>
 At this rate Bazett gives a borderline-long QTc, while the others agree it is normal.</div>
-<div data-qtcalc></div>
+<h3>Worked example on a 12-lead, with a QTc calculator</h3>
+<p>Choose an example or move the sliders. The beat boxed on the 12-lead is enlarged underneath with each step marked, and the calculator works out the QTc from that beat by every formula.</p>
+<div data-fig="1"></div>
 <h3>QT with a wide QRS</h3>
 <p>A bundle branch block or ventricular pacing lengthens the QT because the QRS is longer, not because repolarisation is. Options: measure the <b>JT interval</b> (QT minus QRS duration; JTc above about 360 ms is long), or subtract the extra QRS width (QTc − (QRS − 100 ms)), or use a dedicated correction such as Bogossian (QT − 0.5 × QRS duration) before correcting for rate.</p>
 <ul><li><b>Long QTc</b> (over about 450 ms in men, 460 ms in women; over 500 ms is high risk for torsades): drugs (many antibiotics, antipsychotics, antiemetics, antiarrhythmics), hypokalaemia, hypomagnesaemia, hypocalcaemia, congenital long QT syndrome, bradycardia.</li><li><b>Short QTc</b> (under about 360 ms): hypercalcaemia, digoxin, rare congenital short QT.</li></ul>
@@ -922,12 +952,13 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
       { key: 'rate', label: 'Rate', min: 45, max: 130, step: 1, unit: '/min' }, { key: 'pr', label: 'PR interval', min: 100, max: 320, step: 5, unit: 'ms' },
       { key: 'qrs', label: 'QRS duration', min: 70, max: 160, step: 5, unit: 'ms' }, { key: 'qtc', label: 'QTc', min: 340, max: 600, step: 5, unit: 'ms' }] }],
     },
-    { type: 'strip', title: 'Worked example: measuring the QT (lead II, 4 s, enlarged)', qtDemo: true, secs: 4, opts: [
-      { label: 'Normal, rate 75', set: { rate: 75, qtc: 410, rsa: 0, noise: 0, wander: 0 } },
-      { label: 'Long QT, rate 60', set: { rate: 60, qtc: 520, rsa: 0, noise: 0, wander: 0 } },
-      { label: 'Slow rate 50, long QT', set: { rate: 50, qtc: 500, rsa: 0, noise: 0, wander: 0 }, note: 'The QT is shorter than half the R–R, so the rule of thumb says "normal", but the QTc is prolonged. This is why the rule is unreliable at slow rates.' },
-      { label: 'Fast rate 120, normal QT', set: { rate: 120, qtc: 420, rsa: 0, noise: 0, wander: 0 }, note: 'The QT is longer than half the R–R, so the rule of thumb raises an alarm, but the QTc is normal. Correct the QT before worrying: Bazett also over-corrects at this rate (try the calculator below with Fridericia).' }],
-      note: 'Blue lines: start of the QRS and end of the T wave. Red dashed line: tangent to the steepest part of the T-wave downslope; where it meets the baseline (red dot) is the end of the T wave. Green: half the R–R interval, measured from the start of the QRS.' }],
+    { type: '12', title: 'Measuring the QT', qtZoom: true, hideOpts: false, opts: [
+      { label: 'Normal, rate 75', set: { rate: 75, qtc: 410, rsa: 0, noise: 3, wander: 0 } },
+      { label: 'Long QT, rate 60', set: { rate: 60, qtc: 520, rsa: 0, noise: 3, wander: 0 } },
+      { label: 'Slow rate 50, long QT', set: { rate: 50, qtc: 500, rsa: 0, noise: 3, wander: 0 }, note: 'The QT is shorter than half the R–R, so the rule of thumb says "normal", but the QTc is prolonged. This is why the rule is unreliable at slow rates.' },
+      { label: 'Fast rate 120, normal QT', set: { rate: 120, qtc: 435, rsa: 0, noise: 3, wander: 0 }, note: 'The QT is longer than half the R–R, so the rule of thumb raises an alarm, but the QTc is normal by Fridericia and the linear formulas. Bazett over-corrects at this rate.' }],
+      sliders: [{ key: 'rate', label: 'Heart rate', min: 45, max: 140, step: 1, unit: '/min' }, { key: 'qtc', label: 'Model QTc (the "true" value)', min: 340, max: 600, step: 5, unit: 'ms' }],
+      note: 'Enlarged beat: dashed blue lines mark the start of the QRS and the end of the T wave. The red line is the tangent to the steepest part of the T-wave downslope; where it meets the baseline (red dot) is the end of the T wave. The blue bar is the QT and the green bar is half the R–R, both starting at the QRS. The tangent method reads a little shorter than the true end of the T wave, so the measured QTc is usually 10–30 ms below the model value.' }],
   quiz: [
     { q: 'What is the normal range for the PR interval?', c: ['80–120 ms', '120–200 ms', '200–280 ms', '350–450 ms'], a: 1, why: '120–200 ms, which is 3–5 small squares.' },
     { q: 'The heart rate is 60 /min and the QT is 480 ms. What is the QTc by Bazett?', c: ['About 400 ms', '480 ms', 'About 540 ms', 'Cannot be calculated'], a: 1, why: 'At 60 /min, RR is 1 s and √1 = 1, so QTc = QT = 480 ms, which is prolonged.' },
@@ -1137,7 +1168,6 @@ function show(id, scroll){
     const w = c.mystery ? mysteryFig() : makeFig(c.figs[n]);
     ph.replaceWith(w.el); inits.push(w.init);
   });
-  const qc = sec.querySelector('[data-qtcalc]'); if (qc) qc.replaceWith(makeQtCalc());
   const tp = sec.querySelector('[data-terr]'); if (tp){ const w = makeTerritories(); tp.replaceWith(w.el); inits.push(w.init); }
   if (c.quiz && c.quiz.length) sec.appendChild(makeQuiz(c.quiz));
   const nav = document.createElement('div'); nav.className = 'nav';

@@ -1617,6 +1617,102 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { q: 'Which axis is typical of left anterior fascicular block?', c: ['+30° to +90°', '−45° to −90°', '+90° to +180°', '−90° to ±180°'], a: 1, why: 'LAFB pushes the axis up and to the left, −45° to −90°.' },
     { q: 'A broad QRS with a deep QS in V1 and broad notched R waves in V6 without q waves is:', c: ['RBBB', 'LBBB', 'Left posterior fascicular block', 'Normal variant'], a: 1, why: 'Down in V1 and broad, notched up in the lateral leads is LBBB.' } ] },
 
+{ id: 'afib', t: 'Atrial fibrillation and flutter', lede: 'The two commonest sustained arrhythmias. One is chaos, the other a circuit; both are judged by what the AV node lets through.',
+  body: `
+<h3>Atrial fibrillation (AF)</h3>
+<p>In AF hundreds of small wavelets circulate through the atria at once (an atrial rate of 350–600 /min). No organised atrial contraction occurs, and the AV node is bombarded with impulses of varying strength and timing. It lets through only some of them, at irregular intervals.</p>
+<ul><li><b>Irregularly irregular</b> R–R intervals with no repeating pattern. This is the key feature: measure several R–R intervals.</li>
+<li><b>No P waves.</b> Instead the baseline shows fibrillatory (f) waves: fine or coarse, irregular in shape and timing, best seen in V1 and the inferior leads. Sometimes the baseline is almost flat.</li>
+<li><b>Narrow QRS</b> unless there is bundle branch block, rate-related aberration (a wide beat after a long–short cycle, the Ashman phenomenon) or pre-excitation.</li></ul>
+<div class="tbl"><table><tr><th>Ventricular rate</th><th>Name</th><th>Think of</th></tr>
+<tr><td>Over 100 /min</td><td>AF with fast (rapid) ventricular response</td><td>New AF, sepsis, thyrotoxicosis, dehydration, heart failure, alcohol</td></tr>
+<tr><td>60–100 /min</td><td>Rate-controlled AF</td><td>Usually treated AF</td></tr>
+<tr><td>Under 60 /min</td><td>AF with slow ventricular response</td><td>Too much rate-control medication, AV-node disease. A regular slow rhythm in AF means complete heart block with an escape rhythm (or digoxin toxicity)</td></tr></table></div>
+<div class="key"><b>Danger: AF with pre-excitation (WPW)</b>An accessory pathway can conduct AF to the ventricles far faster than the AV node: an irregular, very fast (often over 200 /min) broad-complex tachycardia whose QRS width varies from beat to beat. AV-node blockers (adenosine, verapamil, diltiazem, digoxin, beta-blockers) can make it worse and trigger VF. Use synchronised cardioversion, or procainamide if stable, and get expert help.</div>
+<p>Clinically, AF is described as paroxysmal (stops within 7 days), persistent or permanent. The main risk is stroke from clot in the left atrial appendage: anticoagulation is guided by a stroke risk score (such as CHA₂DS₂-VA) whatever the rhythm strategy.</p>
+<h3>Atrial flutter</h3>
+<p>Flutter is a single large re-entry circuit. In <b>typical flutter</b> the impulse circles the right atrium around the tricuspid valve, through a narrow isthmus between the valve and the inferior vena cava (the target for ablation), about 300 times a minute (range 240–340).</p>
+<ul><li><b>Sawtooth flutter waves</b> with no flat baseline between them: in typical (counter-clockwise) flutter they are negative in II, III and aVF and positive in V1.</li>
+<li>The AV node usually conducts in a fixed ratio, so the rhythm is <b>regular</b>: 2:1 gives about 150 /min, 3:1 about 100, 4:1 about 75. Variable block gives an irregular rhythm that can be mistaken for AF; look for flutter waves.</li>
+<li>With 2:1 block one flutter wave hides in the QRS or T wave. <b>A regular narrow-complex tachycardia at 150 /min is flutter until proven otherwise.</b> Turn the ECG upside down to see the sawtooth, or slow the AV node (vagal manoeuvre or adenosine, under monitoring) to reveal it.</li>
+<li><b>1:1 flutter</b> (about 300 /min, often with a wide QRS) is rare and dangerous; class Ic drugs such as flecainide can cause it by slowing the flutter rate, which is why they are given with an AV-node blocker.</li></ul>
+<div data-fig="0"></div>
+<div class="tip"><b>Use the ladder.</b> In AF the atrial tier is a jumble and only some impulses cross the AV tier, at random. In flutter the atrial lines are perfectly regular and every second (or third, or fourth) one gets through.</div>`,
+  figs: [{ type: '12', live: true, ladder: true, title: 'Atrial fibrillation and flutter', opts: [
+    { label: 'AF, rate controlled', r: 'af', set: { avnERP: 500 }, note: 'Irregularly irregular narrow QRS around 80 /min with fine f waves and no P waves.' },
+    { label: 'AF, fast response', r: 'af', set: { avnERP: 220 }, note: 'Same rhythm at about 130 /min: irregularity is harder to see when fast, so measure several R–R intervals.' },
+    { label: 'AF, slow response', r: 'af_slow', note: 'Slow, very irregular ventricular rate, with occasional junctional escape beats in the longest pauses.' },
+    { label: 'AF + WPW (pre-excited)', r: 'af', p: 'wpw', set: { avnERP: 320 }, note: 'Fast, irregular broad complexes of varying width: AF conducting down an accessory pathway. Do not give AV-node blockers.' },
+    { label: 'Flutter 2:1', r: 'flutter', note: 'Regular at 150 /min. One flutter wave sits just after each QRS and another is hidden in the T wave: look at II, III and aVF.' },
+    { label: 'Flutter 3:1', r: 'flutter', set: { avnERP: 400 }, note: 'Regular at about 100 /min; three flutter waves for every QRS.' },
+    { label: 'Flutter 4:1', r: 'flutter4', note: 'Regular at 75 /min; the sawtooth is easy to see because there is room between the complexes.' },
+    { label: 'Flutter, variable block', r: 'flutter', set: { avnERP: 470 }, note: 'Ratios changing between 3:1 and 4:1, so the rhythm is irregular, but the sawtooth is constant: this is flutter, not AF.' }] }],
+  quiz: [
+    { q: 'Regular narrow-complex tachycardia at exactly 150 /min, no obvious P waves. Most likely?', c: ['Sinus tachycardia', 'Atrial flutter with 2:1 block', 'Atrial fibrillation', 'Ventricular tachycardia'], a: 1, why: 'Flutter at about 300 /min with 2:1 block gives a ventricular rate near 150. Look for a hidden flutter wave in the T wave.' },
+    { q: 'An irregular broad-complex tachycardia at 230 /min with varying QRS width in a young patient. Which drug should you avoid?', c: ['Procainamide', 'Verapamil', 'Ibutilide', 'Heparin'], a: 1, why: 'This is pre-excited AF. AV-node blockers such as verapamil, adenosine or digoxin can speed conduction down the accessory pathway and cause VF.' },
+    { q: 'A patient with known AF now has a regular rhythm at 38 /min with narrow QRS. What has happened?', c: ['Spontaneous return to sinus rhythm', 'Complete heart block with a junctional escape', 'Atrial flutter 4:1', 'Normal rate control'], a: 1, why: 'AF with a slow regular ventricular rate means none of the fibrillatory impulses are conducting: complete AV block with an escape rhythm (check digoxin levels).' } ] },
+
+{ id: 'vt', t: 'Monomorphic ventricular tachycardia', lede: 'A regular broad-complex tachycardia in which every QRS looks the same: one focus or one circuit in the ventricles, firing fast.',
+  body: `
+<h3>What it is</h3>
+<p>Ventricular tachycardia (VT) is three or more ventricular beats in a row at over 100 /min. It is <b>sustained</b> if it lasts 30 seconds or causes collapse, otherwise non-sustained. In <b>monomorphic</b> VT each QRS has the same shape, because each beat starts from the same place: usually a re-entry circuit around scar from an old infarct or cardiomyopathy, or less often a single irritable focus in a structurally normal heart.</p>
+<h3>What it looks like</h3>
+<ul><li>Regular broad complexes (QRS usually over 140 ms), typically at 120–250 /min.</li>
+<li>The QRS shape tells you roughly where it starts. A <b>right bundle-like</b> pattern (positive in V1) means a left ventricular origin; a <b>left bundle-like</b> pattern (negative in V1) means a right ventricular or septal origin. Left bundle-like VT with an inferior axis (tall in II, III, aVF) comes from the right ventricular outflow tract: a common, usually benign idiopathic VT in young people.</li>
+<li>The T waves point the opposite way to the QRS.</li></ul>
+<h3>VT or SVT with aberration?</h3>
+<p>Both give a regular broad-complex tachycardia. Assume VT: it is far commoner, especially in anyone with heart disease, and treating VT as SVT can be fatal. These features prove or strongly favour VT:</p>
+<div class="tbl"><table><tr><th>Feature</th><th>Why it points to VT</th></tr>
+<tr><td><b>AV dissociation</b>: P waves marching through at a slower, independent rate</td><td>The atria are not driving the ventricles. Specific, but visible in under half of cases</td></tr>
+<tr><td><b>Capture beats</b>: an occasional early, narrow, normal-looking QRS</td><td>A sinus impulse arrived when the ventricles were ready and conducted normally</td></tr>
+<tr><td><b>Fusion beats</b>: a QRS halfway between the normal and the VT shape</td><td>A sinus impulse and the VT activated the ventricles together</td></tr>
+<tr><td>Very broad QRS (over 160 ms)</td><td>Activation spreading muscle to muscle, not through the conduction system</td></tr>
+<tr><td>Extreme (northwest) axis</td><td>Activation starting at the apex and spreading upwards</td></tr>
+<tr><td><b>Concordance</b>: all chest-lead QRS complexes pointing the same way (all up or all down)</td><td>No normal bundle branch pattern can do this</td></tr>
+<tr><td>No RS complex in any chest lead, or an RS interval (start of R to bottom of S) over 100 ms</td><td>Slow initial activation (Brugada algorithm)</td></tr>
+<tr><td>Initial R wave in aVR</td><td>Activation starting at the apex or inferior wall (Vereckei algorithm)</td></tr></table></div>
+<p>A history of myocardial infarction, heart failure or cardiomyopathy makes VT much more likely, whatever the ECG.</p>
+<div class="key"><b>Management in one line</b>Pulseless: defibrillate (ALS algorithm). Pulse with adverse features (shock, syncope, ischaemia, heart failure): synchronised cardioversion. Stable: get expert help, give amiodarone (or procainamide), and record a 12-lead first.</div>
+<div data-fig="0"></div>
+<div class="tip"><b>Watch the ladder.</b> In VT the atrial lines keep their own regular rhythm, the ventricular beats start on their own (dots), and now and then a sinus impulse gets through between VT beats: that is a capture beat (C) on the ladder and a narrow beat on the strip.</div>`,
+  figs: [{ type: '12', live: true, ladder: true, title: 'Broad-complex tachycardias', opts: [
+    { label: 'Monomorphic VT', r: 'vt', note: 'Regular broad complexes at about 170 /min, right bundle-like with an extreme axis. P waves march through independently; watch for the occasional narrow capture beat.' },
+    { label: 'Slower VT (130 /min)', r: 'vt', set: { vrate: 130 }, note: 'At slower rates there is more time between beats, so dissociated P waves and capture beats are easier to see.' },
+    { label: 'SVT with LBBB (compare)', r: 'avnrt', p: 'lbbb', set: { vrate: 170 }, note: 'A supraventricular tachycardia conducted with left bundle branch block: broad and regular, but with a typical LBBB shape, a normal-looking axis and no AV dissociation. Even so, when in doubt treat as VT.' },
+    { label: 'AIVR (slow VT)', r: 'aivr', note: 'Accelerated idioventricular rhythm: a ventricular rhythm at 50–110 /min, often after reperfusion. Usually benign; not true VT.' }] }],
+  quiz: [
+    { q: 'A regular broad-complex tachycardia at 180 /min in a man with a previous MI. The most likely diagnosis is:', c: ['SVT with aberration', 'Ventricular tachycardia', 'Sinus tachycardia with BBB', 'Atrial flutter 2:1'], a: 1, why: 'After an MI, a regular broad-complex tachycardia is VT in the vast majority of cases. Treat it as VT.' },
+    { q: 'Which finding proves VT in a broad-complex tachycardia?', c: ['Rate over 200', 'Capture or fusion beats', 'Left axis deviation', 'QRS of 130 ms'], a: 1, why: 'Capture and fusion beats show a separate sinus rhythm reaching the ventricles: the tachycardia must be ventricular.' },
+    { q: 'All chest leads show broad, entirely negative QRS complexes during a tachycardia. This is called:', c: ['Negative concordance, favouring VT', 'Poor R-wave progression', 'Typical LBBB', 'Electrical alternans'], a: 0, why: 'Concordance (all up or all down in V1–V6) cannot be produced by bundle branch block and strongly favours VT.' } ] },
+
+{ id: 'pmvt', t: 'Polymorphic VT and torsades de pointes', lede: 'When the QRS shape changes from beat to beat, the first question is: what was the QT before it started?',
+  body: `
+<h3>Polymorphic VT</h3>
+<p>In polymorphic VT the QRS shape, size and axis change continuously from beat to beat, because the activation wavefront keeps changing its path. It is fast (often 200–300 /min), frequently causes collapse, and can degenerate into ventricular fibrillation. The cause depends on the QT interval in the sinus beats <b>before</b> the arrhythmia started:</p>
+<div class="tbl"><table><tr><th></th><th>Torsades de pointes</th><th>Polymorphic VT with a normal QT</th></tr>
+<tr><td><b>QT before the episode</b></td><td>Long (QTc usually over 500 ms), often with large or bizarre T–U waves</td><td>Normal</td></tr>
+<tr><td><b>Usual cause</b></td><td>QT-prolonging drugs, low potassium or magnesium, bradycardia or heart block, congenital long QT</td><td><b>Acute myocardial ischaemia</b>; also catecholaminergic polymorphic VT, Brugada syndrome, short QT</td></tr>
+<tr><td><b>How it starts</b></td><td>Often <b>pause-dependent</b>: a short–long–short sequence (an ectopic, a pause, then an ectopic on the T wave)</td><td>Often during ischaemia or exertion, without a pause</td></tr>
+<tr><td><b>Treatment</b></td><td>IV magnesium (2 g), correct potassium (aim 4.5–5), stop the culprit drugs, speed up the heart (isoprenaline or temporary pacing) to shorten the QT</td><td>Treat the ischaemia: urgent angiography; amiodarone, beta-blockers</td></tr></table></div>
+<p>Both: defibrillate if pulseless or unstable (unsynchronised, as the changing QRS cannot be synchronised to).</p>
+<h3>Torsades de pointes</h3>
+<p>"Twisting of the points": the QRS axis rotates so that the peaks seem to twist around the baseline, swelling and shrinking in a spindle pattern every 5–20 beats. Episodes are often short and self-terminating (dizziness, syncope), but they recur and can become VF.</p>
+<ul><li><b>Common QT-prolonging drugs:</b> class Ia and III antiarrhythmics (sotalol, amiodarone, dofetilide), macrolide and quinolone antibiotics, antipsychotics, some antidepressants, methadone, ondansetron, domperidone.</li>
+<li>Several "small" risks add up: an older woman with a low potassium on two QT-prolonging drugs and a slow heart rate is the classic patient.</li>
+<li>In congenital long QT (especially type 1), isoprenaline is harmful; beta-blockers are the treatment.</li></ul>
+<div data-fig="0"></div>
+<div class="tip"><b>Look at the sinus beats.</b> On a monitor strip of polymorphic VT, scroll back to the beats before it started and measure the QT. That one measurement decides between magnesium and the cath lab.</div>`,
+  figs: [{ type: '12', live: true, title: 'Polymorphic ventricular arrhythmias', opts: [
+    { label: 'Sinus rhythm, long QT (before)', r: 'sinus_brady', p: 'lqts', note: 'The sinus beats between episodes: slow rate and a QTc around 540 ms. This is the substrate for torsades.' },
+    { label: 'Torsades de pointes', r: 'tdp', note: 'Fast polymorphic VT whose QRS axis twists around the baseline, giving a spindle-shaped envelope.' },
+    { label: 'Polymorphic VT, normal QT', r: 'tdp', set: { qtc: 420 }, note: 'During the arrhythmia it can look the same: the difference is the normal QT on the sinus beats before it. Think acute ischaemia.' },
+    { label: 'Ventricular fibrillation', r: 'vf', note: 'No organised QRS at all: chaotic, irregular deflections. Cardiac arrest; defibrillate.' },
+    { label: 'Monomorphic VT (compare)', r: 'vt', note: 'Compare: every QRS the same shape.' }] }],
+  quiz: [
+    { q: 'Polymorphic VT with a QTc of 560 ms on the preceding sinus beats. First drug?', c: ['Amiodarone', 'IV magnesium', 'Adenosine', 'Sotalol'], a: 1, why: 'This is torsades de pointes. IV magnesium is first-line; amiodarone and sotalol prolong the QT further.' },
+    { q: 'Polymorphic VT in a patient with chest pain and a normal QT before the episode suggests:', c: ['Congenital long QT', 'Acute myocardial ischaemia', 'Hypokalaemia', 'Digoxin toxicity'], a: 1, why: 'Polymorphic VT with a normal QT is most often due to acute ischaemia: treat the ischaemia urgently.' },
+    { q: 'Torsades is classically triggered by:', c: ['A short–long–short R–R sequence', 'Exercise in a normal heart', 'Atrial flutter', 'A narrow QRS'], a: 0, why: 'A pause lengthens the next QT further, and an early ectopic then lands on that long T wave: short–long–short.' } ] },
+
 { id: 'hypertrophy', t: 'Hypertrophy and chamber enlargement', lede: 'A thicker wall generates more voltage; a bigger atrium takes longer to depolarise. Both show up on the ECG, though not reliably.',
   body: `
 <h3>Left ventricular hypertrophy: why the ECG changes</h3>

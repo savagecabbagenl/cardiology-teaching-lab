@@ -157,13 +157,33 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 @media (max-width: 760px){ .terr{ grid-template-columns:minmax(0,1fr); } }
 .leadmap{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:5px; }
 .leadmap div{ border:1px solid var(--line); border-radius:6px; padding:8px 4px; text-align:center; font:600 13px var(--font-mono); background:var(--surface); transition:background .15s, color .15s; }
-.leadmap div.st{ background:var(--accent); border-color:var(--accent); color:#fff; }
+.leadmap div{ box-shadow:inset 0 -4px 0 var(--tc, transparent); }
+.leadmap div.st{ background:var(--tc, var(--accent)); border-color:var(--tc, var(--accent)); color:#fff; box-shadow:none; }
 .leadmap div.rec{ background:var(--info-soft); border-color:var(--info); color:var(--info); }
+.leadmap div.rec::after{ content:' ↓'; }
 .leadmap .ext{ border-style:dashed; }
 .legend{ display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12px; color:var(--muted); margin-top:8px; }
 .legend i{ font-style:normal; display:inline-flex; align-items:center; gap:5px; }
 .legend i::before{ content:""; width:12px; height:12px; border-radius:3px; background:var(--c); border:1px solid var(--b, transparent); }
-.cor{ width:100%; max-width:320px; height:auto; display:block; margin:0 auto; }
+.cor{ width:100%; max-width:380px; height:auto; display:block; margin:0 auto; touch-action:manipulation; }
+.cor .v{ fill:none; stroke:var(--muted); stroke-width:3.4; stroke-linecap:round; transition:stroke .15s; }
+.cor .v.back{ stroke-dasharray:5 4; stroke-width:2.8; }
+.cor .v.off, .cor .site.off{ display:none; }
+.cor .v.isch{ stroke:#e03131; }
+.cor .pa{ fill:var(--surface-2); stroke:var(--muted); stroke-width:1; opacity:.9; }
+.cor .groove{ fill:none; stroke:var(--line); stroke-width:1; }
+.cor .ch{ font-size:13px; fill:var(--muted); opacity:.65; font-weight:600; }
+.cor .sm{ font-size:8.5px; font-weight:600; }
+.cor .site{ cursor:pointer; outline:none; }
+.cor .site circle{ fill:var(--surface); stroke:var(--fg); stroke-width:1.4; }
+.cor .site text{ text-anchor:middle; font-size:8.5px; font-weight:700; pointer-events:none; }
+.cor .site:hover circle, .cor .site:focus-visible circle{ stroke:#e03131; stroke-width:2.4; }
+.cor .site.on circle{ fill:#e03131; stroke:#e03131; }
+.cor .site.on text{ fill:#fff; }
+.dots{ display:inline-flex; gap:2px; vertical-align:middle; }
+.dots i{ display:inline-block; width:10px; height:10px; border-radius:50%; border:1px solid rgba(0,0,0,.15); }
+.terrbtns button{ display:inline-flex; align-items:center; gap:6px; }
+.tchip{ display:inline-block; padding:1px 8px; border-radius:10px; color:#fff; font-weight:600; font-size:12.5px; }
 .cor .art{ fill:none; stroke:var(--muted); stroke-width:3.2; stroke-linecap:round; opacity:.55; transition:stroke .15s, opacity .15s; }
 .cor .art.on{ stroke:var(--accent); opacity:1; stroke-width:4.2; }
 .cor text{ font-family:var(--font-mono); font-size:9.5px; fill:var(--fg); }
@@ -563,7 +583,7 @@ function wheelSVG(interactive){
     s += `<text x="${lx}" y="${ly}" class="wl"><tspan class="wn">${n}</tspan><tspan x="${lx}" dy="10" class="wd">${sgn(d)}</tspan></text>`;
   }
   const [x180, y180] = wpol(180, WR + 17); s += `<text x="${x180}" y="${y180 + 5}" class="wd">±180°</text>`;
-  s += `<line class="ndl" x1="${WC}" y1="${WC}" x2="${WC + WR}" y2="${WC}" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>`;
+  s += `<line class="ndl" x1="${WC}" y1="${WC}" x2="${WC + WR}" y2="${WC}" stroke="var(--accent)" stroke-width="${interactive ? 4 : 3}" stroke-linecap="round"/><line class="ndl-hit" x1="${WC}" y1="${WC}" x2="${WC + WR}" y2="${WC}" stroke="transparent" stroke-width="18" stroke-linecap="round"/>`;
   s += `<circle cx="${WC}" cy="${WC}" r="4" fill="var(--accent)"/><circle class="knob" cx="${WC + WR}" cy="${WC}" r="${interactive ? 8 : 4}" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/></svg>`;
   s += `<div class="wheel-key"><i style="--c:var(--ax-normal)">Normal</i><i style="--c:var(--ax-lad)">Left deviation</i><i style="--c:var(--ax-rad)">Right deviation</i><i style="--c:var(--ax-ext)">Extreme</i></div></div>`;
   return s;
@@ -581,8 +601,8 @@ function bindWheel(f){
 }
 function placeNeedle(f, d){
   const svg = f.el.querySelector('.axw'); if (!svg) return;
-  const [x, y] = wpol(d, WR - 2); const n = svg.querySelector('.ndl'), k = svg.querySelector('.knob');
-  n.setAttribute('x2', x); n.setAttribute('y2', y); k.setAttribute('cx', x); k.setAttribute('cy', y);
+  const [x, y] = wpol(d, WR - 2); const n = svg.querySelector('.ndl'), k = svg.querySelector('.knob'), hit = svg.querySelector('.ndl-hit');
+  n.setAttribute('x2', x); n.setAttribute('y2', y); hit.setAttribute('x2', x); hit.setAttribute('y2', y); k.setAttribute('cx', x); k.setAttribute('cy', y);
   if (f.wheel){ svg.setAttribute('aria-valuenow', d); svg.setAttribute('aria-valuetext', `${sgn(d)}, ${axisZone(d)}`); }
 }
 // net QRS (area of the R minus the Q and S) in each limb lead, from the model beat
@@ -725,6 +745,12 @@ function drawClose(f){
     panels = [['V1', 'S'], ['V3', 'S'], ['V5', 'R'], ['aVL', 'R']].map(([n, k]) => ({ n, k, t0: v.t - 0.16, t1: v.t + 0.5, base: M.lead[n].base, val: M.lead[n][k] }));
     top = Math.max(16, Math.ceil((Math.max(...panels.map(p => M.lead[p.n].R)) + 4)/5)*5); bot = Math.max(12, Math.ceil((Math.max(...panels.map(p => M.lead[p.n].S)) + 4)/5)*5);
     mm = Math.min(10, (W - 12)/(panels.length*17 + 1));
+  } else if (f.closeup === 'leads'){
+    panels = (f.opt.closeLeads || f.closeLeads).map(c => ({ n: c.n, flip: c.flip, title: c.t, t0: v.t - 0.12, t1: v.t + 0.56, base: signal(f.sim, v.t - 0.012, LI[c.n]) }));
+    let hi = 0, lo = 0;
+    for (const p of panels) for (let t = p.t0; t <= p.t1; t += 0.004){ const y = (signal(f.sim, t, LI[p.n]) - p.base)*10*(p.flip ? -1 : 1); hi = Math.max(hi, y); lo = Math.min(lo, y); }
+    top = Math.max(6, Math.ceil(hi + 2)); bot = Math.max(5, Math.ceil(-lo + 2));
+    mm = Math.min(12, (W - 12)/(panels.length*18 + 1));
   } else {
     const P = atriaMeasure(f, v.src); if (!P) return; f.pm = P;
     panels = ['II', 'V1'].map(n => ({ n, t0: v.src.t - 0.05, t1: v.src.t + 0.25, base: P[n].base, p: P[n] }));
@@ -749,12 +775,13 @@ function drawClose(f){
     g.lineWidth = 1.1; g.strokeStyle = css('--grid-major'); g.beginPath();
     for (let x = 0; x <= pw/mm; x += 5){ g.moveTo(ox + x*mm, oy); g.lineTo(ox + x*mm, oy + ph); }
     for (let y = -40; y <= 40; y += 5){ const yy = yb + y*mm; if (yy < oy || yy > oy + ph) continue; g.moveTo(ox, yy); g.lineTo(ox + pw, yy); } g.stroke();
-    const X = (t) => ox + (t - p.t0)*25*mm, Y = (y) => yb - (y - p.base)*10*mm, li = LI[p.n];
+    const X = (t) => ox + (t - p.t0)*25*mm, Y = (y) => yb - (y - p.base)*10*mm*(p.flip ? -1 : 1), li = LI[p.n];
     g.strokeStyle = css('--ink'); g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath();
     for (let t = p.t0, k = 0; t <= p.t1; t += 1/(25*mm*2), k++){ const x = X(t), y = Y(signal(f.sim, t, li)); if (k) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
     g.setLineDash([4, 3]); g.strokeStyle = blue; g.lineWidth = 1; g.beginPath(); g.moveTo(ox, yb); g.lineTo(ox + pw, yb); g.stroke(); g.setLineDash([]);
-    g.fillStyle = css('--ink'); g.font = `700 ${fs + 1}px ${mono}`; g.fillText(p.n, ox + 5, oy + fs + 4);
-    if (f.closeup === 'lvh'){
+    g.fillStyle = p.flip ? red : css('--ink'); g.font = `700 ${fs + 1}px ${mono}`; g.fillText(p.title || p.n, ox + 5, oy + fs + 4);
+    if (f.closeup === 'leads'){ /* plain panels */ }
+    else if (f.closeup === 'lvh'){
       const L = f.lm.lead[p.n], h = p.k === 'R' ? L.R : -L.S, xb = X(v.t) + (p.k === 'R' ? 8*mm : 7*mm);
       g.strokeStyle = red; g.lineWidth = 2.5; g.beginPath(); g.moveTo(xb - mm, yb); g.lineTo(xb + mm, yb); g.moveTo(xb, yb); g.lineTo(xb, yb - h*mm); g.moveTo(xb - mm, yb - h*mm); g.lineTo(xb + mm, yb - h*mm); g.stroke();
       label(`${p.k} = ${p.k === 'R' ? L.R : L.S} mm`, xb + 1.6*mm, yb - h*mm/2 + fs/3, red);
@@ -774,7 +801,7 @@ function drawClose(f){
   g.font = `600 ${fs}px ${mono}`;
   for (const [txt, x, y, col, l, r] of LBL){ const w = g.measureText(txt).width, lx = Math.max(l + 3, Math.min(r - w - 3, x)); g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(lx - 3, y - fs, w + 6, fs + 5); g.fillStyle = col; g.fillText(txt, lx, y); }
   const box = $('.crit', f.el);
-  if (box){ box.innerHTML = f.closeup === 'lvh' ? lvhCritHTML(f) : atriaCritHTML(f); const sx = $('.sex', box); if (sx) sx.addEventListener('change', (e) => { f.sex = e.target.value; drawClose(f); }); }
+  if (box){ box.hidden = f.closeup === 'leads'; box.innerHTML = f.closeup === 'lvh' ? lvhCritHTML(f) : f.closeup === 'atria' ? atriaCritHTML(f) : ''; const sx = $('.sex', box); if (sx) sx.addEventListener('change', (e) => { f.sex = e.target.value; drawClose(f); }); }
 }
 
 /* ---------- figure widget ---------- */
@@ -792,7 +819,7 @@ function makeFig(spec){
     (spec.live ? `<div class="mon-bar"><b>Live rhythm strip</b><label>Lead <select class="tl">${['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'].map(l => `<option${l === 'II' ? ' selected' : ''}>${l}</option>`).join('')}</select></label>${spec.heart ? `<label>Speed <select class="tsp">${[[1,'1×'],[0.5,'½×'],[0.25,'¼×'],[0.1,'⅒×']].map(([v, l]) => `<option value="${v}"${v === (spec.tspeed || 1) ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}<button type="button" class="play">Pause</button></div><div class="monitor"><canvas class="tele" role="img" aria-label="Live scrolling rhythm strip"></canvas><div class="hr"><b>—</b><span>HR /min</span></div></div><div class="monitor"><canvas class="tlad" role="img" aria-label="Live ladder diagram"></canvas></div>` : '') +
     (spec.heart ? `<div class="heartbox"><canvas class="heart" role="img" aria-label="Animation of each impulse travelling through the conduction system, in step with the rhythm strip"></canvas><div class="hcap"></div></div>` : '') +
     (spec.qtZoom ? `<div class="mon-bar" style="background:var(--surface-2);color:var(--fg)"><b>Enlarged beat</b><label>From lead <select class="zl"><option>II</option><option>V5</option></select></label></div><div class="paper-wrap" style="margin-top:0"><canvas class="zoom" role="img" aria-label="Enlarged beat showing how the QT is measured"></canvas></div><div class="qtcalc caption" style="border-top:0"></div>` : '') +
-    (spec.closeup ? `<div class="mon-bar" style="background:var(--surface-2);color:var(--fg)"><b>${spec.closeup === 'lvh' ? 'Close-up of the leads used in the voltage criteria (1 small square = 1 mm = 0.1 mV)' : 'P waves close up (enlarged; each small square is 1 mm and 40 ms)'}</b></div><div class="paper-wrap" style="margin-top:0;overflow-x:auto"><canvas class="close" role="img" aria-label="Close-up of the measured leads"></canvas></div><div class="crit caption" style="border-top:0"></div>` : '') +
+    (spec.closeup ? `<div class="mon-bar" style="background:var(--surface-2);color:var(--fg)"><b>${spec.closeTitle || (spec.closeup === 'lvh' ? 'Close-up of the leads used in the voltage criteria (1 small square = 1 mm = 0.1 mV)' : 'P waves close up (enlarged; each small square is 1 mm and 40 ms)')}</b></div><div class="paper-wrap" style="margin-top:0;overflow-x:auto"><canvas class="close" role="img" aria-label="Close-up of the measured leads"></canvas></div><div class="crit caption" style="border-top:0"></div>` : '') +
     `<div class="meas" hidden></div><div class="answer" hidden></div>` +
     `<div class="fig-foot"><button type="button" class="rev">Show measurements</button><button type="button" class="new">New strip</button>${spec.mystery ? '<button type="button" class="ans primary btn">Reveal diagnosis</button>' : ''}<span class="cal">Click the tracing twice to measure an interval.</span><span class="hlkey"></span></div>` +
     `<div class="caption" hidden></div>`;
@@ -1060,60 +1087,144 @@ function makeQuiz(items){
 }
 
 /* ---------- STEMI territory widget ---------- */
-const TERR = [
-  { label: 'Inferior', p: 'stemi_inf', st: ['II','III','aVF'], rec: ['I','aVL'], art: ['rca'],
-    note: `<b>Inferior STEMI.</b> ST elevation in II, III and aVF with reciprocal depression in aVL (and often I). The culprit is usually the <b>right coronary artery</b> (in a right-dominant circulation, about 80–85% of people); in a left-dominant system it is the circumflex. ST elevation greater in III than in II points towards the RCA. Watch for bradycardia and AV block: the AV nodal artery usually comes off the RCA.` },
-  { label: 'Inferior + right ventricle', p: 'stemi_infrv', extra: true, st: ['II','III','aVF','V1','V4R'], rec: ['I','aVL'], art: ['rca'],
-    note: `<b>Inferior STEMI with RV involvement.</b> Inferior ST elevation plus ST elevation in V1 and the right-sided lead V4R (≥ 0.5 mm, or ≥ 1 mm in men under 30). This means a <b>proximal RCA</b> occlusion, before its RV branches. The RV becomes preload-dependent: patients can drop their blood pressure with nitrates, so record V4R in every inferior STEMI.` },
-  { label: 'Posterior', p: 'stemi_post', extra: true, st: ['V7','V8','V9'], rec: ['V1','V2','V3'], art: ['lcx'],
-    note: `<b>Posterior (inferobasal) STEMI.</b> No lead on a standard ECG faces the back of the heart, so V1–V3 show the mirror image: horizontal ST depression with upright T waves, later tall R waves. Posterior leads V7–V9 show the ST elevation directly (≥ 0.5 mm). Usual culprit: <b>circumflex</b>, or a posterolateral branch of a dominant RCA. Treat as a STEMI.` },
-  { label: 'Inferoposterior', p: 'stemi_infpost', extra: true, st: ['II','III','aVF','V7','V8','V9'], rec: ['V1','V2','V3','aVL'], art: ['rca','lcx'],
-    note: `<b>Inferoposterior STEMI.</b> Inferior ST elevation together with ST depression in V1–V3 (the posterior mirror image). Usually a dominant <b>RCA</b> or <b>circumflex</b> supplying both walls.` },
-  { label: 'Anterior / anteroseptal', p: 'stemi_ant', st: ['V1','V2','V3','V4'], rec: [], art: ['lad'],
-    note: `<b>Anterior STEMI.</b> ST elevation across the chest leads, usually maximal in V2–V4 (septal V1–V2, anterior V3–V4). The culprit is the <b>left anterior descending (LAD)</b> artery. If I and aVL are also elevated and the inferior leads show reciprocal depression, the occlusion is proximal and the territory large.` },
-  { label: 'Anterolateral', p: 'stemi_antlat', st: ['I','aVL','V2','V3','V4','V5','V6'], rec: ['III','aVF'], art: ['lad','lm'],
-    note: `<b>Anterolateral STEMI.</b> ST elevation in V2–V6 plus I and aVL, with reciprocal depression in III and aVF. This is a <b>proximal LAD</b> occlusion (before the first diagonal), or LAD with a large diagonal: a big area of myocardium at risk.` },
-  { label: 'High lateral', p: 'stemi_lat', st: ['I','aVL','V5','V6'], rec: ['III','aVF'], art: ['lcx','diag'],
-    note: `<b>Lateral STEMI.</b> ST elevation in I and aVL (high lateral) with or without V5–V6 (low lateral). The elevation in aVL can be small; the reciprocal depression in III and aVF is often the more obvious clue. Culprit: <b>circumflex</b> or its obtuse marginal branch, or the <b>first diagonal</b> of the LAD.` },
-  { label: 'aVR elevation + diffuse depression', p: 'lmca', st: ['aVR'], rec: ['I','II','aVF','V3','V4','V5','V6'], art: ['lm'],
-    note: `<b>Not a territory, but worth knowing.</b> Widespread ST depression (maximal V4–V6) with ST elevation in aVR suggests diffuse subendocardial ischaemia: <b>left main</b>, proximal LAD or three-vessel disease, but also severe anaemia, tachycardia or hypotension. It needs urgent senior review in the right clinical setting, but on its own it does not mean an occluded artery.` },
+/* ---------- limb tremor artefact (e.g. Parkinsonian rest tremor, 4–6 Hz) ----------
+   Each limb electrode picks up its own tremor; leads are differences between electrodes, so a lead that does not use the
+   tremulous limb stays clean (right-arm tremor spares lead III). Chest leads carry a third of it through the central terminal. */
+const signalBase = signal;
+signal = function(sim, t, li, opts){
+  let y = signalBase(sim, t, li, opts);
+  const tr = sim.p && sim.p.tremor; if (!tr) return y;
+  const w = (amp, ph) => amp ? amp*(0.75 + 0.25*Math.sin(2*Math.PI*0.37*t + ph))*(Math.sin(2*Math.PI*tr.hz*t + ph) + 0.35*Math.sin(2*Math.PI*2*tr.hz*t + 2*ph + 0.6)) : 0;
+  const RA = w(tr.RA, 0.3), LA = w(tr.LA, 1.9), LL = w(tr.LL, 3.1), WCT = (RA + LA + LL)/3;
+  const add = [LA - RA, LL - RA, LL - LA, RA - (LA + LL)/2, LA - (RA + LL)/2, LL - (RA + LA)/2];
+  return y + (li < 6 ? add[li] : -WCT);
+};
+
+/* ---------- coronary anatomy, occlusion sites and STEMI territories ---------- */
+PATHOLOGIES.stemi_wrap = stemi('Anterior + inferior STEMI (wrap-around LAD)', [0.3, 0.62, 0.72], [], { extraLeads: true });
+PATHOLOGIES.stemi_lowlat = stemi('Lateral STEMI (obtuse marginal)', [0.9, 0.05, -0.3], [], { extraLeads: true });
+PATHOLOGIES.stemi_postlat = stemi('Posterolateral STEMI (circumflex)', [0.65, 0.05, -0.75], [], { extraLeads: true, antT: 1.1 });
+PATHOLOGIES.stemi_infpostlat = stemi('Inferoposterolateral STEMI (dominant circumflex)', [0.45, 0.6, -0.65], [], { extraLeads: true, antT: 1.1 });
+PATHOLOGIES.stemi_rvonly = stemi('Isolated right ventricular infarction', [-0.95, 0.12, 0.3], [], { extraLeads: true });
+
+const TCOL = { septal: '#8a3ffc', anterior: '#e03131', lateral: '#1c7ed6', inferior: '#2f9e44', rv: '#e8590c', posterior: '#0c8599', lm: '#5c636a' };
+const TNAME = { septal: 'Septal', anterior: 'Anterior', lateral: 'Lateral', inferior: 'Inferior', rv: 'Right ventricle', posterior: 'Posterior', lm: 'aVR' };
+const LEADTERR = { V1: 'septal', V2: 'septal', V3: 'anterior', V4: 'anterior', I: 'lateral', aVL: 'lateral', V5: 'lateral', V6: 'lateral', II: 'inferior', III: 'inferior', aVF: 'inferior', V4R: 'rv', V7: 'posterior', V8: 'posterior', V9: 'posterior', aVR: 'lm' };
+const DOM = { R: 'Right dominant', C: 'Co-dominant', L: 'Left dominant' };
+const DOMNOTE = {
+  R: 'Right dominant (about 80% of people): the RCA reaches the crux at the back of the heart and gives the posterior descending artery (PDA) and the posterolateral branches. The circumflex ends as marginal branches on the lateral wall.',
+  C: 'Co-dominant (about 10%): the RCA gives the PDA, and the circumflex gives the posterolateral branches.',
+  L: 'Left dominant (about 10%): the circumflex runs all the way round to the crux and gives both the PDA and the posterolateral branches. The RCA is small and supplies mainly the right ventricle.' };
+// segments visible for each dominance
+const SEGHIDE = { R: ['lcx3'], C: [], L: ['rca3'] };
+const LADALL = ['lad1', 'lad2', 'lad3', 'ladw', 'd1', 'd2', 'sep'];
+// occlusion sites. by[dominance] = [pathology, downstream segments, territories, extra note]
+const SITES = {
+  lm: { n: 1, label: 'Left main', xy: [164, 99], by: {
+    R: ['lmca', ['lm', ...LADALL, 'lcx1', 'lcx2', 'om1', 'om2'], ['lm']], C: ['lmca', ['lm', ...LADALL, 'lcx1', 'lcx2', 'om1', 'om2', 'lcx3', 'pl'], ['lm']], L: ['lmca', ['lm', ...LADALL, 'lcx1', 'lcx2', 'om1', 'om2', 'lcx3', 'pda', 'pl'], ['lm']] },
+    note: '<b>Left main.</b> A complete left main occlusion is usually catastrophic (shock or arrest) and may show extensive anterolateral ST elevation. The commoner ECG is from severe left main or three-vessel disease without complete occlusion: widespread ST depression, maximal V4–V6, with <b>ST elevation in aVR</b>. That pattern means diffuse subendocardial ischaemia, not a localised STEMI, but it needs urgent senior review. In a left-dominant heart the left main supplies almost the whole left ventricle.' },
+  plad: { n: 2, label: 'Proximal LAD', xy: [183, 119], by: { R: ['stemi_antlat', LADALL, ['septal', 'anterior', 'lateral']], C: ['stemi_antlat', LADALL, ['septal', 'anterior', 'lateral']], L: ['stemi_antlat', LADALL, ['septal', 'anterior', 'lateral']] },
+    note: '<b>Proximal LAD</b>, before the first septal and diagonal branches: the largest territory. ST elevation across V1–V6 plus I and aVL, with reciprocal depression in III and aVF. The septal branches supply the bundle branches, so new RBBB or fascicular block can appear. High risk of shock and arrhythmia.' },
+  mlad: { n: 3, label: 'Mid LAD', xy: [188, 153], by: { R: ['stemi_ant', ['lad2', 'lad3', 'ladw', 'd2'], ['septal', 'anterior']], C: ['stemi_ant', ['lad2', 'lad3', 'ladw', 'd2'], ['septal', 'anterior']], L: ['stemi_ant', ['lad2', 'lad3', 'ladw', 'd2'], ['septal', 'anterior']] },
+    note: '<b>Mid LAD</b>, after the first diagonal: anterior (anteroseptal) STEMI. ST elevation in V1–V4, maximal V2–V3, without I and aVL because the first diagonal still fills, and usually no inferior reciprocal change.' },
+  dlad: { n: 4, label: 'Distal LAD (wraps round the apex)', xy: [205, 219], by: { R: ['stemi_wrap', ['lad3', 'ladw'], ['anterior', 'inferior']], C: ['stemi_wrap', ['lad3', 'ladw'], ['anterior', 'inferior']], L: ['stemi_wrap', ['lad3', 'ladw'], ['anterior', 'inferior']] },
+    note: '<b>Distal LAD that wraps round the apex</b> onto the inferior wall: ST elevation in the anterior chest leads <i>and</i> in II, III and aVF, with no reciprocal depression. It can look like two infarcts or like pericarditis.' },
+  d1: { n: 5, label: 'First diagonal', xy: [213, 147], by: { R: ['stemi_lat', ['d1'], ['lateral']], C: ['stemi_lat', ['d1'], ['lateral']], L: ['stemi_lat', ['d1'], ['lateral']] },
+    note: '<b>First diagonal</b> (high lateral wall): ST elevation in I and aVL, often small, with more obvious reciprocal depression in III and aVF. Sometimes V2 rises too ("South African flag" pattern: elevation in I, aVL and V2, depression in III).' },
+  plcx: { n: 6, label: 'Proximal circumflex', xy: [212, 105], by: {
+    R: ['stemi_postlat', ['lcx1', 'lcx2', 'om1', 'om2'], ['lateral', 'posterior']], C: ['stemi_postlat', ['lcx1', 'lcx2', 'om1', 'om2', 'lcx3', 'pl'], ['lateral', 'posterior']], L: ['stemi_infpostlat', ['lcx1', 'lcx2', 'om1', 'om2', 'lcx3', 'pda', 'pl'], ['inferior', 'lateral', 'posterior']] },
+    note: '<b>Proximal circumflex.</b> The circumflex territory (lateral and posterior walls) is "electrically silent" on the standard 12 leads: elevation in I, aVL, V5–V6 may be small, and the posterior wall shows only as ST depression in V1–V3. Up to a third of circumflex occlusions miss the STEMI criteria, so record V7–V9. In a left-dominant heart the inferior wall is included too, typically with ST elevation in II greater than in III.' },
+  om: { n: 7, label: 'Obtuse marginal', xy: [248, 141], by: { R: ['stemi_lowlat', ['om1'], ['lateral']], C: ['stemi_lowlat', ['om1'], ['lateral']], L: ['stemi_lowlat', ['om1'], ['lateral']] },
+    note: '<b>Obtuse marginal</b> (a circumflex branch to the lateral wall): ST elevation in V5–V6 and I, sometimes aVL and II, with reciprocal depression in V1–V2.' },
+  dlcx: { n: 8, label: 'Distal circumflex', xy: [283, 182], by: { C: ['stemi_post', ['lcx3', 'pl'], ['posterior']], L: ['stemi_infpost', ['lcx3', 'pda', 'pl'], ['inferior', 'posterior']] },
+    note: '<b>Distal circumflex.</b> In a co-dominant heart it gives the posterolateral branches: isolated posterior STEMI. In a left-dominant heart it also gives the PDA: inferoposterior STEMI, from the circumflex rather than the RCA.' },
+  prca: { n: 9, label: 'Proximal RCA (before the RV branches)', xy: [104, 104], by: {
+    R: ['stemi_infrv', ['rca1', 'rvb', 'rca2', 'rca3', 'pda', 'pl'], ['inferior', 'rv']], C: ['stemi_infrv', ['rca1', 'rvb', 'rca2', 'rca3', 'pda'], ['inferior', 'rv']], L: ['stemi_rvonly', ['rca1', 'rvb', 'rca2'], ['rv']] },
+    note: '<b>Proximal RCA</b>, before the right ventricular branches: inferior STEMI <i>plus</i> right ventricular infarction. ST elevation in III greater than II, ST elevation in V1, and ≥ 0.5 mm in V4R. The RV becomes preload-dependent: avoid nitrates, give fluid for hypotension. The SA and AV nodal arteries usually come from the RCA, so watch for bradycardia and heart block. In a left-dominant heart the small RCA supplies only the RV, giving isolated RV infarction: ST elevation in V1 and V4R (and sometimes V2–V3, mimicking an anterior STEMI) without inferior elevation.' },
+  drca: { n: 10, label: 'Mid / distal RCA', xy: [87, 180], by: { R: ['stemi_inf', ['rca2', 'rca3', 'pda', 'pl'], ['inferior']], C: ['stemi_inf', ['rca2', 'rca3', 'pda'], ['inferior']] },
+    note: '<b>Mid or distal RCA</b>, after the RV branches: inferior STEMI. ST elevation in II, III and aVF (III greater than II points to the RCA) with reciprocal depression in aVL, which is often the earliest and most sensitive sign. Watch for AV block.' },
+  pl: { n: 11, label: 'Posterolateral branch (from the RCA)', xy: [207, 245], by: { R: ['stemi_post', ['pl'], ['posterior']] },
+    note: '<b>Posterolateral branch</b> of a dominant RCA: isolated posterior STEMI. ST depression in V1–V3 with upright T waves, and ST elevation in V7–V9.' },
+};
+// territory shortcuts: the usual culprit site for each territory and dominance
+const TERRS = [
+  { label: 'Anteroseptal', cols: ['septal', 'anterior'], site: 'mlad' },
+  { label: 'Extensive anterior', cols: ['septal', 'anterior', 'lateral'], site: 'plad' },
+  { label: 'High lateral', cols: ['lateral'], site: 'd1' },
+  { label: 'Lateral', cols: ['lateral'], site: 'om' },
+  { label: 'Inferior', cols: ['inferior'], site: { R: 'drca', C: 'drca', L: 'dlcx' } },
+  { label: 'Inferior + RV', cols: ['inferior', 'rv'], site: { R: 'prca', C: 'prca', L: 'prca' } },
+  { label: 'Posterior', cols: ['posterior'], site: { R: 'pl', C: 'dlcx', L: 'dlcx' } },
+  { label: 'Posterolateral', cols: ['posterior', 'lateral'], site: 'plcx' },
+  { label: 'Anterior + inferior', cols: ['anterior', 'inferior'], site: 'dlad' },
+  { label: 'aVR + diffuse ST depression', cols: ['lm'], site: 'lm' },
 ];
+const SEGS = {
+  lm: 'M150 92 C160 96 170 100 180 104', lad1: 'M180 104 C184 115 186 124 186 134', lad2: 'M186 134 C186 150 187 162 190 176', lad3: 'M190 176 C195 200 210 228 236 250',
+  ladw: 'M236 250 C246 256 256 252 258 244', d1: 'M186 134 C205 140 222 150 236 168', d2: 'M190 176 C206 184 220 196 230 212', sep: 'M186 146 L173 157 M188 164 L175 176',
+  lcx1: 'M180 104 C200 104 222 106 240 112', lcx2: 'M240 112 C256 118 268 128 276 142', om1: 'M240 112 C246 132 250 152 254 172', om2: 'M276 142 C278 160 278 178 274 196',
+  lcx3: 'M276 142 C288 175 280 215 250 240 C228 255 204 257 182 254',
+  rca1: 'M130 96 C110 100 94 112 86 130 C83 138 83 145 84 150', rvb: 'M84 150 C100 160 118 170 132 186', rca2: 'M84 150 C84 180 92 210 112 228',
+  rca3: 'M112 228 C130 244 155 252 182 254', pda: 'M182 254 C200 262 222 266 244 260', pl: 'M182 254 C200 244 220 236 240 226' };
+const POSTERIOR = ['lcx3', 'rca3', 'pda', 'pl', 'ladw'];
 function corSVG(){
-  // Schematic anterior view of a right-dominant coronary tree (not to scale).
-  return `<svg class="cor" viewBox="0 0 260 240" role="img" aria-label="Schematic of the coronary arteries">
-  <path class="heart" d="M70 70 C40 90 30 140 60 180 C85 212 140 232 170 226 C205 218 232 176 228 128 C225 92 205 66 170 62 C140 58 100 52 70 70 Z"/>
-  <path class="ao" d="M112 10 h28 v52 c0 8 -28 8 -28 0 Z"/>
-  <text x="126" y="8" text-anchor="middle">Aorta</text>
-  <path class="art" data-a="rca" d="M114 58 C92 64 72 76 62 96 C50 120 52 150 66 174 C80 196 110 210 140 214"/>
-  <path class="art" data-a="rca" d="M140 214 C152 196 158 178 160 160" />
-  <path class="art" data-a="lm" d="M138 58 L156 66"/>
-  <path class="art" data-a="lad" d="M156 66 C164 92 168 120 170 150 C172 176 178 198 192 214"/>
-  <path class="art" data-a="diag" d="M164 98 C180 106 194 118 204 134"/>
-  <path class="art" data-a="lcx" d="M156 66 C182 66 204 76 218 96 C228 112 230 128 226 146"/>
-  <path class="art" data-a="lcx" d="M212 88 C214 110 210 128 204 142"/>
-  <text x="38" y="120">RCA</text><text x="120" y="232">PDA</text><text x="146" y="54">LM</text>
-  <text x="176" y="186">LAD</text><text x="200" y="152">D1</text><text x="222" y="80">LCx</text><text x="186" y="128" font-size="8">OM</text>
-  </svg>`;
+  let s = `<svg class="cor" viewBox="40 8 260 270" role="img" aria-label="Schematic of the coronary arteries, anterior view, with numbered occlusion sites">`;
+  s += `<path class="heart" d="M95 72 C70 80 52 110 52 150 C52 190 72 222 110 240 C150 258 205 268 245 258 C275 250 292 220 290 185 C288 150 277 118 260 100 C242 84 216 78 200 80 L150 82 C130 76 110 68 95 72 Z"/>`;
+  s += `<path d="M141 100 L141 52 C141 30 180 26 186 50" fill="none" stroke="var(--muted)" stroke-width="17" stroke-linecap="butt"/><path d="M141 100 L141 52 C141 30 180 26 186 50" fill="none" stroke="var(--surface-2)" stroke-width="14.5" stroke-linecap="butt"/><text x="112" y="34">Aorta</text>`;
+  s += `<path class="pa" d="M172 114 C170 92 172 72 180 56 L200 56 C204 74 204 94 198 116 Z"/><text x="204" y="60">PA</text>`;
+  s += `<path d="M186 134 C187 175 195 215 236 250" class="groove"/><path d="M130 96 C96 106 80 150 84 160 C84 190 94 214 112 228" class="groove"/>`;
+  s += `<text x="66" y="125" class="ch">RA</text><text x="128" y="205" class="ch">RV</text><text x="240" y="200" class="ch">LV</text>`;
+  for (const [k, d] of Object.entries(SEGS)) s += `<path class="v${POSTERIOR.includes(k) ? ' back' : ''}" data-s="${k}" d="${d}"/>`;
+  s += `<text x="62" y="96">RCA</text><text x="191" y="98" class="sm">LM</text><text x="196" y="190" class="sm">LAD</text><text x="236" y="176" class="sm">D1</text><text x="231" y="221" class="sm">D2</text>`;
+  s += `<text x="250" y="104" class="sm">LCx</text><text x="249" y="184" class="sm">OM</text><text x="134" y="196" class="sm">AM</text><text x="246" y="270" class="sm">PDA</text><text x="241" y="231" class="sm">PL</text><text x="174" y="168" class="sm">S</text>`;
+  for (const [k, st] of Object.entries(SITES)) s += `<g class="site" data-k="${k}" tabindex="0" role="button" aria-label="Block the ${st.label}"><circle cx="${st.xy[0]}" cy="${st.xy[1]}" r="7.5"/><text x="${st.xy[0]}" y="${st.xy[1] + 3.2}">${st.n}</text></g>`;
+  return s + `</svg>`;
+}
+// colour-coded lead map; ST elevation leads take the colour of their territory
+function leadMapHTML(){
+  return `<div class="leadmap">${['I','aVR','V1','V4','II','aVL','V2','V5','III','aVF','V3','V6'].map(l => `<div data-l="${l}" style="--tc:${TCOL[LEADTERR[l]]}">${l}</div>`).join('')}${EXTRA.map(l => `<div class="ext" data-l="${l}" style="--tc:${TCOL[LEADTERR[l]]}">${l}</div>`).join('')}</div>`;
+}
+function stByLead(f){
+  const v = beatFor(f); if (!v) return {};
+  const out = {};
+  for (const l of [...GRID.flat(), ...EXTRA]){ const li = LI[l], b = signal(f.sim, v.t - 0.012, li); out[l] = (signal(f.sim, v.t + v.m.D + 0.04, li) - b)*10; }
+  return out;
 }
 function makeTerritories(){
   const box = document.createElement('div');
-  box.innerHTML = `<div class="fig" style="margin-bottom:0;border-bottom:0;border-radius:var(--r) var(--r) 0 0"><div class="fig-head"><h4>Choose a territory</h4></div>
-    <div class="opts" role="group" aria-label="Territories">${TERR.map((t, i) => `<button type="button" data-i="${i}">${t.label}</button>`).join('')}</div>
-    <div class="terr"><div><div class="leadmap">${['I','aVR','V1','V4','II','aVL','V2','V5','III','aVF','V3','V6'].map(l => `<div data-l="${l}">${l}</div>`).join('')}${EXTRA.map(l => `<div class="ext" data-l="${l}">${l}</div>`).join('')}</div>
-    <div class="legend"><i style="--c:var(--accent)">ST elevation</i><i style="--c:var(--info-soft);--b:var(--info)">Reciprocal ST depression</i><i style="--c:var(--surface);--b:var(--muted)">Dashed: right-sided and posterior leads</i></div>
-    <p class="tnote" style="font-size:14px;margin:10px 0 0"></p></div><div>${corSVG()}<p style="font-size:12px;color:var(--muted);text-align:center;margin:4px 0 10px">Schematic, right-dominant circulation. Highlighted: likely culprit.</p></div></div></div>`;
-  const fig = makeFig({ type: '12', title: '12-lead for this territory', hideOpts: true, opts: TERR.map(t => ({ label: t.label, p: t.p, stage: 'acute', extra: t.extra, sevSlider: true, hl: { st: t.st, rec: t.rec }, hlKey: 'Shaded red: ST elevation. Shaded blue: reciprocal ST depression.' })),
-    onSelect(f, i){
-      const t = TERR[i];
-      box.querySelectorAll('.opts button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
-      box.querySelectorAll('.leadmap div').forEach(d => { const l = d.dataset.l; d.className = (d.classList.contains('ext') || EXTRA.includes(l) ? 'ext ' : '') + (t.st.includes(l) ? 'st' : t.rec.includes(l) ? 'rec' : ''); });
-      box.querySelectorAll('.cor .art').forEach(p => p.classList.toggle('on', t.art.includes(p.dataset.a)));
-      $('.tnote', box).innerHTML = t.note;
+  const keys = Object.keys(SITES), opts = [], idx = {};
+  for (const d of ['R', 'C', 'L']) for (const k of keys){ const b = SITES[k].by[d]; if (!b) continue; idx[d + k] = opts.length; opts.push({ label: SITES[k].label, p: b[0], stage: 'acute', sevSlider: true, extra: true, site: k, dom: d, set: b[0] === 'stemi_rvonly' ? { sev: 2.5 } : {} }); }
+  const st = { dom: 'R', site: 'mlad' };
+  box.innerHTML = `<div class="fig" style="margin-bottom:0;border-bottom:0;border-radius:var(--r) var(--r) 0 0"><div class="fig-head"><h4>Block a coronary artery</h4><label>Anatomy <select class="dom">${Object.entries(DOM).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label></div>
+    <div class="opts terrbtns" role="group" aria-label="Territories"><b style="font-size:13px;align-self:center;margin-right:4px">Territory</b>${TERRS.map((t, i) => `<button type="button" data-t="${i}"><span class="dots">${t.cols.map(c => `<i style="background:${TCOL[c]}"></i>`).join('')}</span>${t.label}</button>`).join('')}</div>
+    <div class="terr"><div>${corSVG()}<p class="domnote" style="font-size:12.5px;color:var(--muted);margin:4px 0 0"></p><p style="font-size:12.5px;color:var(--muted);margin:4px 0 10px">Schematic anterior view, not to scale. Dashed vessels run on the back of the heart. Numbered circles are common occlusion sites: click one to block the artery there; the vessels it supplies turn red.</p></div>
+    <div>${leadMapHTML()}<div class="legend">${Object.entries(TCOL).filter(([k]) => k !== 'lm').map(([k, c]) => `<i style="--c:${c}">${TNAME[k]}</i>`).join('')}<i style="--c:var(--surface);--b:var(--info)">↓ Reciprocal ST depression</i></div>
+    <p class="tnote" style="font-size:14px;margin:10px 0 0"></p></div></div></div>`;
+  const fig = makeFig({ type: '12', title: '12-lead for this blockage', hideOpts: true, opts,
+    onSelect(f){
+      const o = f.opt, S = SITES[o.site], terr = S.by[o.dom][2];
+      st.dom = o.dom; st.site = o.site;
+      $('.dom', box).value = o.dom;
+      $('.domnote', box).textContent = DOMNOTE[o.dom];
+      // vessels: visibility for this dominance, red downstream of the block
+      box.querySelectorAll('.cor .v').forEach(p => { p.classList.toggle('off', SEGHIDE[o.dom].includes(p.dataset.s)); p.classList.toggle('isch', S.by[o.dom][1].includes(p.dataset.s)); });
+      box.querySelectorAll('.cor .site').forEach(g => { const k = g.dataset.k; g.classList.toggle('off', !SITES[k].by[o.dom]); g.classList.toggle('on', k === o.site); });
+      // measure ST in every lead from the model and colour the lead map
+      const STv = stByLead(f), stL = [], recL = [];
+      for (const [l, mm] of Object.entries(STv)){ const lim = EXTRA.includes(l) ? 0.5 : 1; if (mm >= lim) stL.push(l); else if (mm <= -0.5) recL.push(l); }
+      o.hl = { st: stL, rec: recL }; o.hlKey = 'Shaded red: ST elevation. Shaded blue: reciprocal ST depression.';
+      drawFig(f);
+      box.querySelectorAll('.leadmap div').forEach(d => { const l = d.dataset.l; d.classList.toggle('st', stL.includes(l)); d.classList.toggle('rec', recL.includes(l)); });
+      box.querySelectorAll('.terrbtns button').forEach(b => { const t = TERRS[+b.dataset.t]; const s2 = typeof t.site === 'string' ? t.site : t.site[o.dom]; b.setAttribute('aria-pressed', String(s2 === o.site)); });
+      $('.tnote', box).innerHTML = `<span class="dots">${terr.map(c => `<i style="background:${TCOL[c]}"></i>`).join('')}</span> <b>Territory:</b> ${terr.map(c => TNAME[c] === 'aVR' ? 'diffuse subendocardial' : TNAME[c].toLowerCase()).join(' + ')}.<br>` + S.note;
     } });
   fig.el.style.marginTop = '0'; fig.el.style.borderRadius = '0 0 var(--r) var(--r)';
   box.appendChild(fig.el);
-  box.querySelectorAll('.opts button').forEach(b => b.addEventListener('click', () => fig.f.select(+b.dataset.i)));
-  return { el: box, init: fig.init };
+  const go = (d, k) => { if (!SITES[k].by[d]) k = d === 'L' ? 'dlcx' : 'drca'; fig.f.select(idx[d + k]); };
+  box.querySelectorAll('.cor .site').forEach(g => { const fn = () => go(st.dom, g.dataset.k); g.addEventListener('click', fn); g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); fn(); } }); });
+  box.querySelectorAll('.terrbtns button').forEach(b => b.addEventListener('click', () => { const t = TERRS[+b.dataset.t]; go(st.dom, typeof t.site === 'string' ? t.site : t.site[st.dom]); }));
+  $('.dom', box).addEventListener('change', (e) => go(e.target.value, st.site));
+  return { el: box, init: () => fig.f.select(idx.Rmlad) };
 }
 
 /* ---------- mystery ECGs ---------- */
@@ -1296,7 +1407,7 @@ const CH = [
 <p>If no lead is truly equiphasic, the axis lies between the two candidate answers, closer to the smaller lead's perpendicular. In the examples below the isoelectric lead is shaded red and its perpendicular partner blue.</p>
 <div data-fig="1"></div>
 <h3>Try it: turn the axis wheel</h3>
-<p>Drag the knob around the wheel (or focus it and use the arrow keys) and watch the limb leads change. Both methods are worked out live underneath.</p>
+<p>Grab the red axis line (or its knob) and rotate it around the wheel, or focus the wheel and use the arrow keys. The limb leads change as you turn it, and both methods are worked out live beside the wheel. The wheels in the worked examples above turn the same way.</p>
 <div data-fig="2"></div>
 <h3>Common causes</h3>
 <ul><li><b>Left axis deviation:</b> left anterior fascicular block (the commonest), inferior MI, LBBB, ventricular pacing, some WPW pathways, sometimes LVH.</li><li><b>Right axis deviation:</b> RVH and right heart strain (pulmonary embolism, COPD, pulmonary hypertension), left posterior fascicular block, lateral MI, normal in children and tall thin adults; also dextrocardia and swapped arm leads.</li></ul>
@@ -1311,13 +1422,13 @@ const CH = [
 <div class="tip"><b>What to do.</b> First check the electrodes: an unexpected extreme axis on a routine ECG is often a lead swap. If the QRS is wide and the patient is unwell, treat a broad-complex tachycardia with an extreme axis as VT until proven otherwise.</div>
 <div data-fig="3"></div>`,
   figs: [
-  { type: '12', title: 'Quick method: worked examples', hex: true, axisWork: 'quick', hlKey: 'Red: leads I and aVF. Blue: lead II, the tie-breaker.', opts: [
+  { type: '12', title: 'Quick method: worked examples', hex: true, wheel: true, axisWork: 'quick', hlKey: 'Red: leads I and aVF. Blue: lead II, the tie-breaker.', opts: [
     { label: 'Example 1 (+60°)', p: 'normal', set: { axis: 60 }, hl: { st: ['I','aVF'], rec: ['II'] }, hlKey: 'Red: leads I and aVF. Blue: lead II, the tie-breaker.' },
     { label: 'Example 2 (−15°)', p: 'normal', set: { axis: -15 }, hl: { st: ['I','aVF'], rec: ['II'] }, hlKey: 'Red: leads I and aVF. Blue: lead II, the tie-breaker.', note: 'Lead I and aVF alone would suggest left axis deviation. Lead II is still positive, so the axis is above −30°: normal. This is why lead II matters.' },
     { label: 'Example 3 (−55°)', p: 'lafb', hl: { st: ['I','aVF'], rec: ['II'] }, hlKey: 'Red: leads I and aVF. Blue: lead II, the tie-breaker.', note: 'This is left anterior fascicular block, the commonest cause of left axis deviation.' },
     { label: 'Example 4 (+120°)', p: 'normal', set: { axis: 120 }, hl: { st: ['I','aVF'], rec: ['II'] }, hlKey: 'Red: leads I and aVF. Blue: lead II, the tie-breaker.' },
     { label: 'Example 5 (−150°)', p: 'normal', set: { axis: -150 }, hl: { st: ['I','aVF'], rec: ['aVR'] }, hlKey: 'Red: leads I and aVF. Blue: aVR, upright here.', note: 'Both negative, and aVR is upright: extreme axis. On a real ECG, check the electrodes first.' }] },
-  { type: '12', title: 'Isoelectric lead method: worked examples', hex: true, axisWork: 'iso', opts: [
+  { type: '12', title: 'Isoelectric lead method: worked examples', hex: true, wheel: true, axisWork: 'iso', opts: [
     { label: 'Example 1 (aVL)', p: 'normal', set: { axis: 60 }, hl: { st: ['aVL'], rec: ['II'] }, hlKey: 'Red: the isoelectric lead. Blue: the lead at right angles to it.' },
     { label: 'Example 2 (II)', p: 'normal', set: { axis: -30 }, hl: { st: ['II'], rec: ['aVL'] }, hlKey: 'Red: the isoelectric lead. Blue: the lead at right angles to it.', note: 'Lead II equiphasic means the axis sits exactly on −30°, the border between normal and left axis deviation.' },
     { label: 'Example 3 (I)', p: 'normal', set: { axis: 90 }, hl: { st: ['I'], rec: ['aVF'] }, hlKey: 'Red: the isoelectric lead. Blue: the lead at right angles to it.' },
@@ -1577,7 +1688,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <h3>Pathological Q waves</h3>
 <p>Small, narrow q waves are normal in the lateral leads (septal activation) and a Q wave in III or aVR alone means nothing. A Q wave suggests old infarction when it is <b>≥ 40 ms wide</b> (one small square) or deeper than a quarter of the following R wave, in two contiguous leads. The formal definition (4th Universal Definition of MI) uses ≥ 30 ms and ≥ 1 mm deep, or any Q of 20 ms or more in V2–V3.</p>
 <h3>Patterns that are dangerous without ST elevation</h3>
-<ul><li><b>Posterior MI:</b> ST depression in V1–V3 (see next chapter).</li><li><b>De Winter T waves:</b> upsloping ST depression into tall T waves across the chest leads, a sign of LAD occlusion.</li><li><b>Wellens pattern:</b> deep or biphasic T waves in V2–V3 in a pain-free patient: critical LAD stenosis that can occlude.</li><li><b>New LBBB or paced rhythm</b> with symptoms: use specific criteria and get help.</li></ul>
+<ul><li><b>Posterior MI:</b> ST depression in V1–V3 (see next chapter).</li><li><b>De Winter T waves:</b> upsloping ST depression into tall T waves across the chest leads, a sign of LAD occlusion.</li><li><b>Wellens pattern:</b> biphasic (type A) or deeply inverted (type B) T waves in V2–V3 in a pain-free patient: critical LAD stenosis that can occlude (more in the next chapter).</li><li><b>New LBBB or paced rhythm</b> with symptoms: use specific criteria and get help.</li></ul>
 <div data-fig="1"></div>`,
   figs: [
     { type: '12', title: 'Anterior STEMI over time', opts: [
@@ -1586,6 +1697,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
       { label: '3. Evolved', p: 'stemi_ant', stage: 'evolved', hl: { st: ['V1','V2','V3','V4'] }, note: 'Q waves (QS complexes) and lost R waves in V1–V3 with T inversion: established anterior infarction.' }] },
     { type: '12', title: 'Ischaemia without ST elevation', opts: [
       { label: 'Diffuse ST depression', p: 'lmca', hl: { st: ['aVR'], rec: ['I','II','V4','V5','V6'] }, note: 'Widespread ST depression (blue) with ST elevation in aVR (red): diffuse subendocardial ischaemia.' },
+      { label: 'Wellens (type A)', p: 'wellens', stage: 'A', hl: { rec: ['V2','V3'] }, note: 'Biphasic T waves in V2–V3 (up, then down) in a patient whose pain has settled. Critical LAD stenosis: do not stress test.' },
       { label: 'Wellens (type B)', p: 'wellens', stage: 'B', hl: { rec: ['V2','V3'] }, note: 'Deep symmetrical T inversion in V2–V3 in a patient whose pain has settled. Do not stress test: needs angiography.' },
       { label: 'De Winter', p: 'dewinter', hl: { rec: ['V2','V3','V4'] }, note: 'Upsloping ST depression running into tall, symmetrical T waves: treat as an LAD occlusion.' }] }],
   quiz: [
@@ -1595,21 +1707,51 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 
 { id: 'territories', t: 'STEMI territories', lede: 'Each group of leads looks at a wall of the left ventricle, and each wall is supplied by a predictable artery.',
   body: `
-<p>Choose a territory to see which leads show ST elevation (red), where the reciprocal depression appears (blue), the likely culprit artery, and a model 12-lead. Switch on the ladder diagram if you also want to look at the rhythm.</p>
+<h3>Which leads look at which wall</h3>
+<p>Each territory has its own colour throughout this chapter. Leads that look at the same wall are "contiguous": ST elevation has to appear in at least two of them.</p>
+<div class="tbl"><table><tr><th>Territory</th><th>Leads</th><th>Wall</th><th>Usual artery</th></tr>
+<tr><td><span class="tchip" style="background:#8a3ffc">Septal</span></td><td>V1–V2</td><td>Interventricular septum</td><td>LAD (septal branches)</td></tr>
+<tr><td><span class="tchip" style="background:#e03131">Anterior</span></td><td>V3–V4</td><td>Anterior wall</td><td>LAD</td></tr>
+<tr><td><span class="tchip" style="background:#1c7ed6">Lateral</span></td><td>I, aVL (high lateral), V5–V6 (low lateral)</td><td>Lateral wall</td><td>Circumflex, diagonal branches of the LAD</td></tr>
+<tr><td><span class="tchip" style="background:#2f9e44">Inferior</span></td><td>II, III, aVF</td><td>Inferior wall</td><td>RCA in most people; circumflex if left dominant</td></tr>
+<tr><td><span class="tchip" style="background:#e8590c">Right ventricle</span></td><td>V4R (right-sided chest lead), V1</td><td>Right ventricle</td><td>Proximal RCA</td></tr>
+<tr><td><span class="tchip" style="background:#0c8599">Posterior</span></td><td>V7–V9 (posterior leads); mirror image in V1–V3</td><td>Posterior (inferobasal) wall</td><td>Circumflex or the RCA's posterolateral branch</td></tr></table></div>
+<p>Then use the simulator. Pick the anatomy (right dominant, co-dominant or left dominant), then either choose a territory (which jumps to its usual culprit site) or click any numbered site on the arteries to block it there. The lead map shows ST elevation in the territory's colour and reciprocal depression in blue, and the 12-lead underneath (with V4R and V7–V9 added on the bottom row) shows the result.</p>
 <div data-terr></div>
-<h3>Summary</h3>
-<div class="tbl"><table><tr><th>Territory</th><th>ST elevation</th><th>Reciprocal depression</th><th>Usual culprit</th></tr>
-<tr><td>Septal</td><td>V1–V2</td><td></td><td>LAD (septal branches)</td></tr>
-<tr><td>Anterior</td><td>V3–V4 (often V1–V5)</td><td>Inferior leads if proximal</td><td>LAD</td></tr>
-<tr><td>Anterolateral</td><td>V3–V6, I, aVL</td><td>III, aVF</td><td>Proximal LAD, or LAD with diagonal</td></tr>
-<tr><td>Lateral</td><td>I, aVL, V5–V6</td><td>III, aVF</td><td>Circumflex or first diagonal</td></tr>
-<tr><td>Inferior</td><td>II, III, aVF</td><td>aVL, I</td><td>RCA (most people); circumflex if left dominant</td></tr>
-<tr><td>Right ventricle</td><td>V4R, V1</td><td></td><td>Proximal RCA</td></tr>
-<tr><td>Posterior</td><td>V7–V9</td><td>V1–V3 (with tall R, upright T)</td><td>Circumflex, or RCA posterolateral branch</td></tr></table></div>
-<div class="tip"><b>Dominance.</b> The artery that gives off the posterior descending artery (PDA) is called dominant. About 80–85% of people are right dominant (PDA from the RCA), 5–10% left dominant (from the circumflex) and the rest co-dominant. That is why an inferior STEMI is usually, but not always, the RCA.</div>
+<div class="tip"><b>Dominance.</b> The artery that gives off the posterior descending artery (PDA) is called dominant. About 80% of people are right dominant (PDA from the RCA), about 10% left dominant (from the circumflex) and about 10% co-dominant. That is why an inferior STEMI is usually, but not always, the RCA. Try the inferior territory in each anatomy.</div>
+<h3>Posterior STEMI: reading the back of the heart from the front</h3>
+<p>No standard lead faces the posterior wall. V1–V3 face the anterior wall, directly opposite it, so they see a posterior infarct <b>from behind, as a mirror image</b>:</p>
+<div class="tbl"><table><tr><th>What happens at the back</th><th>What V1–V3 show</th></tr>
+<tr><td>ST elevation over the posterior wall</td><td><b>ST depression</b>, usually horizontal and deepest in V2–V3</td></tr>
+<tr><td>T-wave inversion over the posterior wall</td><td><b>Upright, often tall T waves</b>. This separates it from anterior ischaemia, where the depressed ST usually ends in an inverted T</td></tr>
+<tr><td>Posterior Q waves (later)</td><td><b>Tall, broad R waves</b> in V1–V2 (R taller than S, R 30 ms or wider)</td></tr></table></div>
+<div class="key"><b>The flip-and-mirror trick</b>Turn the ECG upside down, then look at V1–V3 through the back of the paper (hold it up to the light, or look at it in a mirror). Turning it upside down makes the ST depression into ST elevation and the tall R waves into Q waves. Looking through the back puts time running left to right again. What you see is roughly what a lead on the patient's back would record: a classic STEMI. The figure below does the flip for you, next to a real posterior lead.</div>
+<ul><li><b>Confirm with posterior leads:</b> V7 at the posterior axillary line, V8 at the tip of the scapula, V9 beside the spine, all at the level of V6. ST elevation ≥ 0.5 mm (≥ 1 mm in men under 40) is diagnostic.</li>
+<li>Posterior STEMI is treated as a STEMI (immediate reperfusion). It often accompanies an inferior or lateral STEMI but can be isolated, when it is easily missed.</li>
+<li>Other causes of ST depression in V1–V3: anterior subendocardial ischaemia (T waves usually inverted), RBBB, RVH, digoxin.</li></ul>
+<div data-fig="0"></div>
+<h3>Wellens syndrome: the warning before an anterior STEMI</h3>
+<p>Wellens syndrome is a T-wave pattern in V2–V3 recorded when the patient is <b>pain-free</b>, after an episode of angina. It means a critical stenosis of the proximal LAD that has occluded and then reopened. Many of these patients go on to a large anterior infarct within days to weeks.</p>
+<div class="tbl"><table><tr><th>Type</th><th>T waves in V2–V3</th><th>How common</th></tr>
+<tr><td><b>Type A</b></td><td><b>Biphasic</b>: the T wave goes up first and then down (positive then negative), the negative part often deep</td><td>About 1 in 4</td></tr>
+<tr><td><b>Type B</b></td><td>Deep, <b>symmetrical inversion</b>, sometimes across V1–V6</td><td>About 3 in 4</td></tr></table></div>
+<ul><li>Other criteria: little or no ST elevation (under 1 mm), no pathological Q waves, preserved R-wave progression, a recent history of chest pain, and normal or only slightly raised troponin.</li>
+<li>Type A evolves into type B over hours to days. If the pain returns, the T waves may "pseudo-normalise" (become upright) or progress to anterior ST elevation.</li>
+<li><b>Do not stress test.</b> Exercise can provoke a full occlusion. The patient needs admission and coronary angiography.</li>
+<li>Type A versus hypokalaemia: in hypokalaemia the T wave is flat and followed by a positive U wave (down then up), the reverse of Wellens type A.</li></ul>
+<div data-fig="1"></div>
 <h3>Mimics of ST elevation</h3>
 <ul><li><b>Pericarditis:</b> widespread concave ST elevation in many territories, PR depression, no reciprocal change except in aVR.</li><li><b>Early repolarisation:</b> mild concave ST elevation with a notched J point in young people, stable over time.</li><li><b>LBBB, LVH, ventricular pacing:</b> ST elevation in V1–V3 as a secondary change.</li><li><b>Brugada pattern, left ventricular aneurysm, hyperkalaemia</b>.</li></ul>`,
-  figs: [], terr: true,
+  figs: [
+  { type: '12', title: 'Posterior STEMI: flip it over', closeup: 'leads', closeTitle: 'Close-up: V2 as recorded, V2 flipped upside down, and a real posterior lead (V8)', closeLeads: [{ n: 'V2', t: 'V2 as recorded' }, { n: 'V2', flip: true, t: 'V2 flipped' }, { n: 'V8', t: 'V8 (back)' }], opts: [
+    { label: 'Acute posterior STEMI', p: 'stemi_post', stage: 'acute', extra: true, hl: { st: ['V7','V8','V9'], rec: ['V1','V2','V3'] }, hlKey: 'Blue: ST depression in V1–V3. Red: ST elevation in the posterior leads V7–V9 (bottom row).', note: 'ST depression with upright T waves in V1–V3. Flipped, V2 shows ST elevation, much like V8, which faces the posterior wall directly.' },
+    { label: 'Evolved posterior MI', p: 'stemi_post', stage: 'evolved', extra: true, hl: { st: ['V1','V2'], rec: ['V7','V8','V9'] }, hlKey: 'Red: tall R waves in V1–V2. Blue: Q waves and T inversion in V7–V9.', note: 'Later the posterior wall loses its electrical activity: tall, broad R waves appear in V1–V2. Flipped, they become the Q waves of an old infarct.' },
+    { label: 'Inferoposterior STEMI', p: 'stemi_infpost', stage: 'acute', extra: true, hl: { st: ['II','III','aVF','V7','V8','V9'], rec: ['V1','V2','V3'] }, note: 'The commonest setting: inferior ST elevation plus the posterior mirror image in V1–V3.' }] },
+  { type: '12', title: 'Wellens syndrome', closeup: 'leads', closeTitle: 'Close-up of V2 and V3', closeLeads: [{ n: 'V2', t: 'V2' }, { n: 'V3', t: 'V3' }], opts: [
+    { label: 'Type A (biphasic)', p: 'wellens', stage: 'A', hl: { rec: ['V2','V3'] }, hlKey: 'Shaded: V2–V3.', note: 'Biphasic T waves in V2–V3: up first, then down. Little or no ST elevation and normal R waves.' },
+    { label: 'Type B (deep inversion)', p: 'wellens', stage: 'B', hl: { rec: ['V2','V3'] }, hlKey: 'Shaded: V2–V3.', note: 'Deep, symmetrical T inversion in V2–V3 (and here V1–V6).' },
+    { label: 'Normal (compare)', p: 'normal', note: 'Normal upright T waves in V2–V3 for comparison.' }] }],
+  terr: true,
   quiz: [
     { q: 'ST elevation in II, III and aVF with ST elevation in V4R. Which artery, and what should you avoid?', c: ['LAD; avoid beta-blockers', 'Proximal RCA; avoid nitrates', 'Circumflex; avoid aspirin', 'Left main; avoid heparin'], a: 1, why: 'Inferior plus right ventricular infarction means a proximal RCA occlusion. The RV needs filling pressure, so nitrates can cause severe hypotension.' },
     { q: 'Horizontal ST depression in V1–V3 with upright T waves and growing R waves in a patient with chest pain. Next step?', c: ['Reassure: this is ischaemia, not a STEMI', 'Record posterior leads V7–V9', 'Repeat in 24 hours', 'Give adenosine'], a: 1, why: 'This is the mirror image of a posterior STEMI. V7–V9 show the ST elevation directly; it is treated as a STEMI.' },
@@ -1626,7 +1768,8 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <tr><td><b>WPW pre-excitation</b></td><td>Short PR, slurred start to the QRS (delta wave), slightly wide QRS. Risk of very fast rhythms if AF occurs.</td></tr>
 <tr><td><b>Acute pericarditis</b></td><td>Widespread concave ST elevation with PR depression; ST depression and PR elevation in aVR.</td></tr>
 <tr><td><b>Pulmonary embolism</b></td><td>Sinus tachycardia is the commonest finding. Right heart strain: T inversion V1–V4 and III, RBBB, right axis shift. S1Q3T3 is a classic but insensitive sign. A normal ECG does not exclude PE.</td></tr>
-<tr><td><b>Hypothermia</b></td><td>Bradycardia, J (Osborn) waves, long intervals, shivering artefact.</td></tr></table></div>
+<tr><td><b>Hypothermia</b></td><td>Bradycardia, J (Osborn) waves, long intervals, shivering artefact.</td></tr>
+<tr><td><b>Tremor artefact</b> (Parkinson's disease, essential tremor, shivering, rigors)</td><td>Regular baseline oscillation at the tremor frequency: 4–6 Hz in Parkinson's rest tremor, which is 240–360 /min and can look like atrial flutter or even VT. Clues: the patient's own QRS complexes march through it at their normal rate, and the artefact is largest in the leads that use the shaking limb. A lead that does not use that limb is clean (right-arm tremor spares lead III; left-arm tremor spares lead II). Ask the patient to rest their arms, or move the limb electrodes to the shoulders and hips, and repeat.</td></tr></table></div>
 <div data-fig="0"></div>`,
   figs: [{ type: '12', title: 'Non-coronary patterns', opts: [
     { label: 'Hyperkalaemia', p: 'hyperk', sevSlider: true, hl: { st: ['V2','V3','V4'] }, note: 'Move the potassium slider and watch the sequence: peaked T waves, then P-wave flattening and PR prolongation, then QRS widening.' },
@@ -1637,7 +1780,9 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { label: 'WPW', p: 'wpw', note: 'Short PR with a delta wave (slurred QRS upstroke) in most leads.' },
     { label: 'Pericarditis', p: 'pericarditis', hl: { st: ['I','II','aVF','V2','V3','V4','V5','V6'], rec: ['aVR'] }, note: 'ST elevation in many leads across more than one territory, PR depression, and the opposite (ST depression, PR elevation) in aVR.' },
     { label: 'Pulmonary embolism', p: 'pe', hl: { st: ['I','III'], rec: ['V1','V2','V3'] }, note: 'Sinus tachycardia, S wave in I, Q wave and T inversion in III, and T inversion in V1–V3.' },
-    { label: 'Hypothermia', p: 'hypothermia', sevSlider: true, note: 'Osborn (J) waves at the end of the QRS grow as the temperature falls; shivering artefact between 30 and 35 °C.' }] }],
+    { label: 'Hypothermia', p: 'hypothermia', sevSlider: true, note: 'Osborn (J) waves at the end of the QRS grow as the temperature falls; shivering artefact between 30 and 35 °C.' },
+    { label: 'Parkinsonian tremor (right arm)', p: 'normal', set: { tremor: { hz: 5, RA: 0.13 } }, hl: { st: ['I','II','aVR'], rec: ['III'] }, hlKey: 'Red: leads using the right arm, full of artefact. Blue: lead III, which does not use the right arm and stays clean.', note: 'A 5 Hz rest tremor in the right arm makes a regular 300 /min oscillation that can mimic atrial flutter. The QRS complexes are normal and regular underneath, and lead III (left arm to left leg) is clean.' },
+    { label: 'Parkinsonian tremor (left arm)', p: 'normal', set: { tremor: { hz: 4.5, LA: 0.13 } }, hl: { st: ['I','III','aVL'], rec: ['II'] }, hlKey: 'Red: leads using the left arm. Blue: lead II, which does not use the left arm and stays clean.', note: 'Left-arm tremor: artefact in I, III and aVL, while lead II (right arm to left leg) is clean.' }] }],
   quiz: [
     { q: 'Tall peaked T waves, flat P waves and a QRS of 140 ms. What should you do first?', c: ['Give IV calcium and check potassium urgently', 'Give IV potassium', 'Arrange an echo', 'Start a beta-blocker'], a: 0, why: 'This is hyperkalaemia with QRS widening, a medical emergency. Calcium stabilises the myocardium while you lower the potassium.' },
     { q: 'A short PR interval with a slurred upstroke to the QRS is:', c: ['LBBB', 'WPW pre-excitation', 'First-degree block', 'Hypercalcaemia'], a: 1, why: 'The accessory pathway bypasses the AV node, giving a short PR and an early, slurred delta wave.' },

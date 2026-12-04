@@ -558,6 +558,31 @@ function frame(ts){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+/* QTc calculator: every formula side by side */
+function makeQtCalc(){
+  const el = document.createElement('div'); el.className = 'fig';
+  el.innerHTML = `<div class="fig-head"><h4>QTc calculator</h4></div><div class="ctrls">
+    <div class="ctrl"><div class="h"><label for="qc-qt">Measured QT</label><output></output></div><input id="qc-qt" type="range" min="260" max="600" step="5" value="340"></div>
+    <div class="ctrl"><div class="h"><label for="qc-hr">Heart rate</label><output></output></div><input id="qc-hr" type="range" min="40" max="150" step="1" value="100"></div></div>
+    <div class="caption" style="border-top:0"><div class="tbl"><table><thead><tr><th>Formula</th><th>Working</th><th>QTc</th></tr></thead><tbody></tbody></table></div><p class="qc-note" style="margin:6px 0 0;font-size:13.5px;color:var(--muted)"></p></div>`;
+  const qt = $('#qc-qt', el), hr = $('#qc-hr', el);
+  const upd = () => {
+    const Q = +qt.value, H = +hr.value, RR = 60/H;
+    qt.previousElementSibling.querySelector('output').textContent = Q + ' ms'; hr.previousElementSibling.querySelector('output').textContent = `${H} /min (RR ${RR.toFixed(2)} s)`;
+    const rows = [
+      ['Bazett', `${Q} ÷ √${RR.toFixed(2)} = ${Q} ÷ ${Math.sqrt(RR).toFixed(3)}`, Q/Math.sqrt(RR)],
+      ['Fridericia', `${Q} ÷ ∛${RR.toFixed(2)} = ${Q} ÷ ${Math.cbrt(RR).toFixed(3)}`, Q/Math.cbrt(RR)],
+      ['Framingham', `${Q} + 154 × (1 − ${RR.toFixed(2)})`, Q + 154*(1 - RR)],
+      ['Hodges', `${Q} + 1.75 × (${H} − 60)`, Q + 1.75*(H - 60)],
+      ['Rautaharju', `${Q} × (120 + ${H}) ÷ 180`, Q*(120 + H)/180]];
+    $('tbody', el).innerHTML = rows.map(([n, w, v]) => `<tr><td><b>${n}</b></td><td class="mono">${w}</td><td class="mono"><b>${Math.round(v)} ms</b></td></tr>`).join('');
+    const vals = rows.map(r => r[2]), spread = Math.round(Math.max(...vals) - Math.min(...vals));
+    $('.qc-note', el).textContent = H === 60 ? 'At 60 /min all formulas agree: QTc = QT.' : `The formulas differ by ${spread} ms at this rate.${H > 90 ? ' Bazett reads highest here: it over-corrects at fast rates.' : H < 60 ? ' Bazett reads lowest here: it under-corrects at slow rates.' : ''}`;
+  };
+  qt.addEventListener('input', upd); hr.addEventListener('input', upd); upd();
+  return el;
+}
 /* ---------- quiz ---------- */
 function makeQuiz(items){
   const wrap = document.createElement('section'); wrap.className = 'quiz';
@@ -797,7 +822,32 @@ const CH = [
 <h3>QRS duration (&lt; 120 ms)</h3>
 <ul><li><b>120 ms or more:</b> bundle branch block, ventricular rhythm, paced rhythm, pre-excitation, hyperkalaemia or sodium-channel blocking drugs (such as tricyclic overdose).</li><li><b>110–119 ms</b> with a bundle branch block shape is called incomplete block.</li></ul>
 <h3>QT interval and QTc</h3>
-<p>The QT shortens as the heart rate rises, so it is <b>corrected</b> for rate. The commonest formula is Bazett's: <span class="mono">QTc = QT ÷ √(RR in seconds)</span>. At a rate of 60 the RR is 1 s, so QTc equals QT. Bazett over-corrects at fast rates, so Fridericia's formula (cube root) is preferred above about 90 /min.</p>
+<p>The QT shortens as the heart rate rises, so to compare QT intervals at different rates it is <b>corrected</b> to what it would be at 60 /min (an RR interval of 1 second). That corrected value is the <b>QTc</b>.</p>
+<h3>Measuring the QT</h3>
+<ol class="steps"><li><b>Choose the lead.</b> Use lead II or V5 (whichever shows the clearest, longest T wave). Many people check all leads and use the longest QT.</li>
+<li><b>Find the start:</b> the first deflection of the QRS (Q wave, or R wave if there is no Q).</li>
+<li><b>Find the end of the T wave</b> with the <b>tangent method</b>: draw a line along the steepest part of the T wave's downslope and see where it crosses the baseline. This avoids guessing where a flat tail ends, and it leaves out a separate U wave.</li>
+<li><b>Measure the RR interval</b> just before that beat (in seconds), and average 3 to 5 beats. In atrial fibrillation the RR varies, so average 5 to 10 beats or use the longest and shortest RR and average the two QTc values.</li>
+<li><b>Correct it</b> with one of the formulas below.</li></ol>
+<h3>The QTc formulas</h3>
+<p>All of these use the QT and the heart rate (HR, beats per minute) or the RR interval (RR, in seconds, which is 60 ÷ HR).</p>
+<div class="tbl"><table><tr><th>Formula</th><th>Calculation</th><th>Notes</th></tr>
+<tr><td><b>Bazett</b> (1920)</td><td class="mono">QT ÷ √RR</td><td>The most widely used and the default on most machines. Over-corrects at fast rates (QTc too long) and under-corrects at slow rates.</td></tr>
+<tr><td><b>Fridericia</b> (1920)</td><td class="mono">QT ÷ ∛RR</td><td>Cube root instead of square root. More accurate across a range of rates; widely used for drug QT monitoring and in trials.</td></tr>
+<tr><td><b>Framingham</b> (Sagie 1992)</td><td class="mono">QT + 154 × (1 − RR)</td><td>Linear, in ms. Derived from the Framingham Heart Study population.</td></tr>
+<tr><td><b>Hodges</b> (1983)</td><td class="mono">QT + 1.75 × (HR − 60)</td><td>Linear, in ms, using heart rate directly. Behaves well at fast and slow rates.</td></tr>
+<tr><td><b>Rautaharju</b> (2014)</td><td class="mono">QT × (120 + HR) ÷ 180</td><td>A newer, simple heart-rate formula.</td></tr></table></div>
+<p>At exactly 60 /min every formula gives QTc = QT. The further the heart rate is from 60, the more they disagree. Linear formulas (Framingham, Hodges) or Fridericia are recommended over Bazett, especially above about 90 /min or below 60 /min, but Bazett is still what most machines print, so know which one you are reading.</p>
+<div class="key"><b>Worked example</b>HR 100 /min, so RR = 0.6 s; measured QT 340 ms.<br>
+Bazett: 340 ÷ √0.6 = 340 ÷ 0.775 = <b>439 ms</b><br>
+Fridericia: 340 ÷ ∛0.6 = 340 ÷ 0.843 = <b>403 ms</b><br>
+Framingham: 340 + 154 × (1 − 0.6) = 340 + 61.6 = <b>402 ms</b><br>
+Hodges: 340 + 1.75 × (100 − 60) = 340 + 70 = <b>410 ms</b><br>
+Rautaharju: 340 × 220 ÷ 180 = <b>416 ms</b><br>
+At this rate Bazett gives a borderline-long QTc, while the others agree it is normal.</div>
+<div data-qtcalc></div>
+<h3>QT with a wide QRS</h3>
+<p>A bundle branch block or ventricular pacing lengthens the QT because the QRS is longer, not because repolarisation is. Options: measure the <b>JT interval</b> (QT minus QRS duration; JTc above about 360 ms is long), or subtract the extra QRS width (QTc − (QRS − 100 ms)), or use a dedicated correction such as Bogossian (QT − 0.5 × QRS duration) before correcting for rate.</p>
 <ul><li><b>Long QTc</b> (over about 450 ms in men, 460 ms in women; over 500 ms is high risk for torsades): drugs (many antibiotics, antipsychotics, antiemetics, antiarrhythmics), hypokalaemia, hypomagnesaemia, hypocalcaemia, congenital long QT syndrome, bradycardia.</li><li><b>Short QTc</b> (under about 360 ms): hypercalcaemia, digoxin, rare congenital short QT.</li></ul>
 <div class="tip"><b>Quick check:</b> at normal heart rates, a QT less than half the R–R interval is usually fine. Measure it formally if it looks longer.</div>
 <div data-fig="0"></div>`,
@@ -808,6 +858,7 @@ const CH = [
   quiz: [
     { q: 'What is the normal range for the PR interval?', c: ['80–120 ms', '120–200 ms', '200–280 ms', '350–450 ms'], a: 1, why: '120–200 ms, which is 3–5 small squares.' },
     { q: 'The heart rate is 60 /min and the QT is 480 ms. What is the QTc by Bazett?', c: ['About 400 ms', '480 ms', 'About 540 ms', 'Cannot be calculated'], a: 1, why: 'At 60 /min, RR is 1 s and √1 = 1, so QTc = QT = 480 ms, which is prolonged.' },
+    { q: 'HR 120 /min (RR 0.5 s), QT 320 ms. Which formula gives the longest QTc?', c: ['Bazett', 'Fridericia', 'Framingham', 'Hodges'], a: 0, why: 'Bazett: 320 ÷ √0.5 = 453 ms. Fridericia 403, Framingham 397, Hodges 425. Bazett over-corrects at fast rates.' },
     { q: 'Which of these does NOT typically widen the QRS?', c: ['Left bundle branch block', 'Hyperkalaemia', 'Hypercalcaemia', 'Tricyclic overdose'], a: 2, why: 'Hypercalcaemia shortens the QT. Bundle branch block, hyperkalaemia and sodium-channel blockers widen the QRS.' } ] },
 
 { id: 'avblock', t: 'AV block', lede: 'Heart block is a problem getting from atria to ventricles. Look at the PR intervals and at whether every P wave conducts.',
@@ -1013,6 +1064,7 @@ function show(id, scroll){
     const w = c.mystery ? mysteryFig() : makeFig(c.figs[n]);
     ph.replaceWith(w.el); inits.push(w.init);
   });
+  const qc = sec.querySelector('[data-qtcalc]'); if (qc) qc.replaceWith(makeQtCalc());
   const tp = sec.querySelector('[data-terr]'); if (tp){ const w = makeTerritories(); tp.replaceWith(w.el); inits.push(w.init); }
   if (c.quiz && c.quiz.length) sec.appendChild(makeQuiz(c.quiz));
   const nav = document.createElement('div'); nav.className = 'nav';

@@ -124,6 +124,11 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .monitor .hr{ position:absolute; right:14px; top:6px; text-align:right; font-family:var(--font-mono); color:var(--mon-trace); pointer-events:none; }
 .monitor .hr b{ font-size:32px; line-height:1; font-weight:600; display:block; font-variant-numeric:tabular-nums; }
 .monitor .hr span{ font-size:10.5px; letter-spacing:.1em; color:var(--mon-text); }
+.heartbox{ background:var(--mon-bg); display:flex; flex-wrap:wrap; gap:6px 18px; align-items:center; padding:8px 14px 12px; border-top:1px solid #163128; }
+.heartbox canvas{ flex:1 1 300px; max-width:540px; display:block; }
+.heartbox .hcap{ flex:1 1 220px; color:var(--mon-text); font:500 12.5px/1.55 var(--font-mono); }
+.heartbox .hcap b{ color:var(--mon-trace); font-weight:600; }
+.heartbox .hcap .blk{ color:var(--mon-block); }
 .caption{ padding:10px 14px 12px; border-top:1px solid var(--line); font-size:14px; }
 .caption ul{ margin:4px 0 0; padding-left:20px; }
 .caption li{ margin:2px 0; }
@@ -552,7 +557,8 @@ function makeFig(spec){
     (f.opts.length > 1 && !spec.hideOpts ? `<div class="opts" role="group" aria-label="Examples">${f.opts.map((o, i) => `<button type="button" data-i="${i}">${o.label}</button>`).join('')}</div>` : '') +
     `<div class="ctrls"></div>` + (spec.hex ? `<div class="side">${hexSVG()}<p class="hexout" style="margin:0;flex:1 1 200px"></p></div>` : '') +
     `<div class="paper-wrap"><canvas role="img"></canvas></div>` +
-    (spec.live ? `<div class="mon-bar"><b>Live rhythm strip</b><label>Lead <select class="tl">${['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'].map(l => `<option${l === 'II' ? ' selected' : ''}>${l}</option>`).join('')}</select></label><button type="button" class="play">Pause</button></div><div class="monitor"><canvas class="tele" role="img" aria-label="Live scrolling rhythm strip"></canvas><div class="hr"><b>—</b><span>HR /min</span></div></div><div class="monitor"><canvas class="tlad" role="img" aria-label="Live ladder diagram"></canvas></div>` : '') +
+    (spec.live ? `<div class="mon-bar"><b>Live rhythm strip</b><label>Lead <select class="tl">${['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'].map(l => `<option${l === 'II' ? ' selected' : ''}>${l}</option>`).join('')}</select></label>${spec.heart ? `<label>Speed <select class="tsp">${[[1,'1×'],[0.5,'½×'],[0.25,'¼×'],[0.1,'⅒×']].map(([v, l]) => `<option value="${v}"${v === (spec.tspeed || 1) ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}<button type="button" class="play">Pause</button></div><div class="monitor"><canvas class="tele" role="img" aria-label="Live scrolling rhythm strip"></canvas><div class="hr"><b>—</b><span>HR /min</span></div></div><div class="monitor"><canvas class="tlad" role="img" aria-label="Live ladder diagram"></canvas></div>` : '') +
+    (spec.heart ? `<div class="heartbox"><canvas class="heart" role="img" aria-label="Animation of each impulse travelling through the conduction system, in step with the rhythm strip"></canvas><div class="hcap"></div></div>` : '') +
     (spec.qtZoom ? `<div class="mon-bar" style="background:var(--surface-2);color:var(--fg)"><b>Enlarged beat</b><label>From lead <select class="zl"><option>II</option><option>V5</option></select></label></div><div class="paper-wrap" style="margin-top:0"><canvas class="zoom" role="img" aria-label="Enlarged beat showing how the QT is measured"></canvas></div><div class="qtcalc caption" style="border-top:0"></div>` : '') +
     `<div class="meas" hidden></div><div class="answer" hidden></div>` +
     `<div class="fig-foot"><button type="button" class="rev">Show measurements</button><button type="button" class="new">New strip</button>${spec.mystery ? '<button type="button" class="ans primary btn">Reveal diagnosis</button>' : ''}<span class="cal">Click the tracing twice to measure an interval.</span><span class="hlkey"></span></div>` +
@@ -585,6 +591,8 @@ function makeFig(spec){
     f.teleLead = 'II'; f.playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     $('.play', el).textContent = f.playing ? 'Pause' : 'Play';
     $('.tl', el).addEventListener('change', (e) => { f.teleLead = e.target.value; });
+    f.tspeed = spec.tspeed || 1;
+    if (spec.heart) $('.tsp', el).addEventListener('change', (e) => { f.tspeed = +e.target.value; });
     $('.play', el).addEventListener('click', (e) => { f.playing = !f.playing; e.target.textContent = f.playing ? 'Pause' : 'Play'; });
   }
   function rebuild(){
@@ -600,10 +608,10 @@ function makeFig(spec){
     if (f.opt.sevSlider && path.sev) sl.push({ key: 'sev', label: path.sev.label, min: path.sev.min, max: path.sev.max, step: path.sev.step, unit: path.sev.unit });
     for (const s of sl){
       const d = document.createElement('div'); d.className = 'ctrl'; const id = 'r' + Math.random().toString(36).slice(2);
-      d.innerHTML = `<div class="h"><label for="${id}">${s.label}</label><output></output></div><input type="range" id="${id}" min="${s.min}" max="${s.max}" step="${s.step}" value="${f.P[s.key]}">`;
+      d.innerHTML = `<div class="h"><label for="${id}">${s.label}</label><output></output></div><input type="range" id="${id}" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.get ? s.get(f.P) : f.P[s.key]}">`;
       const inp = $('input', d), out = $('output', d);
       const show = () => { const v = +inp.value; out.textContent = s.hide ? 'hidden: use Show measurements' : (s.fmt ? s.fmt(v) : (s.key === 'axis' && v > 0 ? '+' : '') + v) + (s.unit ? ' ' + s.unit : ''); };
-      show(); inp.addEventListener('input', () => { f.P[s.key] = +inp.value; show(); rebuild(); });
+      show(); inp.addEventListener('input', () => { if (s.apply) s.apply(f.P, +inp.value); else f.P[s.key] = +inp.value; show(); rebuild(); });
       box.appendChild(d);
     }
     box.hidden = !sl.length;
@@ -657,10 +665,142 @@ function drawTele(f){
   if (vs.length && f.tNow - vs[vs.length-1].t > 4) hr = Math.round(60/(f.tNow - vs[vs.length-1].t));
   $('.monitor .hr b', f.el).textContent = f.hideHR && $('.meas', f.el).hidden ? '?' : hr;
 }
+/* conduction-system animation: each impulse from the live model drawn travelling SA node → atria → AV node → His → bundles → Purkinje → ventricles */
+const HP = {
+  sa: [80, 24], node: [[136, 63], [146, 73]], his: [[146, 73], [150, 95]],
+  inter: [[80, 24], [98, 42], [122, 58], [136, 63]], bach: [[80, 24], [128, 20], [178, 26], [222, 40]],
+  rbb: [[150, 95], [141, 118], [133, 148], [138, 170]], lbb: [[150, 95], [163, 103]],
+  laf: [[163, 103], [190, 108], [214, 118]], lpf: [[163, 103], [171, 134], [181, 163]],
+  pR: [[[138, 170], [104, 162], [82, 128]], [[138, 170], [122, 184]]],
+  pLa: [[[214, 118], [234, 106]], [[214, 118], [228, 148]]], pLp: [[[181, 163], [206, 176]], [[181, 163], [168, 188]]],
+  RA: 'M62 52 C60 26 88 14 112 18 C136 22 150 40 146 62 C140 78 82 80 62 52 Z',
+  LA: 'M150 34 C166 18 214 16 232 34 C246 50 228 70 200 72 C176 74 152 62 150 34 Z',
+  RV: 'M58 86 L150 86 L165 193 C112 180 60 140 58 86 Z',
+  LV: 'M150 86 L244 86 C250 136 214 182 165 193 Z',
+};
+function polyLen(pts){ let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]); return L; }
+function polyAt(pts, fr){ const L = polyLen(pts)*fr; let acc = 0; for (let i = 1; i < pts.length; i++){ const d = Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]); if (acc + d >= L){ const k = d ? (L - acc)/d : 0; return [pts[i-1][0] + (pts[i][0] - pts[i-1][0])*k, pts[i-1][1] + (pts[i][1] - pts[i-1][1])*k, i]; } acc += d; } const e = pts[pts.length-1]; return [e[0], e[1], pts.length]; }
+function heartSite(f){
+  const PA = PATHOLOGIES[f.P.pathology], cond = PA.conduction === 'rbbb' && PA.initial === 'lafb' ? 'bifasc' : PA.conduction, r = RHYTHMS[f.P.rhythm];
+  return { cond, chbV: r.his === 'complete' && f.P.escape === 'ventricular' };
+}
+function drawHeart(f){
+  const cv = $('.heart', f.el); if (!cv) return;
+  const W = Math.min(540, Math.max(260, cv.parentElement.clientWidth - 28)), s = W/300, H = Math.round(200*s);
+  const dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(W*dpr) || cv.height !== Math.round(H*dpr)){ cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); cv.style.height = H + 'px'; cv.style.width = W + 'px'; }
+  const g = cv.getContext('2d'); g.setTransform(dpr*s, 0, 0, dpr*s, 0, 0);
+  const bg = css('--mon-bg'), live = css('--mon-trace'), ink = css('--mon-ladder'), blk = css('--mon-block'), txt = css('--mon-text'), mono = css('--font-mono');
+  g.fillStyle = bg; g.fillRect(0, 0, 300, 200);
+  const now = f.tNow, sim = f.simT, FADE = 0.22, site = heartSite(f);
+  const path2d = {}; for (const k of ['RA', 'LA', 'RV', 'LV']) path2d[k] = new Path2D(HP[k]);
+  // chamber activation glow
+  const glow = {};
+  const addGlow = (k, on, dur, rec) => { if (now < on || now > on + rec) return; const a = now < on + dur ? 0.42 : 0.42*(1 - (now - on - dur)/(rec - dur)); glow[k] = Math.max(glow[k] || 0, a); };
+  for (const a of sim.atr){ if (a.t > now || a.t < now - 1.2 || a.kind === 'af') continue; addGlow('RA', a.t, 0.07, 0.35); addGlow('LA', a.t + 0.025, 0.07, 0.38); }
+  for (const v of sim.ven){
+    if (v.t > now || v.t < now - 1.2 || !v.m) continue;
+    const D = v.m.D || 0.09, QT = v.m.QT || 0.38;
+    if (v.kind === 'escV' || v.kind === 'pvc' || v.kind === 'vt' || v.kind === 'aivr'){ addGlow('LV', v.t, D*0.55, QT); addGlow('RV', v.t + D*0.45, D*0.55, QT); }
+    else if (site.cond === 'rbbb' || site.cond === 'bifasc'){ addGlow('LV', v.t, 0.08, QT); addGlow('RV', v.t + 0.05, D - 0.05, QT); }
+    else if (site.cond === 'lbbb'){ addGlow('RV', v.t, 0.08, QT); addGlow('LV', v.t + 0.05, D - 0.05, QT); }
+    else { addGlow('RV', v.t, D, QT); addGlow('LV', v.t, D, QT); }
+  }
+  g.lineWidth = 1.1;
+  for (const k of ['RA', 'LA', 'RV', 'LV']){
+    g.fillStyle = bg; g.fill(path2d[k]);
+    if (glow[k]){ g.globalAlpha = glow[k]; g.fillStyle = live; g.fill(path2d[k]); g.globalAlpha = 1; }
+    g.globalAlpha = 0.55; g.strokeStyle = ink; g.stroke(path2d[k]); g.globalAlpha = 1;
+  }
+  // fibrous AV ring: the only electrical route through it is the AV node and His bundle
+  g.globalAlpha = 0.35; g.strokeStyle = ink; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(52, 81); g.lineTo(250, 81); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+  // resting conduction system
+  const polyl = (pts, w, col, al) => { g.globalAlpha = al; g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.globalAlpha = 1; };
+  const purk = [...HP.pR, ...HP.pLa, ...HP.pLp];
+  for (const pth of [HP.inter, HP.bach]) polyl(pth, 1, ink, 0.18);
+  for (const pth of [HP.his, HP.rbb, HP.lbb, HP.laf, HP.lpf]) polyl(pth, 2.4, ink, 0.35);
+  for (const pth of purk) polyl(pth, 1, ink, 0.25);
+  g.fillStyle = ink; g.globalAlpha = 0.5; g.beginPath(); g.arc(HP.sa[0], HP.sa[1], 4, 0, 7); g.fill(); g.beginPath(); g.ellipse(141, 68, 7, 4.2, 0.8, 0, 7); g.fill(); g.globalAlpha = 1;
+  // labels
+  g.font = `500 6.6px ${mono}`; g.fillStyle = txt; g.textBaseline = 'middle';
+  g.textAlign = 'right'; g.fillText('SA node', 73, 22); g.fillText('AV node', 131, 72); g.fillText('Right bundle', 135, 116);
+  g.textAlign = 'left'; g.fillText('His bundle', 155, 80); g.fillText('Left bundle', 166, 97); g.fillText('Anterior fascicle', 196, 124); g.fillText('Posterior fascicle', 186, 156); g.fillText('Purkinje fibres', 64, 176);
+  g.font = `600 9px ${mono}`; g.globalAlpha = 0.4; g.textAlign = 'center'; g.fillText('RA', 96, 50); g.fillText('LA', 205, 50); g.fillText('RV', 86, 100); g.fillText('LV', 226, 93); g.globalAlpha = 1;
+  // impulse travelling along a path between ta and tb
+  const seg = (pts, ta, tb, w) => {
+    if (now < ta || now > tb + FADE) return;
+    const fr = Math.min(1, (now - ta)/Math.max(1e-3, tb - ta)), al = now <= tb ? 1 : 1 - (now - tb)/FADE;
+    const [x, y, i] = polyAt(pts, fr);
+    polyl([...pts.slice(0, i), [x, y]], w || 2.6, live, al);
+    if (now <= tb){ g.fillStyle = live; g.shadowColor = live; g.shadowBlur = 8; g.beginPath(); g.arc(x, y, 3.2, 0, 7); g.fill(); g.shadowBlur = 0; }
+  };
+  const X = (x, y, al, sz) => { sz = sz || 6; g.globalAlpha = al; g.strokeStyle = blk; g.lineWidth = 2.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - sz, y - sz); g.lineTo(x + sz, y + sz); g.moveTo(x + sz, y - sz); g.lineTo(x - sz, y + sz); g.stroke(); g.globalAlpha = 1; };
+  const burst = (x, y, ta, label) => { if (now < ta || now > ta + 0.35) return; const k = (now - ta)/0.35; g.globalAlpha = 1 - k; g.strokeStyle = live; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, 4 + 14*k, 0, 7); g.stroke(); g.fillStyle = live; g.font = `600 7px ${mono}`; g.textAlign = 'center'; g.fillText(label, x, y - 22 + (y > 150 ? 0 : 0)); g.globalAlpha = 1; };
+  // permanent bundle-branch or fascicular block
+  const XS = { rbbb: [143, 112], lbbb: [157, 99], lafb: [176, 105], lpfb: [166, 116] };
+  for (const c of site.cond === 'bifasc' ? ['rbbb', 'lafb'] : [site.cond]) if (XS[c]) X(XS[c][0], XS[c][1], 0.9, 4.5);
+  const skip = { rbbb: ['rbb', 'pR'], lbbb: ['lbb', 'laf', 'lpf', 'pLa', 'pLp'], lafb: ['laf', 'pLa'], lpfb: ['lpf', 'pLp'], bifasc: ['rbb', 'pR', 'laf', 'pLa'] }[site.cond] || [];
+  const infra = (tH, viaHis) => { // His–Purkinje spread, His exit at tH; ventricles depolarise at tH + 0.045
+    if (viaHis) seg(HP.his, tH, tH + 0.012);
+    const tb = tH + 0.012, te = tH + 0.032;
+    for (const k of ['rbb', 'lbb']) if (!skip.includes(k)) seg(HP[k], tb, k === 'lbb' ? tb + 0.006 : te);
+    for (const k of ['laf', 'lpf']) if (!skip.includes(k)) seg(HP[k], tb + 0.006, te);
+    for (const k of ['pR', 'pLa', 'pLp']) if (!skip.includes(k)) for (const pp of HP[k]) seg(pp, te, tH + 0.05, 1.4);
+    // a blocked branch is reached late, through the muscle
+    if (skip.includes('pR')) for (const pp of HP.pR) seg(pp, tH + 0.09, tH + 0.12, 1.4);
+    if (skip.includes('pLa')) for (const pp of HP.pLa) seg(pp, tH + 0.08, tH + 0.11, 1.4);
+    if (skip.includes('pLp')) for (const pp of HP.pLp) seg(pp, tH + 0.08, tH + 0.11, 1.4);
+  };
+  const hisBlockAt = site.cond === 'rbbb' || site.cond === 'bifasc' ? [157, 99] : [150, 92];
+  let lastA = null;
+  for (const a of sim.atr){
+    if (a.t > now) break;
+    if (a.t < now - 2 || a.kind === 'af' || a.kind === 'retro') continue;
+    lastA = a;
+    const tin = a.t + 0.03, exit = a.tNode ? a.tNode - 0.045 : tin + Math.max(0.02, f.P.pr/1000 - 0.075);
+    burst(HP.sa[0], HP.sa[1], a.t, '');
+    seg(HP.inter, a.t, tin, 1.6); seg(HP.bach, a.t, a.t + 0.07, 1.6);
+    const nodeBlocked = a.status === 'node' || (a.status === 'chb' && !site.chbV);
+    if (nodeBlocked){
+      seg([HP.node[0], [141, 68]], tin, tin + 0.04, 3.2);
+      if (now > tin + 0.04 && now < tin + 0.75) X(141, 68, 1 - Math.max(0, now - tin - 0.45)/0.3);
+      continue;
+    }
+    seg(HP.node, tin, exit, 3.2);
+    if (a.status === 'his' || a.status === 'chb'){
+      const hb = site.chbV || !['rbbb', 'bifasc'].includes(site.cond) ? HP.his : [...HP.his, ...HP.lbb.slice(1)];
+      seg(hb, exit, exit + 0.015);
+      if (now > exit + 0.015 && now < exit + 0.7) X(hisBlockAt[0], hisBlockAt[1], 1 - Math.max(0, now - exit - 0.4)/0.3);
+      continue;
+    }
+    if (a.status === 'cond' && a.tV < Infinity) infra(a.tV - 0.045, true);
+  }
+  for (const v of sim.ven){
+    if (v.t > now + 0.06) break;
+    if (v.t < now - 1.2) continue;
+    if (v.kind === 'escJ' || v.kind === 'junc'){ burst(148, 84, v.t - 0.045, 'junctional escape'); infra(v.t - 0.045, true); }
+    else if (v.kind === 'escV'){
+      burst(196, 168, v.t, 'ventricular escape');
+      if (now >= v.t && now < v.t + (v.m ? v.m.D : 0.16)){ const k = (now - v.t)/(v.m ? v.m.D : 0.16); g.save(); g.clip(new Path2D(HP.RV + HP.LV)); g.strokeStyle = live; g.lineWidth = 2.2; g.globalAlpha = 0.9; g.beginPath(); g.arc(196, 168, 6 + 150*k, 0, 7); g.stroke(); g.restore(); g.globalAlpha = 1; }
+    }
+  }
+  // caption: what the latest P wave did
+  const cap = $('.hcap', f.el);
+  let line = '';
+  if (lastA){
+    const st = lastA.status;
+    line = st === 'cond' ? `Last P wave: <b>conducted</b>, PR ${Math.round(lastA.pr*1000)} ms` :
+      st === 'node' ? `Last P wave: <b class="blk">blocked in the AV node</b>` :
+      st === 'his' ? `Last P wave: <b class="blk">blocked below the AV node</b>${['rbbb', 'bifasc'].includes(site.cond) ? ' (in the left bundle; the right bundle is already blocked)' : ' (His–Purkinje)'}` :
+      st === 'chb' ? `P waves: <b class="blk">none conduct</b>; block ${site.chbV ? 'below the His bundle' : 'in the AV node'}` : '';
+  }
+  const html = `${f.opt.site ? `<p style="margin:0 0 6px">${f.opt.site}</p>` : ''}<p style="margin:0">${line}</p>`;
+  if (cap.dataset.h !== html){ cap.innerHTML = html; cap.dataset.h = html; }
+}
 let lastFrame = 0;
 function frame(ts){
   const dt = lastFrame ? Math.min(0.1, (ts - lastFrame)/1000) : 0; lastFrame = ts;
-  for (const f of FIGS){ if (!f.live || !f.simT) continue; if (f.playing){ f.tNow += dt; f.simT.advance(f.tNow + 1.0); } drawTele(f); }
+  for (const f of FIGS){ if (!f.live || !f.simT) continue; if (f.playing){ f.tNow += dt*(f.tspeed || 1); f.simT.advance(f.tNow + 1.0); } drawTele(f); if (f.heart) drawHeart(f); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -990,13 +1130,60 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <tr><td><b>Third degree (complete)</b></td><td>P waves and QRS complexes completely independent; atrial rate faster than ventricular</td><td>Escape rhythm: junctional (narrow, 40–60) or ventricular (wide, 20–40). Needs pacing unless a reversible cause is found</td></tr></table></div>
 <div class="key"><b>How to spot it</b>Mark the P waves first, including any hidden in T waves (they are regular, so march them out with calipers). Then ask whether each one is followed by a QRS at a sensible PR.</div>
 <div data-fig="0"></div>
-<div class="tip"><b>Reading the ladder.</b> A line crossing the AV tier means the impulse got through; the flatter the line, the longer the delay. A line that stops with a short bar (┤) is blocked. In Wenckebach the AV lines get flatter until one stops; in Mobitz II they are all the same until one stops low down; in complete block none cross, and the ventricular beats start on their own (a dot).</div>`,
-  figs: [{ type: '12', live: true, title: 'AV block, step by step', opts: [
-    { label: 'Normal', r: 'sinus' }, { label: '1st degree', r: 'avb1' }, { label: 'Mobitz I (Wenckebach)', r: 'mobitz1' }, { label: 'Mobitz II', r: 'mobitz2', p: 'rbbb' }, { label: '2:1', r: 'avb21' }, { label: 'High-grade (3:1)', r: 'avbhg' },
-    { label: 'Complete, junctional escape', r: 'chb' }, { label: 'Complete, ventricular escape', r: 'chb', set: { escape: 'ventricular', vrate: 35 } }] }],
+<div class="tip"><b>Reading the animation.</b> Under the ladder, each impulse is drawn leaving the SA node, crossing the atria, slowing in the AV node and then racing down the His bundle, bundle branches and Purkinje fibres. A red ✕ marks where a blocked impulse stops. Slow it down with the Speed control; the rhythm strip and ladder slow down with it, so you can match each dot to its P wave and QRS. Use the slider to change the conduction ratio for Mobitz I, Mobitz II and high-grade block.</div>
+<div class="tip"><b>Reading the ladder.</b> A line crossing the AV tier means the impulse got through; the flatter the line, the longer the delay. A line that stops with a short bar (┤) is blocked. In Wenckebach the AV lines get flatter until one stops; in Mobitz II they are all the same until one stops low down; in complete block none cross, and the ventricular beats start on their own (a dot).</div>
+<h3>Mobitz I or Mobitz II: why it matters</h3>
+<p>The two look alike on paper because both drop beats, but they are different diseases in different places.</p>
+<div class="tbl"><table><tr><th></th><th>Mobitz I (Wenckebach)</th><th>Mobitz II</th></tr>
+<tr><td><b>Level of block</b></td><td>Almost always the AV node</td><td>Almost always below the node, in the His–Purkinje system</td></tr>
+<tr><td><b>QRS</b></td><td>Usually narrow</td><td>Often wide (the bundle branches are already diseased)</td></tr>
+<tr><td><b>Common causes</b></td><td>High vagal tone (athletes, sleep), inferior MI, AV-nodal drugs (beta-blockers, rate-limiting calcium-channel blockers, digoxin)</td><td>Degenerative conduction disease, anterior MI, after cardiac surgery or TAVI</td></tr>
+<tr><td><b>Risk</b></td><td>Rarely progresses; escape rhythms, if needed, come from the junction</td><td>Can suddenly become complete block with a slow, unreliable ventricular escape</td></tr>
+<tr><td><b>Pacemaker?</b></td><td><b>Usually not.</b> Treat the cause (stop the drug, wait out the inferior MI). Pace only if it causes symptoms, or if tests show the block is actually below the node</td><td><b>Yes: a permanent pacemaker</b>, even without symptoms, once a reversible cause has been excluded. Temporary pacing while waiting if the patient is unstable</td></tr></table></div>
+<p>High-grade block and complete heart block are managed like Mobitz II: a permanent pacemaker unless a reversible cause is found (for example hyperkalaemia, drug toxicity, Lyme carditis, or block during an inferior MI that usually recovers).</p>
+<h3>2:1 block: nodal or infranodal?</h3>
+<p>In 2:1 block every second P wave is dropped, so there are never two conducted beats in a row. You cannot see whether the PR lengthens before the dropped beat (Mobitz I) or stays fixed (Mobitz II). <b>A 2:1 strip on its own cannot be called type I or type II.</b> Describe it as "2:1 AV block" and look for clues:</p>
+<ul><li><b>Favours the AV node:</b> narrow QRS, long PR on the conducted beats, Wenckebach cycles elsewhere on the monitor, inferior MI, AV-nodal drugs.</li>
+<li><b>Favours the His–Purkinje system:</b> wide QRS (bundle branch block), normal PR on the conducted beats, Mobitz II elsewhere on the monitor, anterior MI, syncope.</li></ul>
+<p>Then change the conditions and watch what the block does. The two levels respond in <b>opposite directions</b>:</p>
+<div class="tbl"><table><tr><th>Test</th><th>What it does</th><th>Nodal block</th><th>Infranodal block</th></tr>
+<tr><td><b>Atropine, exercise, isoprenaline</b></td><td>Speeds the sinus rate and improves AV-nodal conduction</td><td><b>Improves</b>: 2:1 becomes 3:2 Wenckebach or 1:1</td><td><b>Worsens</b>: the node does not limit conduction, so more P waves arrive at the diseased His–Purkinje system (2:1 becomes 3:1)</td></tr>
+<tr><td><b>Vagal manoeuvres, carotid sinus massage</b></td><td>Slows the sinus rate and slows AV-nodal conduction</td><td><b>Worsens</b>: longer PR, more dropped beats</td><td>May <b>improve</b>: P waves arrive more slowly, giving the His–Purkinje system time to recover (2:1 can become 1:1)</td></tr></table></div>
+<p>An electrophysiology study settles it by recording from the His bundle: block before the His deflection is nodal, block after it is infranodal. Be careful with atropine when the block may be infranodal: the ventricular rate can fall further. Carotid sinus massage needs monitoring and is avoided with a carotid bruit or recent stroke.</p>
+<div data-fig="1"></div>
+<h3>Escape rhythms: junctional or ventricular</h3>
+<p>When the atria cannot drive the ventricles, the next pacemaker down takes over. Which one depends on where the block is, and it decides how dangerous the rhythm is.</p>
+<div class="tbl"><table><tr><th></th><th>Junctional escape</th><th>Ventricular escape</th></tr>
+<tr><td><b>Origin</b></td><td>AV junction / His bundle, just below a block in the AV node</td><td>Ventricular muscle or distal Purkinje fibres, below a block in the His–Purkinje system</td></tr>
+<tr><td><b>Rate</b></td><td>40–60 /min</td><td>20–40 /min</td></tr>
+<tr><td><b>QRS</b></td><td>Narrow (unless there is a bundle branch block already)</td><td>Wide, abnormal shape</td></tr>
+<tr><td><b>Reliability</b></td><td>Fairly stable; speeds up with atropine or exercise</td><td>Unstable: can slow or stop without warning, causing syncope or asystole; long pauses can trigger torsades. Barely responds to atropine</td></tr>
+<tr><td><b>Danger</b></td><td>Less dangerous; often seen with nodal block (inferior MI, drugs), which may recover</td><td><b>More dangerous</b>: needs urgent pacing (transcutaneous or temporary transvenous, then permanent)</td></tr></table></div>
+<p>Compare the two complete heart block examples in the first figure: the junctional escape is narrow and around 40 /min, the ventricular escape wide and around 35 /min, and the animation shows where each one starts.</p>`,
+  figs: [{ type: '12', live: true, heart: true, ladder: true, tspeed: 0.5, title: 'AV block, step by step', opts: [
+    { label: 'Normal', r: 'sinus', site: 'Normal: every impulse pauses briefly in the AV node (the PR interval), then races down the His–Purkinje system.' },
+    { label: '1st degree', r: 'avb1', site: 'Slow conduction (not block) in the AV node: every impulse gets through, but late.' },
+    { label: 'Mobitz I (Wenckebach)', r: 'mobitz1', set: { avnERP: 560, wk: 4 }, site: 'Block in the <b>AV node</b>: it conducts a little more slowly with each beat until one impulse fails, then recovers.',
+      sliders: [{ key: 'wk', label: 'Conduction ratio (P waves : QRS)', min: 3, max: 6, step: 1, fmt: (n) => `${n}:${n-1}`, apply: (P, n) => { P.wk = n; P.avnERP = { 3: 640, 4: 560, 5: 530, 6: 510 }[n]; } }] },
+    { label: 'Mobitz II', r: 'mobitz2', p: 'rbbb', site: 'Block <b>below the AV node</b>. The right bundle is already blocked (wide QRS), so each dropped beat is a sudden failure of the left bundle.',
+      sliders: [{ key: 'ratio', label: 'Conduction ratio (P waves : QRS)', min: 3, max: 6, step: 1, fmt: (n) => `${n}:${n-1}` }] },
+    { label: '2:1', r: 'avb21', site: 'Every second impulse is blocked. This example is infranodal; see the next section for why one strip cannot tell you the level.' },
+    { label: 'High-grade', r: 'avbhg', site: 'Two or more P waves in a row are blocked below the AV node. A junctional escape may fill the longest pauses.',
+      sliders: [{ key: 'ratio', label: 'Conduction ratio (P waves : QRS)', min: 3, max: 5, step: 1, fmt: (n) => `${n}:1` }] },
+    { label: 'Complete, junctional escape', r: 'chb', site: 'Complete block in the <b>AV node</b>. A pacemaker in the junction just below it takes over: narrow QRS, 40–60 /min.' },
+    { label: 'Complete, ventricular escape', r: 'chb', set: { escape: 'ventricular', vrate: 35 }, site: 'Complete block <b>below the His bundle</b>. Only a ventricular pacemaker is left: wide QRS, 20–40 /min, and unreliable.' }] },
+  { type: '12', live: true, heart: true, ladder: true, tspeed: 0.5, title: '2:1 block: AV node or His–Purkinje?', note: 'Illustrative: the drug and manoeuvre effects are simplified to show the direction of change.', opts: [
+    { label: 'Nodal 2:1', r: 'mobitz1', set: { rate: 85, pr: 260, avnERP: 700 }, site: 'Block in the <b>AV node</b>. Clues: narrow QRS and a long PR on the conducted beats.' },
+    { label: 'Nodal + atropine', r: 'mobitz1', set: { rate: 100, pr: 230, avnERP: 480 }, site: '<b>Atropine</b>: faster sinus rate, better nodal conduction. The 2:1 turns into 3:2 Wenckebach, and now the PR can be seen lengthening: the block is nodal.' },
+    { label: 'Infranodal 2:1', r: 'avb21', p: 'rbbb', set: { rate: 85 }, site: 'Block <b>below the node</b>. Clues: wide QRS (RBBB) and a normal PR on the conducted beats.' },
+    { label: 'Infranodal + atropine', r: 'avbhg', p: 'rbbb', set: { rate: 110, ratio: 3 }, site: '<b>Atropine</b>: the sinus rate rises but the diseased His–Purkinje system cannot keep up. 2:1 becomes 3:1 and the ventricular rate falls.' },
+    { label: 'Infranodal + carotid massage', r: 'sinus', p: 'rbbb', set: { rate: 58 }, site: '<b>Carotid sinus massage</b>: the sinus rate slows, the His–Purkinje system has time to recover between impulses, and conduction becomes 1:1.' }] }],
   quiz: [
     { q: 'The PR interval gets longer with each beat until a P wave is not followed by a QRS. This is:', c: ['First-degree block', 'Mobitz I (Wenckebach)', 'Mobitz II', 'Complete heart block'], a: 1, why: 'Progressive PR prolongation ending in a dropped beat is Wenckebach (Mobitz I).' },
     { q: 'Which second-degree block is more likely to progress to complete heart block?', c: ['Mobitz I', 'Mobitz II', 'They carry equal risk', 'Neither progresses'], a: 1, why: 'Mobitz II is infranodal and can suddenly become complete heart block; it is an indication for pacing.' },
+    { q: 'A patient has 2:1 AV block with a narrow QRS and a PR of 280 ms on the conducted beats. After atropine the rhythm becomes 3:2 with a lengthening PR. Where is the block?', c: ['AV node', 'His–Purkinje system', 'Sinus node', 'Cannot be determined'], a: 0, why: 'Atropine improved conduction and revealed Wenckebach periodicity: nodal block. Infranodal block would have worsened.' },
+    { q: 'Which second-degree block usually needs a permanent pacemaker even without symptoms?', c: ['Mobitz I in a sleeping athlete', 'Mobitz II', 'Mobitz I on a beta-blocker', 'First-degree block'], a: 1, why: 'Mobitz II is infranodal and can progress suddenly to complete block; pace once a reversible cause is excluded. Mobitz I usually needs only treatment of the cause.' },
+    { q: 'Complete heart block with a wide-complex escape at 30 /min. Compared with a narrow escape at 50 /min, it is:', c: ['Less dangerous', 'Equally dangerous', 'More dangerous: the escape is ventricular and unreliable', 'Not an escape rhythm'], a: 2, why: 'A ventricular escape is slow and can fail without warning, causing syncope or asystole. Arrange urgent pacing.' },
     { q: 'P waves at 90 /min and broad QRS complexes at 35 /min have no fixed relationship. This is:', c: ['2:1 AV block', 'Mobitz II', 'Complete heart block with a ventricular escape', 'Sinus bradycardia'], a: 2, why: 'Complete AV dissociation with a slow, broad escape rhythm is third-degree block with a ventricular escape.' } ] },
 
 { id: 'bbb', t: 'Bundle branch and fascicular blocks', lede: 'When one bundle branch fails, that ventricle is activated late and slowly through muscle, and the QRS widens with a typical shape.',
@@ -1012,7 +1199,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <h3>Fascicular blocks (hemiblocks)</h3>
 <p>The left bundle has an anterior and a posterior fascicle. Blocking one changes the direction of activation (the axis, chapter 8) but barely widens the QRS.</p>
 <ul><li><b>Left anterior fascicular block:</b> left axis deviation (−45° to −90°), qR in I and aVL, rS in II, III and aVF. Common.</li><li><b>Left posterior fascicular block:</b> right axis deviation (over +90°), rS in I and aVL, qR in III and aVF. Rare, and only diagnosed after excluding other causes of right axis deviation.</li><li><b>Bifascicular block:</b> RBBB plus one fascicular block (usually anterior). Only one fascicle is left, so watch for syncope and higher-grade block.</li></ul>`,
-  figs: [{ type: '12', title: 'Compare the patterns', opts: [
+  figs: [{ type: '12', live: true, heart: true, tspeed: 0.5, title: 'Compare the patterns', opts: [
     { label: 'Normal', p: 'normal', note: 'Narrow QRS, small r and deep S in V1, small septal q and tall R in V6. Compare each pattern with this one.' },
     { label: 'RBBB', p: 'rbbb', hl: { st: ['V1','V2'], rec: ['I','V6'] }, note: 'Red: rsR′ in V1–V2. Blue: broad terminal S waves in I and V6.' },
     { label: 'LBBB', p: 'lbbb', hl: { st: ['V1','V2'], rec: ['I','aVL','V5','V6'] }, note: 'Red: deep, wide S in V1–V2. Blue: broad monophasic R waves without q waves in I, aVL, V5–V6. ST and T are discordant throughout.' },

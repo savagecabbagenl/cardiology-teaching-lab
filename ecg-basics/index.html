@@ -233,7 +233,6 @@ const GRID = [['I','aVR','V1','V4'], ['II','aVL','V2','V5'], ['III','aVF','V3','
 const EXTRA = ['V4R','V7','V8','V9'];
 // 15-lead: the V4–V6 electrodes are moved to V4R, V8 and V9 and a second tracing is recorded
 const GRID15 = [['I','aVR','V1','V4R'], ['II','aVL','V2','V8'], ['III','aVF','V3','V9']];
-const LBL15 = { V4R: 'V4R (V4 cable)', V8: 'V8 (V5 cable)', V9: 'V9 (V6 cable)' };
 function spikeTimes(sim){
   const out = [];
   for (const arr of [sim.ven, sim.atr, sim.spk]) for (const v of arr){ if (!v.m) continue; if (v.m.spike) out.push(v.t); if (v.m.spikes) for (const o of v.m.spikes) out.push(v.t + o); }
@@ -302,7 +301,7 @@ function drawFig(f){
       row.forEach((lead, c) => {
         g.strokeStyle = ink; g.lineWidth = Math.max(1, pxmm*0.32);
         trace(LI[lead], c*colDur, (c+1)*colDur - 0.004, yb);
-        g.fillStyle = ink; g.fillText(f.lead15 && LBL15[lead] ? LBL15[lead] : lead, X(c*colDur) + (c ? 4 : 2*pxmm), (topPad + r*rowH + 4)*pxmm);
+        g.fillStyle = ink; g.fillText(lead, X(c*colDur) + (c ? 4 : 2*pxmm), (topPad + r*rowH + 4)*pxmm);
         if (c){ g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(c*colDur), yb - 3*pxmm); g.lineTo(X(c*colDur), yb + 3*pxmm); g.stroke(); }
       });
     });
@@ -600,7 +599,7 @@ const CH = [
 <ul><li><b>Paper speed 50 mm/s:</b> everything is stretched sideways to twice the width. Each small square is now 20 ms, the heart rate looks half as fast, and the PR, QRS and QT look twice as long. Used to see fine detail such as P waves in a fast rhythm.</li><li><b>Paper speed 12.5 mm/s:</b> squashed to half the width, so each small square is 80 ms and the rate looks doubled. Used for long rhythm recordings.</li><li><b>Gain 20 mm/mV:</b> every wave is twice as tall, which helps with small complexes (for example in obesity or a pericardial effusion) but can make normal voltages look like hypertrophy.</li><li><b>Gain 5 mm/mV:</b> every wave is half as tall. Machines often switch to this automatically when complexes are very large, so a half-height calibration step is a warning that voltages are bigger than they look.</li></ul>
 <p>Try each setting on the ECG below and use the calipers: the time in milliseconds stays the same, only the number of squares changes.</p>
 <h3>The 15-lead ECG</h3>
-<p>The standard 12 leads have no direct view of the right ventricle or the back of the left ventricle. A <b>15-lead ECG</b> looks at both. On most machines it is not three extra cables: after the standard 12-lead you <b>move three of the chest electrodes</b> and record a second tracing. Usually V4 goes to <b>V4R</b> (5th intercostal space, right midclavicular line) for the right ventricle, and V5 and V6 go to <b>V8</b> (tip of the left scapula) and <b>V9</b> (between the scapula and the spine), level with V6, for the posterior wall. Some teams use V7–V9 or V3R–V4R instead. Record it in an inferior STEMI, or when V1–V3 show ST depression that could be a posterior MI. The machine still prints those channels as V4, V5 and V6, so relabel the tracing by hand. The toggle above shows that second tracing, with the moved leads labelled.</p>
+<p>The standard 12 leads have no direct view of the right ventricle or the back of the left ventricle. A <b>15-lead ECG</b> looks at both. On most machines it is not three extra cables: after the standard 12-lead you <b>move three of the chest electrodes</b> and record a second tracing. Usually V4 goes to <b>V4R</b> (5th intercostal space, right midclavicular line) for the right ventricle, and V5 and V6 go to <b>V8</b> (tip of the left scapula) and <b>V9</b> (between the scapula and the spine), level with V6, for the posterior wall. Some teams use V7–V9 or V3R–V4R instead. Record it in an inferior STEMI, or when V1–V3 show ST depression that could be a posterior MI. The machine still prints those channels as V4, V5 and V6, so relabel the tracing by hand. The toggle above shows that second tracing.</p>
 <h3>Limb leads look at the frontal plane</h3>
 <p>Four electrodes on the limbs (right leg is only the ground) give six leads that look at the heart from the front, like the face of a clock: <b>I, II, III, aVR, aVL and aVF</b>.</p>
 <h3>Chest leads look at the horizontal plane</h3>

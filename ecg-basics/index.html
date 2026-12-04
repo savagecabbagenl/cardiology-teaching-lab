@@ -266,9 +266,9 @@ function drawFig(f){
   const grid = f.lead15 ? GRID15 : GRID;
   const extraRow = is12 && !f.lead15 && f.opt.extra ? EXTRA : null;
   const extra = !!extraRow;
-  const rowH = is12 ? 27 : 32, topPad = f.rateDemo ? 10 : 3, botPad = 7; // fixed, like real paper: at 20 mm/mV complexes run into neighbouring rows
+  const rowH = is12 ? 27 : 32, topPad = f.rateDemo || f.qtDemo ? 10 : f.annotate ? 8 : 3, botPad = 7; // fixed, like real paper: at 20 mm/mV complexes run into neighbouring rows
   const nRows = is12 ? grid.length + (extra ? 1 : 0) + 1 : 1;
-  const annH = f.annotate ? 13 : f.rateDemo ? 14 : 0;
+  const annH = f.annotate ? 13 : f.rateDemo ? 14 : f.qtDemo ? 22 : 0;
   const lad = f.ladder && !f.live ? 24 : 0; // live figures draw the ladder under the moving monitor instead
   const Hmm = topPad + nRows*rowH + annH + (lad ? lad + 3 : 0) + botPad;
   const H = Math.round(Hmm*pxmm), dpr = window.devicePixelRatio || 1;
@@ -324,6 +324,7 @@ function drawFig(f){
     g.fillStyle = ink; g.fillText(lead, X(0) + 4, yb - 17*pxmm); yLast = yb;
     if (f.annotate) annotate(g, f, X, yb, pxmm, ink);
     if (f.rateDemo) rateDemo(g, f, X, yb, pxmm, secs, sp, H);
+    if (f.qtDemo) qtDemo(g, f, X, yb, pxmm, secs, sp);
   }
   if (lad){
     const ly = (topPad + nRows*rowH + annH + 3)*pxmm;
@@ -363,10 +364,13 @@ function annotate(g, f, X, yb, pxmm, ink){
   g.save(); g.fillStyle = '#1f5f9e'; g.strokeStyle = '#1f5f9e'; g.lineWidth = 1.3; g.textAlign = 'center';
   g.font = `600 ${Math.max(10, mm*3)}px ${css('--font-mono')}`;
   g.fillText('P', X(a.t + 0.05), yb - 5*mm);
-  g.fillText('QRS', X(v.t + m.D*0.4), yTop + 2*mm);
+  g.textAlign = 'left'; g.fillText('QRS', X(v.t + m.D*0.6) + 2*mm, yb - 14*mm); g.textAlign = 'center';
   g.fillText('T', X(v.t + m.QT - 0.11), yb - 8*mm);
   const br = (t0, t1, y, label) => { g.beginPath(); g.moveTo(X(t0), y - 1.4*mm); g.lineTo(X(t0), y); g.lineTo(X(t1), y); g.lineTo(X(t1), y - 1.4*mm); g.stroke(); g.fillText(label, (X(t0) + X(t1))/2, y + 3.2*mm); };
   br(a.t, v.t, yBr, 'PR'); br(v.t, v.t + m.D, yBr + 6*mm, 'QRS'); br(v.t, v.t + m.QT, yBr + 12*mm - 0.5*mm, 'QT');
+  const nv = sim.ven[sim.ven.indexOf(v) + 1];
+  if (nv && nv.m && nv.t + nv.m.D < (f.secs || 10)){ const r1 = v.t + m.D*0.42, r2 = nv.t + nv.m.D*0.42, y = yb - 24*mm;
+    g.beginPath(); g.moveTo(X(r1), y + 1.4*mm); g.lineTo(X(r1), y); g.lineTo(X(r2), y); g.lineTo(X(r2), y + 1.4*mm); g.stroke(); g.fillText('R–R', (X(r1) + X(r2))/2, y - 1.2*mm); }
   g.restore();
 }
 
@@ -414,6 +418,45 @@ function rateDemo(g, f, X, yb, mm, secs, sp, H){
     g.beginPath(); g.moveTo(X(0), y - 2*mm); g.lineTo(X(0), y); g.lineTo(X(secs), y); g.lineTo(X(secs), y - 2*mm); g.stroke();
     box(`${secs.toFixed(0)} s strip: ${peaks.length} QRS complexes × ${(60/secs).toFixed(0)} = ${Math.round(peaks.length*60/secs)} /min`, (X(0) + X(secs))/2, y + 7*mm);
   }
+  g.restore();
+}
+
+/* worked QT measurement: QRS onset, tangent to the T downslope, R–R and Bazett, plus the half-R–R rule of thumb */
+function qtDemo(g, f, X, yb, mm, secs, sp){
+  const sim = f.sim, li = LI.II, sig = (t) => signal(sim, t, li, { clean: true });
+  const vs = sim.ven.filter(v => v.m && v.src);
+  const i = vs.findIndex((v, k) => v.t > 0.4 && vs[k+1] && vs[k+1].t + vs[k+1].m.D < secs - 0.05);
+  if (i < 0) return;
+  const v = vs[i], nv = vs[i+1], a = v.src, m = v.m;
+  const base = sig(a.t - 0.02);
+  let on = v.t - 0.03; while (on < v.t + 0.03 && Math.abs(sig(on) - base) < 0.02) on += 0.001;
+  const rPeak = (b) => { let tb = b.t, mx = -9; for (let t = b.t; t < b.t + b.m.D; t += 0.001){ const y = sig(t); if (y > mx){ mx = y; tb = t; } } return tb; };
+  const r1 = rPeak(v), r2 = rPeak(nv), rr = r2 - r1;
+  let tp = v.t + m.D + 0.05, ymax = -9; for (let t = tp; t < v.t + m.QT; t += 0.002){ const y = sig(t); if (y > ymax){ ymax = y; tp = t; } }
+  let ts = tp, slope = 0; for (let t = tp; t < v.t + m.QT + 0.06; t += 0.002){ const d = (sig(t + 0.002) - sig(t - 0.002))/0.004; if (d < slope){ slope = d; ts = t; } }
+  const ys = sig(ts), tEnd = ts + (base - ys)/slope;
+  const qt = Math.round((tEnd - on)*1000/5)*5, rrMs = Math.round(rr*1000/5)*5;
+  const blue = '#1f5f9e', red = '#b3261e', gain = 10*mm, Y = (val) => yb - (val - base)*gain;
+  const fs = Math.max(11, Math.min(14, mm*3.2));
+  g.save(); g.lineWidth = 1.6; g.font = `600 ${fs}px ${css('--font-mono')}`; g.textAlign = 'center';
+  const Wc = parseFloat(g.canvas.style.width);
+  const box = (txt, x, y, col) => { const w = g.measureText(txt).width; x = Math.max(w/2 + 6, Math.min(Wc - w/2 - 6, x)); g.fillStyle = 'rgba(255,255,255,.93)'; g.fillRect(x - w/2 - 4, y - fs, w + 8, fs + 6); g.fillStyle = col || blue; g.fillText(txt, x, y); };
+  // tangent line
+  g.strokeStyle = red; g.setLineDash([5, 3]); g.beginPath(); g.moveTo(X(ts - 0.05), Y(ys - slope*0.05)); g.lineTo(X(tEnd + 0.03), Y(base + slope*0.03)); g.stroke(); g.setLineDash([]);
+  g.fillStyle = red; g.beginPath(); g.arc(X(tEnd), Y(base), 3.2, 0, 7); g.fill();
+  box('tangent', X(ts) + 9*mm, Y(ys) - 2*mm, red);
+  // verticals and QT bracket
+  g.strokeStyle = blue; for (const t of [on, tEnd]){ g.beginPath(); g.moveTo(X(t), yb - 14*mm); g.lineTo(X(t), yb + 8*mm); g.stroke(); }
+  const yq = yb + 8*mm; g.beginPath(); g.moveTo(X(on), yq); g.lineTo(X(tEnd), yq); g.stroke();
+  box(`QT = ${qt} ms (${(qt/40).toFixed(1)} small squares)`, (X(on) + X(tEnd))/2, yq + 5.5*mm);
+  // R–R bracket on top
+  const yr = yb - 24*mm; g.beginPath(); g.moveTo(X(r1), yr + 2*mm); g.lineTo(X(r1), yr); g.lineTo(X(r2), yr); g.lineTo(X(r2), yr + 2*mm); g.stroke();
+  box(`R–R = ${rrMs} ms → HR ${Math.round(60000/rrMs)} /min`, (X(r1) + X(r2))/2, yr - 1.5*mm);
+  // half R–R marker
+  const half = on + rr/2; // QT < ½ R–R: compare the QT (from QRS onset) with half the R–R g.strokeStyle = '#2e7d4f'; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(X(half), yr + 3*mm); g.lineTo(X(half), yb + 3*mm); g.stroke(); g.setLineDash([]);
+  box('½ R–R', X(half), yb + 0.5*mm, '#2e7d4f');
+  const qtc = Math.round(qt/Math.sqrt(rrMs/1000));
+  box(`QTc (Bazett) = ${qt} ÷ √${(rrMs/1000).toFixed(2)} = ${qtc} ms.   Rule of thumb: QT ${qt} ${qt < rrMs/2 ? '<' : '>'} ½ R–R ${Math.round(rrMs/2)} ms`, (X(on) + X(r2))/2 + 10*mm, yq + 13*mm);
   g.restore();
 }
 /* hexaxial reference: lead axes, normal sector and the model's measured QRS axis */
@@ -751,6 +794,7 @@ const CH = [
 
 { id: 'rate', t: 'Rate', lede: 'Three quick ways to get the heart rate, and when to use each one.',
   body: `
+<div class="key"><b>The R–R interval</b>The time from the peak of one R wave to the peak of the next. It is one complete heartbeat, so the heart rate is 60 ÷ R–R in seconds. For example, an R–R of 0.8 s (4 large squares or 20 small squares) gives 60 ÷ 0.8 = 75 /min. Every method below is a shortcut for this sum. When the R–R changes from beat to beat, the rhythm is irregular.</div>
 <h3>Method 1: count the large squares (regular rhythms)</h3>
 <p>Find an R wave on a thick line and count the large squares to the next R wave. Divide <b>300</b> by that number. Remember the sequence for 1, 2, 3, 4, 5, 6 large squares: <b class="mono">300, 150, 100, 75, 60, 50</b>.</p>
 <div data-fig="0"></div>
@@ -815,11 +859,26 @@ const CH = [
     { q: 'A regular narrow-complex tachycardia at exactly 150 /min should make you look hard for:', c: ['Flutter waves', 'Delta waves', 'U waves', 'Q waves'], a: 0, why: 'Flutter at about 300 /min with 2:1 block gives a ventricular rate near 150. One flutter wave is often hidden in the QRS or T.' },
     { q: 'An early, wide, bizarre QRS with no P wave before it and a compensatory pause after it is:', c: ['A PAC', 'A PVC', 'An escape beat', 'A fusion beat'], a: 1, why: 'Premature ventricular complexes are early and wide, with no preceding P; the sinus node is not reset, so the pause is fully compensatory.' } ] },
 
-{ id: 'intervals', t: 'Intervals: PR, QRS and QT', lede: 'Three measurements, each of which can be too short or too long, and each with its own list of causes.',
+{ id: 'intervals', t: 'Intervals: PR, QRS and QT', lede: 'Three measurements, each of which can be too short or too long, and each with its own list of causes. First, exactly where each one starts and ends.',
   body: `
+<h3>Intervals and segments: where each one starts and ends</h3>
+<p>An <b>interval</b> includes at least one wave; a <b>segment</b> is the flat stretch between two waves. Always measure from the start of a wave, which is where the trace first leaves the baseline.</p>
+<div class="tbl"><table><tr><th>Measurement</th><th>From</th><th>To</th><th>What it represents</th><th>Normal (adult)</th></tr>
+<tr><td><b>R–R interval</b></td><td>Peak of one R wave</td><td>Peak of the next R wave</td><td>One whole ventricular cycle. Heart rate = 60 ÷ R–R (in seconds)</td><td>0.6–1.0 s (rate 60–100)</td></tr>
+<tr><td><b>P–P interval</b></td><td>Start of one P wave</td><td>Start of the next P wave</td><td>One atrial cycle (the atrial rate)</td><td>Same as R–R in sinus rhythm</td></tr>
+<tr><td><b>PR interval</b></td><td>Start of the P wave</td><td>Start of the QRS (first deflection, Q or R)</td><td>Atrial depolarisation plus conduction through the AV node and His–Purkinje system</td><td>120–200 ms</td></tr>
+<tr><td><b>PR segment</b></td><td>End of the P wave</td><td>Start of the QRS</td><td>Mostly the AV-node delay; flat</td><td>Isoelectric</td></tr>
+<tr><td><b>QRS duration</b></td><td>Start of the QRS</td><td>End of the QRS (the J point)</td><td>Ventricular depolarisation</td><td>Under 120 ms</td></tr>
+<tr><td><b>ST segment</b></td><td>J point</td><td>Start of the T wave</td><td>Ventricles fully depolarised (plateau phase)</td><td>Isoelectric</td></tr>
+<tr><td><b>QT interval</b></td><td>Start of the QRS</td><td>End of the T wave</td><td>Ventricular depolarisation and repolarisation</td><td>QTc under about 450 ms (men), 460 ms (women)</td></tr>
+<tr><td><b>TP segment</b></td><td>End of the T wave</td><td>Start of the next P wave</td><td>Electrical rest: the true baseline for judging ST elevation or depression</td><td>Isoelectric</td></tr></table></div>
+<p>Measure intervals in the lead where they look longest (the start of a wave can be isoelectric in some leads), and in a few beats rather than one.</p>
+<div data-fig="0"></div>
 <h3>PR interval (120–200 ms)</h3>
+<p>Measured from the <b>start of the P wave to the start of the QRS</b>, whether the QRS begins with a Q or an R wave. Example: P starts on a thick line, QRS starts 4 small squares later: PR = 4 × 40 = 160 ms.</p>
 <ul><li><b>Long (&gt; 200 ms):</b> first-degree AV block (chapter 6).</li><li><b>Short (&lt; 120 ms):</b> pre-excitation through an accessory pathway (WPW, with a delta wave), or a low atrial or junctional rhythm.</li></ul>
 <h3>QRS duration (&lt; 120 ms)</h3>
+<p>Measured from the <b>first deflection of the QRS to the J point</b>, where the QRS ends and the ST segment begins. Use the lead with the widest QRS.</p>
 <ul><li><b>120 ms or more:</b> bundle branch block, ventricular rhythm, paced rhythm, pre-excitation, hyperkalaemia or sodium-channel blocking drugs (such as tricyclic overdose).</li><li><b>110–119 ms</b> with a bundle branch block shape is called incomplete block.</li></ul>
 <h3>QT interval and QTc</h3>
 <p>The QT shortens as the heart rate rises, so to compare QT intervals at different rates it is <b>corrected</b> to what it would be at 60 /min (an RR interval of 1 second). That corrected value is the <b>QTc</b>.</p>
@@ -829,6 +888,15 @@ const CH = [
 <li><b>Find the end of the T wave</b> with the <b>tangent method</b>: draw a line along the steepest part of the T wave's downslope and see where it crosses the baseline. This avoids guessing where a flat tail ends, and it leaves out a separate U wave.</li>
 <li><b>Measure the RR interval</b> just before that beat (in seconds), and average 3 to 5 beats. In atrial fibrillation the RR varies, so average 5 to 10 beats or use the longest and shortest RR and average the two QTc values.</li>
 <li><b>Correct it</b> with one of the formulas below.</li></ol>
+<div data-fig="1"></div>
+<h3>Rule of thumb: QT less than half the R–R</h3>
+<p>Measure the R–R interval and halve it. If the QT is <b>shorter</b> than half the R–R (in the example below, the T wave ends before the green ½ R–R line measured from the start of the QRS), the QT is probably not prolonged. It is quick and needs no arithmetic, but it has real limits:</p>
+<ul><li><b>Only reliable at about 60–100 /min.</b> It works best around 70–80 /min.</li>
+<li><b>Falsely reassuring at slow rates.</b> At 50 /min the R–R is 1.2 s, so half is 600 ms. A QT of 550 ms passes the rule, yet its QTc is about 500 ms by Bazett and 518 ms by Fridericia: clearly prolonged.</li>
+<li><b>False alarms at fast rates.</b> At 120 /min half the R–R is only 250 ms. A normal QT of 300 ms fails the rule even though its QTc is 378 ms by Fridericia.</li>
+<li><b>Useless when the rhythm is irregular</b> (AF, ectopics), because there is no single R–R.</li>
+<li><b>Does not separate the sex-specific limits</b> or deal with a wide QRS.</li></ul>
+<p>Treat it as a screening glance. If the T wave looks late, or the patient is on QT-prolonging drugs, measure and correct the QT properly.</p>
 <h3>The QTc formulas</h3>
 <p>All of these use the QT and the heart rate (HR, beats per minute) or the RR interval (RR, in seconds, which is 60 ÷ HR).</p>
 <div class="tbl"><table><tr><th>Formula</th><th>Calculation</th><th>Notes</th></tr>
@@ -849,12 +917,17 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <h3>QT with a wide QRS</h3>
 <p>A bundle branch block or ventricular pacing lengthens the QT because the QRS is longer, not because repolarisation is. Options: measure the <b>JT interval</b> (QT minus QRS duration; JTc above about 360 ms is long), or subtract the extra QRS width (QTc − (QRS − 100 ms)), or use a dedicated correction such as Bogossian (QT − 0.5 × QRS duration) before correcting for rate.</p>
 <ul><li><b>Long QTc</b> (over about 450 ms in men, 460 ms in women; over 500 ms is high risk for torsades): drugs (many antibiotics, antipsychotics, antiemetics, antiarrhythmics), hypokalaemia, hypomagnesaemia, hypocalcaemia, congenital long QT syndrome, bradycardia.</li><li><b>Short QTc</b> (under about 360 ms): hypercalcaemia, digoxin, rare congenital short QT.</li></ul>
-<div class="tip"><b>Quick check:</b> at normal heart rates, a QT less than half the R–R interval is usually fine. Measure it formally if it looks longer.</div>
-<div data-fig="0"></div>`,
+`,
   figs: [{ type: 'strip', title: 'Change the intervals (4 s, enlarged)', annotate: true, secs: 4, opts: [{ label: 'Adjustable', set: { noise: 0, wander: 0 }, sliders: [
       { key: 'rate', label: 'Rate', min: 45, max: 130, step: 1, unit: '/min' }, { key: 'pr', label: 'PR interval', min: 100, max: 320, step: 5, unit: 'ms' },
       { key: 'qrs', label: 'QRS duration', min: 70, max: 160, step: 5, unit: 'ms' }, { key: 'qtc', label: 'QTc', min: 340, max: 600, step: 5, unit: 'ms' }] }],
-    }],
+    },
+    { type: 'strip', title: 'Worked example: measuring the QT (lead II, 4 s, enlarged)', qtDemo: true, secs: 4, opts: [
+      { label: 'Normal, rate 75', set: { rate: 75, qtc: 410, rsa: 0, noise: 0, wander: 0 } },
+      { label: 'Long QT, rate 60', set: { rate: 60, qtc: 520, rsa: 0, noise: 0, wander: 0 } },
+      { label: 'Slow rate 50, long QT', set: { rate: 50, qtc: 500, rsa: 0, noise: 0, wander: 0 }, note: 'The QT is shorter than half the R–R, so the rule of thumb says "normal", but the QTc is prolonged. This is why the rule is unreliable at slow rates.' },
+      { label: 'Fast rate 120, normal QT', set: { rate: 120, qtc: 420, rsa: 0, noise: 0, wander: 0 }, note: 'The QT is longer than half the R–R, so the rule of thumb raises an alarm, but the QTc is normal. Correct the QT before worrying: Bazett also over-corrects at this rate (try the calculator below with Fridericia).' }],
+      note: 'Blue lines: start of the QRS and end of the T wave. Red dashed line: tangent to the steepest part of the T-wave downslope; where it meets the baseline (red dot) is the end of the T wave. Green: half the R–R interval, measured from the start of the QRS.' }],
   quiz: [
     { q: 'What is the normal range for the PR interval?', c: ['80–120 ms', '120–200 ms', '200–280 ms', '350–450 ms'], a: 1, why: '120–200 ms, which is 3–5 small squares.' },
     { q: 'The heart rate is 60 /min and the QT is 480 ms. What is the QTc by Bazett?', c: ['About 400 ms', '480 ms', 'About 540 ms', 'Cannot be calculated'], a: 1, why: 'At 60 /min, RR is 1 s and √1 = 1, so QTc = QT = 480 ms, which is prolonged.' },

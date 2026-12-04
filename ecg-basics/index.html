@@ -91,6 +91,7 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .fig{ border:1px solid var(--line); border-radius:var(--r); overflow:hidden; margin:18px 0; background:var(--surface); }
 .fig-head{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; border-bottom:1px solid var(--line); background:var(--surface-2); }
 .fig-head h4{ font-family:var(--font-head); font-weight:600; font-size:15px; margin:0; margin-right:auto; }
+.fig-head select{ font:inherit; font-size:12.5px; padding:3px 6px; border-radius:6px; border:1px solid var(--line); background:var(--surface); color:var(--fg); }
 .fig-head label{ font-size:12.5px; color:var(--muted); display:inline-flex; gap:6px; align-items:center; cursor:pointer; }
 .fig-head input[type=checkbox]{ accent-color:var(--accent); width:15px; height:15px; margin:0; }
 .opts{ display:flex; flex-wrap:wrap; gap:6px; padding:10px 14px 0; }
@@ -230,6 +231,7 @@ function measureSim(sim, P){
 /* ---------- drawing ---------- */
 const GRID = [['I','aVR','V1','V4'], ['II','aVL','V2','V5'], ['III','aVF','V3','V6']];
 const EXTRA = ['V4R','V7','V8','V9'];
+const EXTRA15 = ['V4R','V8','V9'];
 function spikeTimes(sim){
   const out = [];
   for (const arr of [sim.ven, sim.atr, sim.spk]) for (const v of arr){ if (!v.m) continue; if (v.m.spike) out.push(v.t); if (v.m.spikes) for (const o of v.m.spikes) out.push(v.t + o); }
@@ -248,10 +250,12 @@ const X0MM = 8;
 function drawFig(f){
   const cv = f.cv, wrap = cv.parentElement, is12 = f.type === '12';
   const W = Math.max(is12 ? 780 : 680, wrap.clientWidth);
-  const secs = f.secs || 10, MMW = X0MM + secs*25 + 4;
-  const pxmm = W / MMW, gain = 10;
-  const extra = is12 && f.opt.extra;
-  const rowH = is12 ? 27 : 32, topPad = 3, botPad = 7;
+  const sp = f.speed || 25, gain = f.gain || 10;
+  const secs = f.secs || 250/sp, MMW = X0MM + secs*sp + 4, colDur = secs/4;
+  const pxmm = W / MMW;
+  const extraRow = is12 && (f.lead15 ? EXTRA15 : f.opt.extra ? EXTRA : null);
+  const extra = !!extraRow;
+  const rowH = (is12 ? 27 : 32) * (gain >= 20 ? 1.5 : 1), topPad = 3, botPad = 7;
   const nRows = is12 ? GRID.length + (extra ? 1 : 0) + 1 : 1;
   const annH = f.annotate ? 13 : 0;
   const lad = f.ladder ? 24 : 0;
@@ -260,14 +264,14 @@ function drawFig(f){
   cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.fillStyle = css('--paper'); g.fillRect(0, 0, W, H);
-  const X = (t) => (X0MM + t*25)*pxmm;
+  const X = (t) => (X0MM + t*sp)*pxmm;
   // highlight territories behind the grid
   if (is12 && f.opt.hl){
-    const rowsAll = extra ? GRID.concat([EXTRA]) : GRID;
+    const rowsAll = extra ? GRID.concat([extraRow]) : GRID;
     rowsAll.forEach((row, r) => row.forEach((lead, c) => {
       const kind = (f.opt.hl.st || []).includes(lead) ? '--hl-st' : (f.opt.hl.rec || []).includes(lead) ? '--hl-rec' : null;
       if (!kind) return;
-      g.fillStyle = css(kind); g.fillRect(X(c*2.5) + 1, (topPad + r*rowH)*pxmm + 1, 2.5*25*pxmm - 2, rowH*pxmm - 2);
+      g.fillStyle = css(kind); g.fillRect(X(c*colDur) + 1, (topPad + r*rowH)*pxmm + 1, colDur*sp*pxmm - 2, rowH*pxmm - 2);
     }));
   }
   const minor = css('--grid-minor'), major = css('--grid-major');
@@ -289,18 +293,18 @@ function drawFig(f){
   g.font = `600 ${fs}px ${css('--font-mono')}`;
   let yLast;
   if (is12){
-    const rowsAll = extra ? GRID.concat([EXTRA]) : GRID;
+    const rowsAll = extra ? GRID.concat([extraRow]) : GRID;
     rowsAll.forEach((row, r) => {
       const yb = (topPad + r*rowH + rowH*0.62)*pxmm; drawCal(yb);
       row.forEach((lead, c) => {
         g.strokeStyle = ink; g.lineWidth = Math.max(1, pxmm*0.32);
-        trace(LI[lead], c*2.5, (c+1)*2.5 - 0.004, yb);
-        g.fillStyle = ink; g.fillText(lead, X(c*2.5) + 4, yb - 13.2*pxmm);
-        if (c){ g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(c*2.5), yb - 3*pxmm); g.lineTo(X(c*2.5), yb + 3*pxmm); g.stroke(); }
+        trace(LI[lead], c*colDur, (c+1)*colDur - 0.004, yb);
+        g.fillStyle = ink; g.fillText(lead, X(c*colDur) + (c ? 4 : 2*pxmm), (topPad + r*rowH + 4)*pxmm);
+        if (c){ g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(c*colDur), yb - 3*pxmm); g.lineTo(X(c*colDur), yb + 3*pxmm); g.stroke(); }
       });
     });
     const yr = (topPad + rowsAll.length*rowH + rowH*0.6)*pxmm; drawCal(yr);
-    g.strokeStyle = ink; g.lineWidth = Math.max(1, pxmm*0.32); trace(LI.II, 0, 10, yr);
+    g.strokeStyle = ink; g.lineWidth = Math.max(1, pxmm*0.32); trace(LI.II, 0, secs, yr);
     g.fillStyle = ink; g.fillText('II rhythm', X(0) + 4, yr - 13.2*pxmm); yLast = yr;
   } else {
     const lead = f.opt.lead || f.lead || 'II';
@@ -311,7 +315,7 @@ function drawFig(f){
   }
   if (lad){
     const ly = (topPad + nRows*rowH + annH + 3)*pxmm;
-    drawLadder(g, sim, 0, secs, X(0), 25*pxmm, ly, lad*pxmm, { mk: 0, ink, block: css('--ladder-block'), ap: css('--ladder-ap'), label: ink, bg: css('--paper-ladder'), font: css('--font-mono'), x0: 0, fs: Math.max(9, fs - 2) });
+    drawLadder(g, sim, 0, secs, X(0), sp*pxmm, ly, lad*pxmm, { mk: 0, ink, block: css('--ladder-block'), ap: css('--ladder-ap'), label: ink, bg: css('--paper-ladder'), font: css('--font-mono'), x0: 0, fs: Math.max(9, fs - 2) });
   }
   // calipers
   if (f.cal.length){
@@ -322,7 +326,7 @@ function drawFig(f){
       const [a, b] = f.cal[0] < f.cal[1] ? f.cal : [f.cal[1], f.cal[0]];
       const ym = 4*pxmm; g.beginPath(); g.moveTo(X(a), ym); g.lineTo(X(b), ym); g.stroke();
       const ms = Math.round((b - a)*1000);
-      const txt = `${ms} ms · ${(ms/40).toFixed(1)} small sq${ms >= 200 ? ' · ' + Math.round(60000/ms) + '/min' : ''}`;
+      const txt = `${ms} ms · ${(ms*sp/1000).toFixed(1)} small sq${ms >= 200 ? ' · ' + Math.round(60000/ms) + '/min' : ''}`;
       g.font = `600 ${fs}px ${css('--font-mono')}`; const tw = g.measureText(txt).width;
       const tx = Math.min(W - tw - 6, Math.max(4, (X(a) + X(b))/2 - tw/2));
       g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(tx - 3, ym + 2, tw + 6, fs + 6); g.fillStyle = '#1f6fb2'; g.fillText(txt, tx, ym + fs + 4);
@@ -330,7 +334,7 @@ function drawFig(f){
     g.restore();
   }
   g.fillStyle = ink; g.font = `500 ${Math.max(9, fs-2)}px ${css('--font-mono')}`;
-  g.fillText(`25 mm/s   10 mm/mV`, X(0), H - 2*pxmm);
+  g.fillText(`${sp} mm/s   ${gain} mm/mV${sp !== 25 || gain !== 10 ? '   (standard is 25 mm/s, 10 mm/mV)' : ''}`, X(0), H - 2*pxmm);
   f.geom = { pxmm, secs };
   const hk = $('.hlkey', f.el); if (hk) hk.textContent = is12 && f.opt.hl ? (f.opt.hlKey || 'Shaded leads: where to look (red first, then blue).') : '';
   f.cv.setAttribute('aria-label', (is12 ? '12-lead ECG: ' : 'Rhythm strip: ') + (f.opt.label || f.title));
@@ -381,7 +385,8 @@ function makeFig(spec){
   const el = document.createElement('div'); el.className = 'fig';
   const f = Object.assign({ el, cal: [], seed: 7, ladder: state.ladder, idx: 0 }, spec);
   f.opts = spec.opts || [{ label: spec.title }];
-  el.innerHTML = `<div class="fig-head"><h4>${spec.title}</h4><label><input type="checkbox" class="lad"> Ladder diagram</label></div>` +
+  const paper = spec.paperCtrls ? `<label>Paper speed <select class="spd"><option value="12.5">12.5 mm/s</option><option value="25" selected>25 mm/s</option><option value="50">50 mm/s</option></select></label><label>Gain <select class="gn"><option value="5">5 mm/mV</option><option value="10" selected>10 mm/mV</option><option value="20">20 mm/mV</option></select></label><label><input type="checkbox" class="l15"> 15-lead (V4R, V8, V9)</label>` : '';
+  el.innerHTML = `<div class="fig-head"><h4>${spec.title}</h4>${paper}<label><input type="checkbox" class="lad"> Ladder diagram</label></div>` +
     (f.opts.length > 1 && !spec.hideOpts ? `<div class="opts" role="group" aria-label="Examples">${f.opts.map((o, i) => `<button type="button" data-i="${i}">${o.label}</button>`).join('')}</div>` : '') +
     `<div class="ctrls"></div>` + (spec.hex ? `<div class="side">${hexSVG()}<p class="hexout" style="margin:0;flex:1 1 200px"></p></div>` : '') +
     `<div class="paper-wrap"><canvas role="img"></canvas></div>` +
@@ -391,12 +396,17 @@ function makeFig(spec){
   f.cv = $('canvas', el);
   const lad = $('.lad', el); lad.checked = f.ladder;
   lad.addEventListener('change', () => { f.ladder = lad.checked; drawFig(f); });
+  if (spec.paperCtrls){
+    $('.spd', el).addEventListener('change', (e) => { f.speed = +e.target.value; f.rebuild(); });
+    $('.gn', el).addEventListener('change', (e) => { f.gain = +e.target.value; drawFig(f); });
+    $('.l15', el).addEventListener('change', (e) => { f.lead15 = e.target.checked; drawFig(f); });
+  }
   el.querySelectorAll('.opts button').forEach(b => b.addEventListener('click', () => select(+b.dataset.i)));
   $('.rev', el).addEventListener('click', () => { const m = $('.meas', el); m.hidden = !m.hidden; $('.rev', el).textContent = m.hidden ? 'Show measurements' : 'Hide measurements'; fillMeas(); });
   $('.new', el).addEventListener('click', () => { if (spec.mystery){ spec.mystery(f); return; } f.seed++; rebuild(); });
   if (spec.mystery) $('.ans', el).addEventListener('click', () => { const a = $('.answer', el); a.hidden = false; a.innerHTML = f.opt.answer; });
   f.cv.addEventListener('click', (ev) => {
-    const r = f.cv.getBoundingClientRect(); const t = ((ev.clientX - r.left)/f.geom.pxmm - X0MM)/25;
+    const r = f.cv.getBoundingClientRect(); const t = ((ev.clientX - r.left)/f.geom.pxmm - X0MM)/(f.speed || 25);
     if (t < 0 || t > f.geom.secs) return;
     if (f.cal.length >= 2) f.cal = []; f.cal.push(t);
     $('.cal', el).textContent = f.cal.length === 1 ? 'Now click a second point.' : 'Click again to start a new measurement.';
@@ -407,7 +417,7 @@ function makeFig(spec){
     box.innerHTML = [['Vent rate', m.vrate], ['QRS in 10 s', m.count], ['Atrial rate', m.arate], ['PR ms', m.pr], ['QRS ms', m.qrs], ['QTc ms', m.qtc], ['Axis', m.axis]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
   }
   function rebuild(){
-    f.sim = new Sim(f.P, f.seed, -9); f.sim.advance(10.6); f.cal = [];
+    f.sim = new Sim(f.P, f.seed, -9); f.sim.advance(Math.max(10.6, 250/(f.speed || 25) + 0.6)); f.cal = [];
     $('.cal', el).textContent = 'Click the tracing twice to measure an interval.';
     drawFig(f); if (!$('.meas', el).hidden) fillMeas();
   }
@@ -583,6 +593,11 @@ const CH = [
 <p>At the standard paper speed of <b>25 mm/s</b> and gain of <b>10 mm/mV</b>:</p>
 <ul><li>One <b>small square</b> (1 mm) = <b>40 ms</b> across and <b>0.1 mV</b> up.</li><li>One <b>large square</b> (5 mm) = <b>200 ms</b> across and <b>0.5 mV</b> up.</li><li>Five large squares = 1 second. A standard 12-lead records <b>10 seconds</b>.</li></ul>
 <p>The step at the start of each row is the <b>calibration mark</b>: 10 mm tall means 1 mV. Always check it, and the paper speed, before measuring anything. A tracing at 50 mm/s or 5 mm/mV will fool you.</p>
+<h3>What changing the settings does</h3>
+<ul><li><b>Paper speed 50 mm/s:</b> everything is stretched sideways to twice the width. Each small square is now 20 ms, the heart rate looks half as fast, and the PR, QRS and QT look twice as long. Used to see fine detail such as P waves in a fast rhythm.</li><li><b>Paper speed 12.5 mm/s:</b> squashed to half the width, so each small square is 80 ms and the rate looks doubled. Used for long rhythm recordings.</li><li><b>Gain 20 mm/mV:</b> every wave is twice as tall, which helps with small complexes (for example in obesity or a pericardial effusion) but can make normal voltages look like hypertrophy.</li><li><b>Gain 5 mm/mV:</b> every wave is half as tall. Machines often switch to this automatically when complexes are very large, so a half-height calibration step is a warning that voltages are bigger than they look.</li></ul>
+<p>Try each setting on the ECG below and use the calipers: the time in milliseconds stays the same, only the number of squares changes.</p>
+<h3>The 15-lead ECG</h3>
+<p>The standard 12 leads have no direct view of the right ventricle or the back of the left ventricle. A <b>15-lead ECG</b> adds three leads: <b>V4R</b> (the V4 position on the right side of the chest) for the right ventricle, and <b>V8</b> (tip of the left scapula) and <b>V9</b> (between the scapula and the spine), level with V6, for the posterior wall. Record it in an inferior STEMI, or when V1–V3 show ST depression that could be a posterior MI. Label the tracing clearly, because the machine will still print the extra leads under their usual names.</p>
 <h3>Limb leads look at the frontal plane</h3>
 <p>Four electrodes on the limbs (right leg is only the ground) give six leads that look at the heart from the front, like the face of a clock: <b>I, II, III, aVR, aVL and aVF</b>.</p>
 <h3>Chest leads look at the horizontal plane</h3>
@@ -592,11 +607,12 @@ const CH = [
 <p>aVR looks into the cavity of the heart from the right shoulder, so in a normal ECG almost everything in aVR points down.</p>
 <div class="tip"><b>R-wave progression.</b> Moving from V1 to V6 the R wave grows and the S wave shrinks. The point where R and S are equal (the <b>transition</b>) is normally around V3–V4.</div>
 <div data-fig="0"></div>`,
-  figs: [{ type: '12', title: 'Standard 12-lead layout', opts: [
-    { label: 'Normal ECG', p: 'normal', note: 'Four columns of 2.5 s each (I–III, aVR–aVF, V1–V3, V4–V6) and a 10 s lead II rhythm strip along the bottom. Note the upright P, QRS and T in II, everything negative in aVR, and the R wave growing from V1 to V6.' },
+  figs: [{ type: '12', title: 'Standard 12-lead layout', paperCtrls: true, opts: [
+    { label: 'Normal ECG', p: 'normal', note: 'At the standard 25 mm/s and 10 mm/mV: four columns of 2.5 s each (I–III, aVR–aVF, V1–V3, V4–V6) and a 10 s lead II rhythm strip along the bottom. Note the upright P, QRS and T in II, everything negative in aVR, and the R wave growing from V1 to V6.' },
     { label: 'Arm leads swapped', p: 'lara', note: 'Left and right arm electrodes swapped: lead I is completely inverted (P, QRS and T) and aVR looks upright, but the chest leads are normal. Repeat the ECG before diagnosing anything.' }] }],
   quiz: [
     { q: 'At 25 mm/s, how long is one small square?', c: ['20 ms', '40 ms', '100 ms', '200 ms'], a: 1, why: '25 mm per second means 1 mm = 1/25 s = 40 ms. A large square is 200 ms.' },
+    { q: 'An ECG is accidentally recorded at 50 mm/s. What happens to the apparent heart rate and QRS width?', c: ['Rate looks doubled, QRS looks narrower', 'Rate looks halved, QRS looks wider', 'Both unchanged', 'Only the voltages change'], a: 1, why: 'At 50 mm/s each beat is spread over twice as much paper, so R–R intervals look twice as long (rate halved) and every interval looks twice as wide.' },
     { q: 'Which leads look at the inferior wall?', c: ['I, aVL, V6', 'V1–V4', 'II, III, aVF', 'aVR, V1'], a: 2, why: 'II, III and aVF all have their positive end pointing down towards the inferior wall.' },
     { q: 'Where does V4 go?', c: ['4th intercostal space, left sternal edge', '5th intercostal space, midclavicular line', '5th intercostal space, midaxillary line', '4th intercostal space, right sternal edge'], a: 1, why: 'V4 is 5th intercostal space in the midclavicular line; V5 and V6 sit at the same level, further out.' } ] },
 

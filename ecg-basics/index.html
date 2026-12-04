@@ -17,6 +17,7 @@
   --accent:#b3261e; --accent-soft:#f7e3e1; --focus:#1f6fb2; --ok:#1f7a4d; --ok-soft:#e2f3ea; --info:#1f5f9e; --info-soft:#e3eef8;
   --paper:#fffaf8; --paper-ladder:#fffdfc; --grid-minor:#f6d4d0; --grid-major:#e9a49c; --ink:#1b1b1f;
   --ladder-block:#c0261d; --ladder-ap:#c46a00;
+  --mon-bg:#06110e; --mon-grid:#0f2620; --mon-trace:#43f08f; --mon-text:#9fd8b8; --mon-ladder:#c9e6d6; --mon-block:#ff6b5e; --mon-ap:#ffb347;
   --hl-st:rgba(200,40,30,0.11); --hl-rec:rgba(30,100,190,0.12);
   --font-body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-head:"IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
@@ -115,6 +116,14 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .meas div{ padding:7px 12px; border-right:1px solid var(--line); min-width:0; }
 .meas span{ display:block; font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
 .meas b{ font-family:var(--font-mono); font-weight:600; font-size:15px; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mon-bar{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:6px 14px; background:var(--mon-bg); color:var(--mon-text); font:500 12px var(--font-mono); border-top:1px solid var(--line); }
+.mon-bar b{ margin-right:auto; font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
+.mon-bar select, .mon-bar button{ font:inherit; font-size:12px; padding:3px 8px; border-radius:6px; border:1px solid #2b4a3e; background:#0c1d17; color:var(--mon-text); cursor:pointer; }
+.monitor{ background:var(--mon-bg); position:relative; }
+.monitor canvas{ display:block; width:100%; }
+.monitor .hr{ position:absolute; right:14px; top:6px; text-align:right; font-family:var(--font-mono); color:var(--mon-trace); pointer-events:none; }
+.monitor .hr b{ font-size:32px; line-height:1; font-weight:600; display:block; font-variant-numeric:tabular-nums; }
+.monitor .hr span{ font-size:10.5px; letter-spacing:.1em; color:var(--mon-text); }
 .caption{ padding:10px 14px 12px; border-top:1px solid var(--line); font-size:14px; }
 .caption ul{ margin:4px 0 0; padding-left:20px; }
 .caption li{ margin:2px 0; }
@@ -260,7 +269,7 @@ function drawFig(f){
   const rowH = is12 ? 27 : 32, topPad = f.rateDemo ? 10 : 3, botPad = 7; // fixed, like real paper: at 20 mm/mV complexes run into neighbouring rows
   const nRows = is12 ? grid.length + (extra ? 1 : 0) + 1 : 1;
   const annH = f.annotate ? 13 : f.rateDemo ? 14 : 0;
-  const lad = f.ladder ? 24 : 0;
+  const lad = f.ladder && !f.live ? 24 : 0; // live figures draw the ladder under the moving monitor instead
   const Hmm = topPad + nRows*rowH + annH + (lad ? lad + 3 : 0) + botPad;
   const H = Math.round(Hmm*pxmm), dpr = window.devicePixelRatio || 1;
   cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
@@ -439,6 +448,7 @@ function makeFig(spec){
     (f.opts.length > 1 && !spec.hideOpts ? `<div class="opts" role="group" aria-label="Examples">${f.opts.map((o, i) => `<button type="button" data-i="${i}">${o.label}</button>`).join('')}</div>` : '') +
     `<div class="ctrls"></div>` + (spec.hex ? `<div class="side">${hexSVG()}<p class="hexout" style="margin:0;flex:1 1 200px"></p></div>` : '') +
     `<div class="paper-wrap"><canvas role="img"></canvas></div>` +
+    (spec.live ? `<div class="mon-bar"><b>Live rhythm strip</b><label>Lead <select class="tl">${['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'].map(l => `<option${l === 'II' ? ' selected' : ''}>${l}</option>`).join('')}</select></label><button type="button" class="play">Pause</button></div><div class="monitor"><canvas class="tele" role="img" aria-label="Live scrolling rhythm strip"></canvas><div class="hr"><b>—</b><span>HR /min</span></div></div><div class="monitor"><canvas class="tlad" role="img" aria-label="Live ladder diagram"></canvas></div>` : '') +
     `<div class="meas" hidden></div><div class="answer" hidden></div>` +
     `<div class="fig-foot"><button type="button" class="rev">Show measurements</button><button type="button" class="new">New strip</button>${spec.mystery ? '<button type="button" class="ans primary btn">Reveal diagnosis</button>' : ''}<span class="cal">Click the tracing twice to measure an interval.</span><span class="hlkey"></span></div>` +
     `<div class="caption" hidden></div>`;
@@ -465,9 +475,16 @@ function makeFig(spec){
     const m = measureSim(f.sim, f.P), box = $('.meas', el);
     box.innerHTML = [['Vent rate', m.vrate], ['QRS in 10 s', m.count], ['Atrial rate', m.arate], ['PR ms', m.pr], ['QRS ms', m.qrs], ['QTc ms', m.qtc], ['Axis', m.axis]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
   }
+  if (spec.live){
+    f.teleLead = 'II'; f.playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $('.play', el).textContent = f.playing ? 'Pause' : 'Play';
+    $('.tl', el).addEventListener('change', (e) => { f.teleLead = e.target.value; });
+    $('.play', el).addEventListener('click', (e) => { f.playing = !f.playing; e.target.textContent = f.playing ? 'Pause' : 'Play'; });
+  }
   function rebuild(){
     f.sim = new Sim(f.P, f.seed, -9); f.sim.advance(Math.max(10.6, 250/(f.speed || 25) + 0.6)); f.cal = [];
     $('.cal', el).textContent = 'Click the tracing twice to measure an interval.';
+    if (spec.live){ f.simT = new Sim(f.P, f.seed + 100, -12); f.tNow = 0; f.simT.advance(1.2); }
     drawFig(f); if (!$('.meas', el).hidden) fillMeas();
   }
   function buildCtrls(){
@@ -500,6 +517,47 @@ function makeFig(spec){
   return { el, f, init(){ select(spec.start || 0); } };
 }
 
+
+/* live monitor under a 12-lead: same model, running in real time (adapted from the Rhythm Lab telemetry) */
+function drawTele(f){
+  const cv = $('.tele', f.el), lc = $('.tlad', f.el); if (!cv) return;
+  const W = Math.max(300, cv.parentElement.clientWidth);
+  const pxmm = Math.max(2.4, Math.min(4.2, W/230)), pxs = pxmm*25, span = W/pxs;
+  const dpr = window.devicePixelRatio || 1, H = Math.round(Math.max(130, Math.min(180, W*0.17)));
+  const LH = f.ladder ? Math.round(H*0.62) : 0;
+  lc.parentElement.hidden = !f.ladder;
+  for (const [c, h] of [[cv, H], [lc, LH]]){ if (!h) continue; if (c.width !== Math.round(W*dpr) || c.height !== Math.round(h*dpr)){ c.width = Math.round(W*dpr); c.height = Math.round(h*dpr); c.style.height = h + 'px'; } }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = css('--mon-bg'); g.fillRect(0, 0, W, H);
+  g.strokeStyle = css('--mon-grid'); g.lineWidth = 1; g.beginPath();
+  for (let x = W; x > 0; x -= pxmm*5){ g.moveTo(Math.round(x)+0.5, 0); g.lineTo(Math.round(x)+0.5, H); }
+  for (let y = H/2 % (pxmm*5); y < H; y += pxmm*5){ g.moveTo(0, Math.round(y)+0.5); g.lineTo(W, Math.round(y)+0.5); }
+  g.stroke();
+  const sim = f.simT, t1 = f.tNow, t0 = t1 - span, X = (t) => (t - t0)*pxs;
+  const yb = H*0.6, gain = 10*pxmm*0.9;
+  const pts = sampleTrace(sim, LI[f.teleLead], t0, t1, 1/(pxs*1.5), spikeTimes(sim));
+  g.strokeStyle = css('--mon-trace'); g.lineWidth = 1.8; g.lineJoin = 'round'; g.shadowColor = css('--mon-trace'); g.shadowBlur = 4;
+  g.beginPath(); pts.forEach(([t, v], i) => { const x = X(t), y = yb - v*gain; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); g.shadowBlur = 0;
+  const last = pts[pts.length-1]; if (last){ g.fillStyle = css('--mon-trace'); g.beginPath(); g.arc(X(last[0]), yb - last[1]*gain, 3, 0, 7); g.fill(); }
+  g.font = `600 12px ${css('--font-mono')}`; g.fillStyle = css('--mon-text'); g.fillText(f.teleLead + '   25 mm/s', 10, 18);
+  if (LH){
+    const lg = lc.getContext('2d'); lg.setTransform(dpr, 0, 0, dpr, 0, 0); lg.fillStyle = css('--mon-bg'); lg.fillRect(0, 0, W, LH);
+    drawLadder(lg, sim, t0 + 26/pxs, t1, 26, pxs, 8, LH - 16, { mk: 0, ink: css('--mon-ladder'), block: css('--mon-block'), ap: css('--mon-ap'), label: css('--mon-text'), bg: css('--mon-bg'), font: css('--font-mono'), fs: 10 });
+  }
+  const vs = sim.ven.filter(v => v.t <= f.tNow && v.t > f.tNow - 8);
+  let hr = '—';
+  if (RHYTHMS[f.P.rhythm].auto === 'vf') hr = '---';
+  else if (vs.length >= 3){ const n = Math.min(5, vs.length-1); hr = Math.round(60*n/(vs[vs.length-1].t - vs[vs.length-1-n].t)); }
+  if (vs.length && f.tNow - vs[vs.length-1].t > 4) hr = Math.round(60/(f.tNow - vs[vs.length-1].t));
+  $('.monitor .hr b', f.el).textContent = hr;
+}
+let lastFrame = 0;
+function frame(ts){
+  const dt = lastFrame ? Math.min(0.1, (ts - lastFrame)/1000) : 0; lastFrame = ts;
+  for (const f of FIGS){ if (!f.live || !f.simT) continue; if (f.playing){ f.tNow += dt; f.simT.advance(f.tNow + 1.0); } drawTele(f); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
 /* ---------- quiz ---------- */
 function makeQuiz(items){
   const wrap = document.createElement('section'); wrap.className = 'quiz';
@@ -691,7 +749,7 @@ const CH = [
     { type: 'strip', title: 'Worked example: count the complexes', rateDemo: 'count', opts: [
       { label: 'Atrial fibrillation', r: 'af', set: { avnERP: 320, noise: 0, wander: 0 } }, { label: 'AF, faster', r: 'af', set: { avnERP: 230, noise: 0, wander: 0 } }, { label: 'Regular 72', set: { rate: 72, noise: 0, wander: 0 } }],
       note: 'Count every QRS on the 10-second strip and multiply by 6. In an irregular rhythm the box methods would give a different answer for every pair of beats.' },
-    { type: 'strip', title: 'Now you try', opts: [
+    { type: '12', live: true, title: 'Now you try', opts: [
     { label: 'Regular, adjustable', sliders: [{ key: 'rate', label: 'Sinus rate', min: 30, max: 180, step: 1, unit: '/min' }], note: 'Move the slider, then try both the 300 and 1500 methods before revealing the answer.' },
     { label: 'Sinus bradycardia', r: 'sinus_brady' },
     { label: 'Sinus tachycardia', set: { rate: 125 } },
@@ -723,9 +781,9 @@ const CH = [
 <div data-fig="1"></div>
 <div class="tip"><b>Try the ladder diagram.</b> Switch it on (top right, or on each strip). It shows the atria (A), the AV junction (AV) and the ventricles (V) as three tiers, with each impulse as a line. It makes it obvious where each beat started and whether it got through.</div>`,
   figs: [
-    { type: 'strip', title: 'Sinus rhythms and ectopic beats', opts: [
+    { type: '12', live: true, title: 'Sinus rhythms and ectopic beats', opts: [
       { label: 'Sinus rhythm', r: 'sinus' }, { label: 'Sinus arrhythmia', r: 'sinus_arr' }, { label: 'PACs', r: 'sinus_pac' }, { label: 'PVCs (bigeminy)', r: 'sinus_pvc' }, { label: 'PVCs (occasional)', r: 'sinus', set: { pvc: 'occasional' } }, { label: 'Junctional rhythm', r: 'junctional' }] },
-    { type: 'strip', title: 'Tachyarrhythmias', opts: [
+    { type: '12', live: true, title: 'Tachyarrhythmias', opts: [
       { label: 'Atrial fibrillation', r: 'af' }, { label: 'Flutter 2:1', r: 'flutter' }, { label: 'Flutter 4:1', r: 'flutter4' }, { label: 'SVT (AVNRT)', r: 'avnrt' }, { label: 'Ventricular tachycardia', r: 'vt' }, { label: 'Torsades de pointes', r: 'tdp' }, { label: 'Ventricular fibrillation', r: 'vf' }] }],
   quiz: [
     { q: 'An irregularly irregular narrow-complex rhythm with no visible P waves is most likely:', c: ['Sinus arrhythmia', 'Atrial fibrillation', 'Atrial flutter with 2:1 block', 'Junctional rhythm'], a: 1, why: 'No P waves plus an irregularly irregular rhythm is atrial fibrillation. Sinus arrhythmia has normal P waves.' },
@@ -764,7 +822,7 @@ const CH = [
 <div class="key"><b>How to spot it</b>Mark the P waves first, including any hidden in T waves (they are regular, so march them out with calipers). Then ask whether each one is followed by a QRS at a sensible PR.</div>
 <div data-fig="0"></div>
 <div class="tip"><b>Reading the ladder.</b> A line crossing the AV tier means the impulse got through; the flatter the line, the longer the delay. A line that stops with a short bar (┤) is blocked. In Wenckebach the AV lines get flatter until one stops; in Mobitz II they are all the same until one stops low down; in complete block none cross, and the ventricular beats start on their own (a dot).</div>`,
-  figs: [{ type: 'strip', title: 'AV block, step by step', opts: [
+  figs: [{ type: '12', live: true, title: 'AV block, step by step', opts: [
     { label: 'Normal', r: 'sinus' }, { label: '1st degree', r: 'avb1' }, { label: 'Mobitz I (Wenckebach)', r: 'mobitz1' }, { label: 'Mobitz II', r: 'mobitz2', p: 'rbbb' }, { label: '2:1', r: 'avb21' }, { label: 'High-grade (3:1)', r: 'avbhg' },
     { label: 'Complete, junctional escape', r: 'chb' }, { label: 'Complete, ventricular escape', r: 'chb', set: { escape: 'ventricular', vrate: 35 } }] }],
   quiz: [

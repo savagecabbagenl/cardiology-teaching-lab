@@ -377,6 +377,7 @@ function drawFig(f){
   f.cv.setAttribute('aria-label', (is12 ? '12-lead ECG: ' : 'Rhythm strip: ') + (f.opt.label || f.title));
   if (f.hex) drawHex(f);
   if (f.qtZoom) drawQtZoom(f);
+  if (f.closeup) drawClose(f);
 }
 
 // label P, QRS, T and the PR, QRS and QT intervals on one conducted beat
@@ -619,6 +620,163 @@ function drawHex(f){
   const o = f.el.querySelector('.axwork'); if (o) o.innerHTML = axisWorkHTML(f, f.axisWork || 'both');
 }
 
+/* ---------- hypertrophy: local LVH variants, criteria calculator and close-ups ---------- */
+function lvhVariant(name, v, o){
+  return { group: 'Hypertrophy', name, preset: o.preset || { qrs: 105 }, features: [],
+    sev: { label: 'Extra left-ventricular voltage (model)', min: 0, max: 2.4, step: 0.1, def: o.def, unit: '' },
+    pmod: o.lae ? function(c){ c.lae = true; } : undefined,
+    apply(c){ c.add(G(0.52*c.D, 0.12*c.D, 0.12*c.D, c.sev, v, 'q'));
+      if (o.strain){ c.add(PLAT(c.D + 0.01, c.tPeak, 0.015, 0.04, 0.09, neg(v), 'st')); c.scale('t', 0.3); c.add(G(c.tPeak, 0.07, 0.035, 0.35, neg(v), 't')); } } };
+}
+PATHOLOGIES.lvh_prec = lvhVariant('LVH, precordial voltage', dir(0.6, 0.35, -0.72), { def: 1.6, strain: true, lae: true });
+PATHOLOGIES.lvh_limb = lvhVariant('LVH, limb-lead voltage', dir(0.88, -0.42, -0.3), { def: 1.3, strain: true, lae: true, preset: { qrs: 100, axis: 20 } });
+PATHOLOGIES.lvh_volt = lvhVariant('High voltage only', dir(0.6, 0.35, -0.72), { def: 1.35, preset: { qrs: 90 } });
+
+const mmOf = (mv) => Math.round(mv*10*10)/10;
+function beatFor(f){ return f.sim.ven.find((x, i) => i > 0 && x.m && x.t > 0.6 && x.kind === 'cond') || f.sim.ven.find(x => x.m); }
+function lvhMeasure(f){
+  const v = beatFor(f); if (!v) return null;
+  const D = v.m.D, out = { v, D, qrs: Math.round(D*1000), lead: {} };
+  for (const n of ['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6']){
+    const li = LI[n], base = signal(f.sim, v.t - 0.012, li);
+    let mx = -9, mn = 9, tmx = v.t;
+    for (let t = v.t; t <= v.t + D + 0.005; t += 0.001){ const y = signal(f.sim, t, li) - base; if (y > mx){ mx = y; tmx = t; } if (y < mn) mn = y; }
+    const st = signal(f.sim, v.t + D + 0.04, li) - base;
+    let tmin = 0; for (let t = v.t + D + 0.06; t < v.t + v.m.QT; t += 0.004) tmin = Math.min(tmin, signal(f.sim, t, li) - base);
+    out.lead[n] = { R: Math.max(0, mmOf(mx)), S: Math.max(0, mmOf(-mn)), tR: Math.round((tmx - v.t)*1000), st: mmOf(st), tneg: mmOf(-tmin), base };
+  }
+  const p = atriaMeasure(f, v.src);
+  out.ptf = p ? p.V1 : null;
+  out.axis = measureAxis(v.m);
+  return out;
+}
+function lvhCritHTML(f){
+  const M = lvhMeasure(f); if (!M) return '';
+  const L = M.lead, w = f.sex === 'f';
+  const tick = (ok) => ok ? '<b style="color:var(--red,#b4231a)">Met</b>' : '<span style="color:var(--muted)">Not met</span>';
+  const rv56 = Math.max(L.V5.R, L.V6.R), cv = L.aVL.R + L.V3.S;
+  const sd = Math.max(...Object.values(L).map(x => x.S)), sdLead = Object.keys(L).find(k => L[k].S === sd);
+  const peg = sd + L.V4.S, prod = Math.round((cv + (w ? 6 : 0))*M.qrs);
+  const rows = [
+    ['Sokolow–Lyon', `S V1 + R V${L.V5.R >= L.V6.R ? 5 : 6} = ${L.V1.S} + ${rv56}`, `${(L.V1.S + rv56).toFixed(1)} mm`, '≥ 35 mm', L.V1.S + rv56 >= 35],
+    ['R in aVL', `R aVL`, `${L.aVL.R} mm`, '≥ 11 mm', L.aVL.R >= 11],
+    ['Cornell voltage', `R aVL + S V3 = ${L.aVL.R} + ${L.V3.S}`, `${cv.toFixed(1)} mm`, w ? '> 20 mm (women)' : '> 28 mm (men)', cv > (w ? 20 : 28)],
+    ['Cornell product', `(R aVL + S V3${w ? ' + 6' : ''}) × QRS ${M.qrs} ms`, `${prod} mm·ms`, '> 2440 mm·ms', prod > 2440],
+    ['Peguero–Lo Presti', `deepest S (${sdLead}) + S V4 = ${sd} + ${L.V4.S}`, `${peg.toFixed(1)} mm`, w ? '≥ 23 mm (women)' : '≥ 28 mm (men)', peg >= (w ? 23 : 28)],
+    ['Limb leads (Gubner)', `R I + S III = ${L.I.R} + ${L.III.S}`, `${(L.I.R + L.III.S).toFixed(1)} mm`, '> 25 mm', L.I.R + L.III.S > 25],
+  ];
+  // Romhilt–Estes point score
+  const limbMax = Math.max(...['I','II','III','aVR','aVL','aVF'].map(n => Math.max(L[n].R, L[n].S)));
+  const volt = limbMax >= 20 || Math.max(L.V1.S, L.V2.S) >= 30 || rv56 >= 30;
+  const strain = ['V5','V6'].some(n => L[n].st <= -0.5 && L[n].tneg >= 1);
+  const lae = M.ptf && M.ptf.negDepth >= 1 && M.ptf.negDur >= 40;
+  const lad = M.axis <= -30, wide = M.qrs >= 90, idf = Math.max(L.V5.tR, L.V6.tR) >= 50;
+  const re = [['Voltage: any limb-lead R or S ≥ 20 mm, S V1/V2 ≥ 30 mm or R V5/V6 ≥ 30 mm', 3, volt, `largest limb ${limbMax}, S V1/V2 ${Math.max(L.V1.S, L.V2.S)}, R V5/V6 ${rv56} mm`],
+    ['ST–T "strain" pattern in V5–V6 (1 point if on digoxin)', 3, strain, `ST ${Math.min(L.V5.st, L.V6.st)} mm`],
+    ['Left atrial enlargement: terminal P in V1 ≥ 1 mm deep and ≥ 40 ms', 3, lae, M.ptf ? `${M.ptf.negDepth} mm × ${M.ptf.negDur} ms` : '—'],
+    ['Left axis deviation (−30° or beyond)', 2, lad, `axis ${M.axis > 0 ? '+' : ''}${M.axis}°`],
+    ['QRS duration ≥ 90 ms', 1, wide, `${M.qrs} ms`],
+    ['R-peak time (intrinsicoid deflection) in V5/V6 ≥ 50 ms', 1, idf, `${Math.max(L.V5.tR, L.V6.tR)} ms`]];
+  const score = re.reduce((a, r) => a + (r[2] ? r[1] : 0), 0);
+  return `<div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:6px"><b>Criteria applied to this ECG</b><label>Patient <select class="sex"><option value="m"${w ? '' : ' selected'}>Man</option><option value="f"${w ? ' selected' : ''}>Woman</option></select></label></div>
+  <div class="tbl"><table><tr><th>Voltage criterion</th><th>Measured</th><th>Result</th><th>Threshold</th><th></th></tr>${rows.map(r => `<tr><td><b>${r[0]}</b></td><td class="mono" style="font-size:12.5px">${r[1]}</td><td class="mono">${r[2]}</td><td>${r[3]}</td><td>${tick(r[4])}</td></tr>`).join('')}</table></div>
+  <div class="tbl"><table><tr><th>Romhilt–Estes item</th><th>Points</th><th>This ECG</th><th></th></tr>${re.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="mono" style="font-size:12.5px">${r[3]}</td><td>${r[2] ? `<b>+${r[1]}</b>` : '0'}</td></tr>`).join('')}<tr><td><b>Total</b> (5 or more: LVH; 4: probable)</td><td></td><td></td><td><b>${score}</b></td></tr></table></div>
+  <p style="margin:4px 0 0;color:var(--muted);font-size:13px">Measured from the model beat at 10 mm/mV: R from the baseline to the top of the R wave, S from the baseline to the bottom of the S wave.</p>`;
+}
+// P wave in II and V1
+function atriaMeasure(f, a){
+  if (!a || !a.m) return null;
+  const res = {};
+  for (const n of ['II', 'V1']){
+    const li = LI[n], base = signal(f.sim, a.t - 0.02, li), thr = 0.012;
+    let on = null, off = null, mx = 0, tmx = a.t, mn = 0, negOn = null, negOff = null;
+    const pts = [];
+    const tEnd = Math.min(a.t + 0.2, (a.tV || Infinity) - 0.008);
+    for (let t = a.t - 0.02; t <= tEnd; t += 0.001){ const y = signal(f.sim, t, li) - base; pts.push([t, y]); }
+    for (const [t, y] of pts){ if (Math.abs(y) > thr){ if (on === null) on = t; off = t; } if (y > mx){ mx = y; tmx = t; } }
+    if (off !== null){ const tq = a.tV || Infinity; if (off > tq - 0.005) off = tq - 0.01; }
+    for (const [t, y] of pts){ if (off !== null && t > off) break; if (t > tmx && y < -thr){ if (negOn === null) negOn = t; negOff = t; mn = Math.min(mn, y); } }
+    // bifid: two local maxima separated by a dip
+    const peaks = []; for (let i = 3; i < pts.length - 3; i++){ const [t, y] = pts[i]; if (off !== null && t > off) break; if (y > 0.02 && y >= pts[i-3][1] && y > pts[i+3][1] && y >= pts[i-1][1] && y >= pts[i+1][1]) if (!peaks.length || t - peaks[peaks.length-1][0] > 0.02) peaks.push([t, y]); }
+    res[n] = { base, on, off, dur: on !== null ? Math.round((off - on)*1000) : 0, height: mmOf(mx), tPeak: tmx, peaks,
+      negDepth: mmOf(-mn), negDur: negOn !== null ? Math.round((negOff - negOn)*1000) : 0, negOn, negOff };
+  }
+  return res;
+}
+function atriaCritHTML(f){
+  const a = beatFor(f); const P = a && atriaMeasure(f, a.src); if (!P) return '';
+  const II = P.II, V1 = P.V1, bif = II.peaks.length >= 2 ? Math.round((II.peaks[1][0] - II.peaks[0][0])*1000) : 0;
+  const tick = (ok) => ok ? '<b style="color:#b4231a">Yes</b>' : '<span style="color:var(--muted)">No</span>';
+  return `<div class="tbl"><table><tr><th>Sign</th><th>Measured here</th><th>Points to</th><th></th></tr>
+  <tr><td>P height in II &gt; 2.5 mm</td><td class="mono">${II.height} mm</td><td>Right atrial enlargement</td><td>${tick(II.height > 2.5)}</td></tr>
+  <tr><td>Initial positive P in V1 &gt; 1.5 mm</td><td class="mono">${V1.height} mm</td><td>Right atrial enlargement</td><td>${tick(V1.height > 1.5)}</td></tr>
+  <tr><td>P duration in II ≥ 120 ms</td><td class="mono">${II.dur} ms</td><td>Left atrial enlargement</td><td>${tick(II.dur >= 120)}</td></tr>
+  <tr><td>Notched P in II, peaks ≥ 40 ms apart</td><td class="mono">${bif ? bif + ' ms apart' : 'single peak'}</td><td>Left atrial enlargement</td><td>${tick(bif >= 40)}</td></tr>
+  <tr><td>Terminal negative P in V1 ≥ 1 mm deep and ≥ 40 ms (one small square each way)</td><td class="mono">${V1.negDepth} mm × ${V1.negDur} ms</td><td>Left atrial enlargement</td><td>${tick(V1.negDepth >= 1 && V1.negDur >= 40)}</td></tr></table></div>`;
+}
+// close-up canvas: a row of enlarged single-lead panels on true ECG paper (1 mm squares)
+function drawClose(f){
+  const cv = $('.close', f.el); if (!cv) return;
+  const v = beatFor(f); if (!v) return;
+  const W = Math.max(320, cv.parentElement.clientWidth), dpr = devicePixelRatio || 1;
+  let panels, mm, top, bot;
+  if (f.closeup === 'lvh'){
+    const M = lvhMeasure(f); if (!M) return; f.lm = M;
+    panels = [['V1', 'S'], ['V3', 'S'], ['V5', 'R'], ['aVL', 'R']].map(([n, k]) => ({ n, k, t0: v.t - 0.16, t1: v.t + 0.5, base: M.lead[n].base, val: M.lead[n][k] }));
+    top = Math.max(16, Math.ceil((Math.max(...panels.map(p => M.lead[p.n].R)) + 4)/5)*5); bot = Math.max(12, Math.ceil((Math.max(...panels.map(p => M.lead[p.n].S)) + 4)/5)*5);
+    mm = Math.min(10, (W - 12)/(panels.length*17 + 1));
+  } else {
+    const P = atriaMeasure(f, v.src); if (!P) return; f.pm = P;
+    panels = ['II', 'V1'].map(n => ({ n, t0: v.src.t - 0.05, t1: v.src.t + 0.25, base: P[n].base, p: P[n] }));
+    top = 4; bot = 4; mm = Math.min(26, (W - 12)/(panels.length*7.6 + 1));
+  }
+  const pw = (panels[0].t1 - panels[0].t0)*25*mm, H = Math.round((top + bot + 3)*mm + 8);
+  const Wt = Math.round(panels.length*(pw + mm) + mm);
+  cv.width = Math.round(Wt*dpr); cv.height = Math.round(H*dpr); cv.style.width = Wt + 'px'; cv.style.height = H + 'px';
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = css('--surface'); g.fillRect(0, 0, Wt, H);
+  const fs = Math.max(11, Math.min(14, mm*1.6)), mono = css('--font-mono'), red = '#c0261d', blue = '#1f5f9e';
+  const LBL = []; let pxL = 0, pxR = 0;
+  const label = (txt, x, y, col) => LBL.push([txt, x, y, col, pxL, pxR]);
+  panels.forEach((p, i) => {
+    const ox = mm + i*(pw + mm), oy = 4, ph = (top + bot + 3)*mm; pxL = ox; pxR = ox + pw;
+    g.save(); g.beginPath(); g.rect(ox, oy, pw, ph); g.clip();
+    g.fillStyle = css('--paper'); g.fillRect(ox, oy, pw, ph);
+    const yb = oy + (top + 1.5)*mm;
+    g.lineWidth = 0.6; g.strokeStyle = css('--grid-minor'); g.beginPath();
+    for (let x = 0; x <= pw/mm; x++){ g.moveTo(ox + x*mm, oy); g.lineTo(ox + x*mm, oy + ph); }
+    for (let y = -40; y <= 40; y++){ const yy = yb + y*mm; if (yy < oy || yy > oy + ph) continue; g.moveTo(ox, yy); g.lineTo(ox + pw, yy); } g.stroke();
+    g.lineWidth = 1.1; g.strokeStyle = css('--grid-major'); g.beginPath();
+    for (let x = 0; x <= pw/mm; x += 5){ g.moveTo(ox + x*mm, oy); g.lineTo(ox + x*mm, oy + ph); }
+    for (let y = -40; y <= 40; y += 5){ const yy = yb + y*mm; if (yy < oy || yy > oy + ph) continue; g.moveTo(ox, yy); g.lineTo(ox + pw, yy); } g.stroke();
+    const X = (t) => ox + (t - p.t0)*25*mm, Y = (y) => yb - (y - p.base)*10*mm, li = LI[p.n];
+    g.strokeStyle = css('--ink'); g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath();
+    for (let t = p.t0, k = 0; t <= p.t1; t += 1/(25*mm*2), k++){ const x = X(t), y = Y(signal(f.sim, t, li)); if (k) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
+    g.setLineDash([4, 3]); g.strokeStyle = blue; g.lineWidth = 1; g.beginPath(); g.moveTo(ox, yb); g.lineTo(ox + pw, yb); g.stroke(); g.setLineDash([]);
+    g.fillStyle = css('--ink'); g.font = `700 ${fs + 1}px ${mono}`; g.fillText(p.n, ox + 5, oy + fs + 4);
+    if (f.closeup === 'lvh'){
+      const L = f.lm.lead[p.n], h = p.k === 'R' ? L.R : -L.S, xb = X(v.t) + (p.k === 'R' ? 8*mm : 7*mm);
+      g.strokeStyle = red; g.lineWidth = 2.5; g.beginPath(); g.moveTo(xb - mm, yb); g.lineTo(xb + mm, yb); g.moveTo(xb, yb); g.lineTo(xb, yb - h*mm); g.moveTo(xb - mm, yb - h*mm); g.lineTo(xb + mm, yb - h*mm); g.stroke();
+      label(`${p.k} = ${p.k === 'R' ? L.R : L.S} mm`, xb + 1.6*mm, yb - h*mm/2 + fs/3, red);
+    } else {
+      const q = p.p; if (q.on === null){ g.restore(); return; }
+      // duration bar along the baseline
+      const yd = yb + 2.6*mm; g.strokeStyle = blue; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X(q.on), yd - 0.8*mm); g.lineTo(X(q.on), yd); g.lineTo(X(q.off), yd); g.lineTo(X(q.off), yd - 0.8*mm); g.stroke();
+      if (p.n === 'II') label(`duration ${q.dur} ms`, X(q.on), yd + fs + 4, blue);
+      // height
+      const xh = X(q.tPeak); g.strokeStyle = red; g.lineWidth = 2.5; g.beginPath(); g.moveTo(xh, yb); g.lineTo(xh, Y(p.base + q.height/10)); g.stroke();
+      label(`${q.height} mm`, xh + 0.5*mm, Y(p.base + q.height/10) - 0.4*mm, red);
+      if (p.n === 'II' && q.peaks.length >= 2){ g.fillStyle = red; for (const [t, y] of q.peaks.slice(0, 2)){ g.beginPath(); g.arc(X(t), Y(p.base + y), 4, 0, 7); g.fill(); } }
+      if (p.n === 'V1' && q.negOn !== null){ g.fillStyle = 'rgba(31,95,158,.22)'; g.fillRect(X(q.negOn), yb, X(q.negOff) - X(q.negOn), q.negDepth*mm); label(`${q.negDepth} mm × ${q.negDur} ms`, X(q.negOn), yb + Math.max(q.negDepth*mm, 2.6*mm) + fs + 6, blue); }
+    }
+    g.restore();
+  });
+  g.font = `600 ${fs}px ${mono}`;
+  for (const [txt, x, y, col, l, r] of LBL){ const w = g.measureText(txt).width, lx = Math.max(l + 3, Math.min(r - w - 3, x)); g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(lx - 3, y - fs, w + 6, fs + 5); g.fillStyle = col; g.fillText(txt, lx, y); }
+  const box = $('.crit', f.el);
+  if (box){ box.innerHTML = f.closeup === 'lvh' ? lvhCritHTML(f) : atriaCritHTML(f); const sx = $('.sex', box); if (sx) sx.addEventListener('change', (e) => { f.sex = e.target.value; drawClose(f); }); }
+}
+
 /* ---------- figure widget ---------- */
 const FIGS = [];
 function makeFig(spec){
@@ -634,6 +792,7 @@ function makeFig(spec){
     (spec.live ? `<div class="mon-bar"><b>Live rhythm strip</b><label>Lead <select class="tl">${['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'].map(l => `<option${l === 'II' ? ' selected' : ''}>${l}</option>`).join('')}</select></label>${spec.heart ? `<label>Speed <select class="tsp">${[[1,'1×'],[0.5,'½×'],[0.25,'¼×'],[0.1,'⅒×']].map(([v, l]) => `<option value="${v}"${v === (spec.tspeed || 1) ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}<button type="button" class="play">Pause</button></div><div class="monitor"><canvas class="tele" role="img" aria-label="Live scrolling rhythm strip"></canvas><div class="hr"><b>—</b><span>HR /min</span></div></div><div class="monitor"><canvas class="tlad" role="img" aria-label="Live ladder diagram"></canvas></div>` : '') +
     (spec.heart ? `<div class="heartbox"><canvas class="heart" role="img" aria-label="Animation of each impulse travelling through the conduction system, in step with the rhythm strip"></canvas><div class="hcap"></div></div>` : '') +
     (spec.qtZoom ? `<div class="mon-bar" style="background:var(--surface-2);color:var(--fg)"><b>Enlarged beat</b><label>From lead <select class="zl"><option>II</option><option>V5</option></select></label></div><div class="paper-wrap" style="margin-top:0"><canvas class="zoom" role="img" aria-label="Enlarged beat showing how the QT is measured"></canvas></div><div class="qtcalc caption" style="border-top:0"></div>` : '') +
+    (spec.closeup ? `<div class="mon-bar" style="background:var(--surface-2);color:var(--fg)"><b>${spec.closeup === 'lvh' ? 'Close-up of the leads used in the voltage criteria (1 small square = 1 mm = 0.1 mV)' : 'P waves close up (enlarged; each small square is 1 mm and 40 ms)'}</b></div><div class="paper-wrap" style="margin-top:0;overflow-x:auto"><canvas class="close" role="img" aria-label="Close-up of the measured leads"></canvas></div><div class="crit caption" style="border-top:0"></div>` : '') +
     `<div class="meas" hidden></div><div class="answer" hidden></div>` +
     `<div class="fig-foot"><button type="button" class="rev">Show measurements</button><button type="button" class="new">New strip</button>${spec.mystery ? '<button type="button" class="ans primary btn">Reveal diagnosis</button>' : ''}<span class="cal">Click the tracing twice to measure an interval.</span><span class="hlkey"></span></div>` +
     `<div class="caption" hidden></div>`;
@@ -1349,21 +1508,59 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 
 { id: 'hypertrophy', t: 'Hypertrophy and chamber enlargement', lede: 'A thicker wall generates more voltage; a bigger atrium takes longer to depolarise. Both show up on the ECG, though not reliably.',
   body: `
-<h3>Atrial enlargement (look at the P wave in II and V1)</h3>
-<ul><li><b>Right atrial enlargement:</b> tall, peaked P waves over 2.5 mm in II (sometimes called P pulmonale). Seen with lung disease and pulmonary hypertension.</li><li><b>Left atrial enlargement:</b> broad P wave (120 ms or more), often notched in II (P mitrale), with a deep, wide negative second half in V1. Seen with mitral valve disease and hypertension.</li></ul>
-<h3>Left ventricular hypertrophy</h3>
-<ul><li><b>Voltage:</b> the commonest rule (Sokolow–Lyon) is <b>S in V1 + the taller R in V5 or V6 ≥ 35 mm</b>. Others: R in aVL ≥ 11 mm; Cornell (R in aVL + S in V3) over 28 mm in men or 20 mm in women.</li><li><b>Strain pattern:</b> downsloping ST depression with asymmetric T inversion in the lateral leads (I, aVL, V5–V6).</li><li>Often left atrial enlargement and a slight leftward axis shift.</li></ul>
-<div class="key"><b>Voltage is not everything</b>Thin, young adults (especially under 40) often meet voltage criteria with normal hearts, and the criteria miss many people with real LVH. The ECG is specific but not sensitive; echocardiography is the test for hypertrophy.</div>
+<h3>Left ventricular hypertrophy: why the ECG changes</h3>
+<p>A thicker left ventricle has more muscle depolarising at once, so the QRS gets <b>bigger</b> (voltage), activation takes a little <b>longer</b> (slight QRS widening, late R-wave peak), the mean vector swings slightly <b>left and back</b>, and repolarisation becomes abnormal (<b>strain</b>). The left atrium works harder against a stiff ventricle and enlarges. Each of these gives a criterion.</p>
+<h3>Voltage criteria</h3>
+<p>Measure the R wave from the baseline to its peak and the S wave from the baseline to its trough, in millimetres at standard gain (10 mm/mV). Check the calibration pulse first: at half gain every value doubles.</p>
+<div class="tbl"><table><tr><th>Criterion</th><th>How to measure</th><th>LVH if</th><th>Notes</th></tr>
+<tr><td><b>Sokolow–Lyon</b></td><td>S in V1 + R in V5 or V6 (whichever is taller)</td><td>≥ 35 mm</td><td>The one most people learn. Specific but insensitive, and often positive in fit young adults</td></tr>
+<tr><td><b>R in aVL</b> (Sokolow–Lyon limb lead)</td><td>Height of R in aVL</td><td>≥ 11 mm</td><td>Very specific. Falsely raised by left anterior fascicular block</td></tr>
+<tr><td><b>Cornell voltage</b></td><td>R in aVL + S in V3</td><td>&gt; 28 mm (men), &gt; 20 mm (women)</td><td>Sex-specific, so it performs better in women than Sokolow–Lyon</td></tr>
+<tr><td><b>Cornell product</b></td><td>(R aVL + S V3, adding 6 mm for women) × QRS duration in ms</td><td>&gt; 2440 mm·ms</td><td>Uses the fact that LVH also widens the QRS; more sensitive than voltage alone</td></tr>
+<tr><td><b>Peguero–Lo Presti</b></td><td>Deepest S wave in any single lead + S in V4</td><td>≥ 28 mm (men), ≥ 23 mm (women)</td><td>A newer criterion with better sensitivity at similar specificity</td></tr>
+<tr><td><b>Limb lead (Gubner)</b></td><td>R in I + S in III</td><td>&gt; 25 mm</td><td>Useful when the chest leads are unreliable</td></tr></table></div>
+<h3>Non-voltage criteria</h3>
+<ul><li><b>Strain pattern:</b> downsloping ST depression with asymmetric T-wave inversion in the leads with tall R waves (I, aVL, V5–V6). It marks more severe hypertrophy and a worse prognosis. It can be confused with lateral ischaemia: compare with old ECGs.</li>
+<li><b>Left atrial enlargement:</b> a deep, broad terminal negative P wave in V1 (see below).</li>
+<li><b>Left axis deviation:</b> a mild leftward shift, usually still within normal, sometimes beyond −30°.</li>
+<li><b>Slight QRS widening</b> (often 100–110 ms, but under 120 ms) and a <b>delayed R-peak time</b> ("intrinsicoid deflection": from the start of the QRS to the peak of R) of 50 ms or more in V5–V6.</li></ul>
+<h3>The Romhilt–Estes point score</h3>
+<p>Combines voltage with the non-voltage features. 5 points or more means LVH; 4 means probable LVH.</p>
+<div class="tbl"><table><tr><th>Feature</th><th>Points</th></tr>
+<tr><td>Voltage: any limb-lead R or S ≥ 20 mm, or S in V1 or V2 ≥ 30 mm, or R in V5 or V6 ≥ 30 mm</td><td>3</td></tr>
+<tr><td>Typical ST–T strain pattern (only 1 point if the patient takes digoxin, which causes similar changes)</td><td>3</td></tr>
+<tr><td>Left atrial enlargement: terminal negative P in V1 ≥ 1 mm deep and ≥ 40 ms long</td><td>3</td></tr>
+<tr><td>Left axis deviation of −30° or more</td><td>2</td></tr>
+<tr><td>QRS duration ≥ 90 ms</td><td>1</td></tr>
+<tr><td>R-peak time in V5 or V6 ≥ 50 ms</td><td>1</td></tr></table></div>
+<div class="key"><b>Voltage is not everything</b>Thin, young adults (especially under 35–40) and athletes often meet voltage criteria with normal hearts. Obesity, lung disease, pericardial effusion and breast tissue reduce voltage and hide LVH. In LBBB the voltage criteria do not apply. Taken together, ECG criteria are specific but miss most cases: echocardiography (or cardiac MRI) is the test for hypertrophy.</div>
+<p>Try each example below. The close-up shows exactly what to measure in V1, V3, V5 and aVL, and every criterion is worked out from the tracing. Use the slider to make the ventricle "thicker" and watch which criteria turn positive first; switch the patient between man and woman to see the sex-specific thresholds change.</p>
+<div data-fig="0"></div>
+<h3>Atrial enlargement: look closely at the P wave in II and V1</h3>
+<p>The right atrium depolarises first and the left atrium second, so the P wave is really two overlapping humps. Lead II looks at both from below; V1 sits over the right atrium, so the right atrium gives the first, positive part of the P in V1 and the left atrium, lying behind, gives the second, negative part.</p>
+<div class="tbl"><table><tr><th></th><th>Right atrial enlargement</th><th>Left atrial enlargement</th></tr>
+<tr><td><b>Lead II</b></td><td>Tall, peaked P &gt; 2.5 mm (sometimes called P pulmonale); duration normal</td><td>Broad P ≥ 120 ms, often notched (bifid, "M"-shaped) with the peaks ≥ 40 ms apart (sometimes called P mitrale)</td></tr>
+<tr><td><b>V1</b></td><td>Tall initial positive part &gt; 1.5 mm</td><td>Deep, wide terminal negative part: ≥ 1 mm deep and ≥ 40 ms long (one small square each way)</td></tr>
+<tr><td><b>Causes</b></td><td>Pulmonary hypertension, COPD, pulmonary embolism, tricuspid or pulmonary valve disease, congenital heart disease</td><td>Mitral stenosis or regurgitation, hypertension, LVH, aortic valve disease, heart failure</td></tr></table></div>
+<p>Biatrial enlargement shows features of both. These signs are fairly specific but insensitive, and "enlargement" on the ECG may reflect raised pressure or slow conduction rather than size.</p>
+<div data-fig="1"></div>
 <h3>Right ventricular hypertrophy</h3>
 <ul><li>Right axis deviation.</li><li><b>Dominant R wave in V1</b> (R taller than S), with deep S waves in V5–V6.</li><li>ST depression and T inversion in V1–V3 (right ventricular strain); often right atrial enlargement.</li></ul>
 <p>Other causes of a dominant R in V1: RBBB, posterior MI, WPW (left-sided pathway), dextrocardia, and normal in children.</p>
-<div data-fig="0"></div>`,
-  figs: [{ type: '12', title: 'Hypertrophy patterns', opts: [
-    { label: 'Normal', p: 'normal' },
-    { label: 'LVH with strain', p: 'lvh', hl: { st: ['V1','V2','V5','V6','aVL'], rec: ['I'] }, note: 'Red: deep S waves in V1–V2 and very tall R waves in V5–V6 and aVL. Lateral leads also show the strain pattern: ST depression with asymmetric T inversion. Use the calipers vertically: each small square is 1 mm (0.1 mV).' },
+<div data-fig="2"></div>`,
+  figs: [
+  { type: '12', title: 'LVH criteria, applied', closeup: 'lvh', opts: [
+    { label: 'Normal', p: 'normal', note: 'A normal heart: no voltage criterion is met and the Romhilt–Estes score is low.' },
+    { label: 'LVH: chest-lead voltage + strain', p: 'lvh_prec', sevSlider: true, hl: { st: ['V1','V2','V5','V6'], rec: ['I','aVL'] }, hlKey: 'Red: the voltage. Blue: lateral strain pattern.', note: 'Deep S waves in V1–V2 and tall R waves in V5–V6, with lateral strain and left atrial enlargement. Sokolow–Lyon and the point score are both positive.' },
+    { label: 'LVH: limb-lead voltage', p: 'lvh_limb', sevSlider: true, hl: { st: ['I','aVL'], rec: ['V5','V6'] }, hlKey: 'Red: tall R waves in I and aVL. Blue: strain in V5–V6.', note: 'Here the extra voltage points to the left and up, so lead I and aVL carry it: R in aVL and the limb-lead criterion are clearly positive. Cornell stays negative because S in V3 is small, and with less voltage (move the slider down) Sokolow–Lyon fails first. Always check more than one criterion.' },
+    { label: 'High voltage only (young athlete)', p: 'lvh_volt', sevSlider: true, hl: { st: ['V1','V2','V5'] }, hlKey: 'Red: the voltage.', note: 'Voltage criteria met, but no strain, no left atrial enlargement and a normal axis: the point score stays low. In a fit young adult this is usually normal; echocardiography settles it.' }] },
+  { type: '12', title: 'P waves in II and V1', closeup: 'atria', opts: [
+    { label: 'Normal', p: 'normal', set: { noise: 0, wander: 0 }, hl: { st: ['II','V1'] }, note: 'Small, rounded P in II; in V1 a small positive then a small negative part.' },
+    { label: 'Right atrial enlargement', p: 'rae', set: { noise: 0, wander: 0 }, hl: { st: ['II','III','aVF','V1'] }, note: 'Tall, peaked P in II (and III, aVF) with a normal duration. In this model the V1 change is small; in patients the first, positive part of the P in V1 is often prominent.' },
+    { label: 'Left atrial enlargement', p: 'lae', set: { noise: 0, wander: 0 }, hl: { st: ['II','V1'] }, note: 'Broad, notched P in II (the two red dots mark the peaks) and a deep, wide negative second half in V1 (shaded).' }] },
+  { type: '12', title: 'Right ventricular hypertrophy', opts: [
     { label: 'RVH', p: 'rvh', hl: { st: ['V1'], rec: ['V5','V6','I'] }, note: 'Red: dominant R wave in V1 with T inversion. Blue: deep S waves in V5–V6 and a negative lead I (right axis deviation).' },
-    { label: 'Right atrial enlargement', p: 'rae', hl: { st: ['II','III','aVF'] }, note: 'Tall, pointed P waves in the inferior leads.' },
-    { label: 'Left atrial enlargement', p: 'lae', hl: { st: ['II','V1'] }, note: 'Wide, notched P waves in II and a deep negative terminal P in V1.' }] }],
+    { label: 'Normal (compare)', p: 'normal' }] }],
   quiz: [
     { q: 'S in V1 is 15 mm and R in V5 is 25 mm. By Sokolow–Lyon criteria this is:', c: ['Normal', 'Consistent with LVH', 'Consistent with RVH', 'Low voltage'], a: 1, why: '15 + 25 = 40 mm, which is over the 35 mm threshold. Interpret with age and build.' },
     { q: 'Right axis deviation with a tall R wave in V1 and T inversion in V1–V3 suggests:', c: ['LVH', 'RVH', 'LBBB', 'Anterior STEMI'], a: 1, why: 'Right axis plus a dominant R in V1 with right precordial strain is the RVH pattern.' },

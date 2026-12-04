@@ -257,7 +257,7 @@ function drawFig(f){
   const grid = f.lead15 ? GRID15 : GRID;
   const extraRow = is12 && !f.lead15 && f.opt.extra ? EXTRA : null;
   const extra = !!extraRow;
-  const rowH = (is12 ? 27 : 32) * (gain >= 20 ? 1.5 : 1), topPad = 3, botPad = 7;
+  const rowH = is12 ? 27 : 32, topPad = 3, botPad = 7; // fixed, like real paper: at 20 mm/mV complexes run into neighbouring rows
   const nRows = is12 ? grid.length + (extra ? 1 : 0) + 1 : 1;
   const annH = f.annotate ? 13 : 0;
   const lad = f.ladder ? 24 : 0;

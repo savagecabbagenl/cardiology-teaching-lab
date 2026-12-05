@@ -1110,6 +1110,7 @@ function rateQuizSetup(f){
 }
 /* ---------- live-strip extras: sim hooks, timed events, action buttons, annotations ---------- */
 RHYTHMS.avrt = Object.assign({}, RHYTHMS.avnrt, { name: 'Orthodromic AVRT', preset: { vrate: 195 } });
+RHYTHMS.avrta = Object.assign({}, RHYTHMS.avnrt, { name: 'Antidromic AVRT', preset: { vrate: 190 } });
 function hookSim(sim, f){
   const addV0 = sim.addV, senseV0 = sim.pmSenseV, doAP0 = sim.doAP, doVP0 = sim.doVP, ac0 = sim.autoCycle, doA0 = sim.doAtrial;
   sim.saBlk = [];
@@ -1121,7 +1122,13 @@ function hookSim(sim, f){
   sim.addV = function(v){
     // orthodromic AVRT: down the AV node, up an accessory pathway, so the retrograde P sits well after the QRS
     if (this.p.rhythm === 'avrt' && v.kind === 'avnrt' && !v.avrt){ v.avrt = true; if (v.retro){ v.retro.avrt = true; v.retro.t += 0.085; } }
-    if (v.kind === 'avnrt' && v.m && !v.m.svtT){ // at 180–200 /min the T wave would start right at the J point and read as ST elevation: smaller, later T
+    // antidromic AVRT: down the accessory pathway (whole ventricle pre-excited, broad QRS), back up the AV node
+    if (this.p.rhythm === 'avrta' && v.kind === 'avnrt' && !v.anti){
+      v.anti = true; const rr = v.t - this.lastV > 0.2 && v.t - this.lastV < 2 ? v.t - this.lastV : 0.32;
+      v.m = buildConducted(this.e, { rr, preexc: { k: 1.6, lead: 0.09 }, deltaDir: dir(-0.5, 0.45, 0.72) });
+      if (v.retro){ v.retro.anti = true; v.retro.t = v.t + 0.2; }
+    }
+    if (v.kind === 'avnrt' && v.m && !v.m.svtT && !v.anti){ // at 180–200 /min the T wave would start right at the J point and read as ST elevation: smaller, later T
       v.m = Object.assign({}, v.m, { svtT: true, s1: v.m.s1 + 0.03, comps: v.m.comps.map(cp => cp.tag === 't' ? Object.assign({}, cp, { c: cp.c + 0.025, sl: cp.sl*0.55, p: cp.p.map(x => x*0.55) }) : cp) });
     }
     if (f && f.loopQRS && v.m && !v.m.loop && ['cond', 'aber', 'cap', 'junc', 'escJ', 'avnrt'].includes(v.kind)) v.m = qrsLoop(v.m, this.e.tech);
@@ -1150,16 +1157,22 @@ function hookSim(sim, f){
 /* AVRT on the ladder: the accessory pathway carries the impulse back up, outside the AV tier */
 const drawLadder0 = drawLadder;
 drawLadder = function(g, sim, t0, t1, xs, pxs, y0, h, col){
-  if (!sim.ven.some(v => v.avrt)) return drawLadder0(g, sim, t0, t1, xs, pxs, y0, h, col);
-  drawLadder0(g, { atr: sim.atr.filter(a => !a.avrt), ven: sim.ven.map(v => v.avrt ? Object.assign({}, v, { kind: 'cond' }) : v), segs: sim.segs, marks: sim.marks }, t0, t1, xs, pxs, y0, h, col);
+  const ap = v => v.avrt || v.anti;
+  if (!sim.ven.some(ap)) return drawLadder0(g, sim, t0, t1, xs, pxs, y0, h, col);
+  drawLadder0(g, { atr: sim.atr.filter(a => !a.avrt && !a.anti), ven: sim.ven.map(v => ap(v) ? Object.assign({}, v, { kind: 'cond' }) : v), segs: sim.segs, marks: sim.marks }, t0, t1, xs, pxs, y0, h, col);
   const X = (t) => xs + (t - t0)*pxs, th = h/3, A0 = y0, A1 = y0 + th, V0 = y0 + 2*th;
   g.save(); g.beginPath(); g.rect(xs, y0 - 8, (t1 - t0)*pxs, h + 10); g.clip();
   g.lineWidth = Math.max(1.3, pxs/55); g.lineCap = 'round';
   const line = (xa, ya, xb, yb, c, d) => { g.strokeStyle = c; g.setLineDash(d || []); g.beginPath(); g.moveTo(xa, ya); g.lineTo(xb, yb); g.stroke(); g.setLineDash([]); };
   let prev = null;
   for (const v of sim.ven){
-    if (!v.avrt || v.t < t0 - 0.8 || v.t > t1 + 0.4){ if (!v.avrt) prev = null; else prev = v; continue; }
+    if (!ap(v) || v.t < t0 - 0.8 || v.t > t1 + 0.4){ if (!ap(v)) prev = null; else prev = v; continue; }
     const r = v.retro;
+    if (v.anti){ // antidromic: down the accessory pathway, up the AV node
+      if (prev && prev.retro) line(X(prev.retro.t + 0.02), A1, X(v.t), V0, col.ap, [5, 3]);
+      if (r){ line(X(v.t + 0.06), V0, X(r.t), A1, col.ink); line(X(r.t), A1, X(r.t + 0.035), A0, col.ink); }
+      prev = v; continue;
+    }
     if (prev && prev.retro) line(X(prev.retro.t + 0.02), A1, X(v.t), V0, col.ink); // down the AV node
     if (r){ line(X(v.t + 0.05), V0, X(r.t), A1, col.ap, [5, 3]); line(X(r.t), A1, X(r.t + 0.035), A0, col.ink); } // up the accessory pathway, then the atria
     prev = v;
@@ -1231,10 +1244,10 @@ function intervene(f, kind){
   f.annot.push({ t, txt: A ? 'Adenosine 6 mg IV' : 'Modified Valsalva', row: 0 });
   f.status = A ? 'Rapid bolus with a 20 ml flush. In real life it takes 10–20 s to reach the heart; here it is sped up.' : 'Strain against a closed glottis for 15 s, then lie flat with the legs raised: vagal tone rises.';
   let eff, dur, rest, msg, after;
-  if (r === 'avnrt' || r === 'avrt'){
+  if (r === 'avnrt' || r === 'avrt' || r === 'avrta'){
     eff = Object.assign({}, cur, { rhythm: 'sinus', rate: A ? 48 : 62, avnERP: A ? 1500 : 800, escRate: 20 }); dur = A ? 3.6 : 2.6;
     rest = Object.assign({}, cur, { rhythm: 'sinus', rate: 84, avnERP: 260 });
-    msg = `<b>The AV node blocks for a moment.</b> The node is part of the ${r === 'avnrt' ? 're-entry circuit (slow and fast pathways)' : 'circuit (down the node, up the accessory pathway)'}, so one blocked impulse breaks the loop: the tachycardia stops, usually ending with a retrograde P wave.`;
+    msg = `<b>The AV node blocks for a moment.</b> The node is part of the ${r === 'avnrt' ? 're-entry circuit (slow and fast pathways)' : r === 'avrta' ? 'circuit (down the accessory pathway, back up the node)' : 'circuit (down the node, up the accessory pathway)'}, so one blocked impulse breaks the loop: the tachycardia stops, usually ending with a retrograde P wave.`;
     after = 'Sinus rhythm restored. Press <b>New strip</b> to start the tachycardia again.';
   } else if (atr === 'flutter' || atr === 'af'){
     eff = Object.assign({}, cur, { avnERP: A ? 1700 : 900, escRate: 20 }); dur = A ? 4 : 3; rest = cur;
@@ -1368,7 +1381,7 @@ function drawHeart(f){
   const path2d = {}; for (const k of ['RA', 'LA', 'RV', 'LV']) path2d[k] = new Path2D(HP[k]);
   const atria = new Path2D(HP.RA + HP.LA), vents = new Path2D(HP.RV + HP.LV);
   const vfOn = sim.segs.some(sg => sg.kind === 'vf' && sg.t0 <= now && sg.t1 > now);
-  const hasAP = P.pathology === 'wpw' || P.rhythm === 'avrt';
+  const hasAP = P.pathology === 'wpw' || P.rhythm === 'avrt' || P.rhythm === 'avrta';
   // chamber activation glow
   const glow = {};
   const addGlow = (k, on, dur, rec) => { if (now < on || now > on + rec) return; const a = now < on + dur ? 0.42 : 0.42*(1 - (now - on - dur)/(rec - dur)); glow[k] = Math.max(glow[k] || 0, a); };
@@ -1377,7 +1390,7 @@ function drawHeart(f){
   for (const v of sim.ven){
     if (v.t > now || v.t < now - 1.2 || !v.m) continue;
     const D = v.m.D || 0.09, QT = v.m.QT || 0.38;
-    if (['escV', 'pvc', 'vt', 'aivr', 'tdp'].includes(v.kind)){ addGlow('LV', v.t, D*0.55, QT); addGlow('RV', v.t + D*0.45, D*0.55, QT); }
+    if (['escV', 'pvc', 'vt', 'aivr', 'tdp'].includes(v.kind) || v.anti){ addGlow('LV', v.t, D*0.55, QT); addGlow('RV', v.t + D*0.45, D*0.55, QT); }
     else if (v.kind === 'vpace'){ addGlow('RV', v.t, D*0.5, QT); addGlow('LV', v.t + (v.site === 'biv' ? 0 : D*0.4), D*0.6, QT); }
     else if (site.cond === 'rbbb' || site.cond === 'bifasc'){ addGlow('LV', v.t, 0.08, QT); addGlow('RV', v.t + 0.05, D - 0.05, QT); }
     else if (site.cond === 'lbbb'){ addGlow('RV', v.t, 0.08, QT); addGlow('LV', v.t + 0.05, D - 0.05, QT); }
@@ -1533,14 +1546,18 @@ function drawHeart(f){
     const D = (v.m && v.m.D) || 0.14;
     if (v.kind === 'escJ' || v.kind === 'junc'){ burst(128, 132, v.t - 0.045, 'junctional escape'); infra(v.t - 0.045, true); }
     else if (v.kind === 'avnrt'){
-      const pv = sim.ven[i - 1], tH = v.t - 0.045;
-      if (v.avrt){ // orthodromic AVRT: AV node down, ventricles, accessory pathway up
-        if (pv && pv.avrt && pv.retro) seg(HP.node, pv.retro.t + 0.05, tH, 3.2);
+      // the next limb of the circuit is drawn with this beat: the loop draws a beat only from just before its QRS
+      const nv = sim.ven[i + 1], tH = v.t - 0.045, tN = nv ? nv.t : v.t + sim.autoCycle(), more = nv ? nv.kind === 'avnrt' : R.auto === 'avnrt';
+      if (v.anti){ // antidromic AVRT: accessory pathway down, ventricles muscle to muscle, AV node up
+        ring(HX.apV[0], HX.apV[1], v.t, D, '');
+        if (v.retro){ seg([HP.lbb[1], HP.his[1], HP.his[0], HP.node[0]], v.t + 0.07, v.retro.t, 3.2); if (more) seg([HX.apA, HX.apV], v.retro.t + 0.04, tN, 2.6, amb); }
+      } else if (v.avrt){ // orthodromic AVRT: AV node down, ventricles, accessory pathway up
+        if (v.retro && more) seg(HP.node, v.retro.t + 0.05, tN - 0.045, 3.2);
         infra(tH, true);
         if (v.retro){ seg([[196, 133], [204, 129], HX.apV], v.t + 0.02, v.retro.t - 0.03, 2, amb); seg([HX.apV, HX.apA], v.retro.t - 0.03, v.retro.t, 2.6, amb); }
       } else { // typical AVNRT: slow pathway down, fast pathway up, within the AV node
-        if (pv && pv.kind === 'avnrt') seg(HX.sp, pv.t + 0.035, tH, 3, amb); // down the slow pathway
         infra(tH, true); seg(HX.fp, tH, v.t + 0.035, 3, amb); // back up the fast pathway, then out to the atria
+        if (more) seg(HX.sp, v.t + 0.035, tN - 0.045, 3, amb); // then down the slow pathway to the next beat
       }
     }
     else if (v.kind === 'escV') ring(196, 190, v.t, D, 'ventricular escape');
@@ -1562,7 +1579,7 @@ function drawHeart(f){
   const VL = { vt: 'Last QRS: <b>from the VT circuit</b> around the scar; the sinus node carries on independently', cap: '<b>Capture beat:</b> a sinus impulse got through between VT beats', fus: '<b>Fusion beat:</b> sinus and VT wavefronts met in the ventricles', tdp: '<b>Torsades:</b> the ventricular wavefront keeps changing its path, so the QRS twists', pvc: 'Last QRS: <b>PVC</b>, starting in the ventricle', aivr: 'Last QRS: <b>idioventricular focus</b>', vpace: '<b>Paced beat</b>', escV: 'Last QRS: <b>ventricular escape</b>' };
   let vline = vfOn ? '<b>VF:</b> chaotic wavelets, no organised activation, no output' : '';
   if (!vline && lastV && now - lastV.t < 1.5){
-    if (lastV.kind === 'avnrt') vline = lastV.avrt ? '<b>AVRT:</b> down the AV node, back up the accessory pathway' : '<b>AVNRT:</b> down the slow pathway, back up the fast pathway, inside the AV node';
+    if (lastV.kind === 'avnrt') vline = lastV.anti ? '<b>Antidromic AVRT:</b> down the accessory pathway, so the whole ventricle is pre-excited and the QRS is broad, then back up the AV node' : lastV.avrt ? '<b>AVRT:</b> down the AV node, back up the accessory pathway' : '<b>AVNRT:</b> down the slow pathway, back up the fast pathway, inside the AV node';
     else if (VL[lastV.kind]) vline = VL[lastV.kind];
   }
   let line = '';
@@ -1785,7 +1802,7 @@ signal = function(sim, t, li, opts){
   const V = sim.ven;
   for (let i = V.length - 1; i >= 0; i--){
     const v = V[i]; if (v.t > t) continue; if (v.t < t - 0.45) break;
-    if (v.kind !== 'avnrt' || !v.m) continue;
+    if (v.kind !== 'avnrt' || !v.m || v.anti) continue;
     const a = t - v.t - (v.m.D || 0.08); if (a < -0.01 || a > 0.2) continue;
     const k = a < 0.02 ? (a + 0.01)/0.03 : a < 0.11 ? 1 : 0.5 + 0.5*Math.cos(Math.PI*(a - 0.11)/0.09);
     y += SVT_ST[li]*k;
@@ -2417,7 +2434,7 @@ const CH = [
     { type: '12', live: true, heart: true, title: 'Sinus rhythms and ectopic beats', opts: [
       { label: 'Sinus rhythm', r: 'sinus' }, { label: 'Sinus arrhythmia', r: 'sinus_arr' }, { label: 'PACs', r: 'sinus_pac' }, { label: 'PVCs (bigeminy)', r: 'sinus_pvc' }, { label: 'PVCs (occasional)', r: 'sinus', set: { pvc: 'occasional' } }, { label: 'Junctional rhythm', r: 'junctional' }] },
     { type: '12', live: true, heart: true, title: 'Tachyarrhythmias', opts: [
-      { label: 'Atrial fibrillation', r: 'af' }, { label: 'Flutter 2:1', r: 'flutter' }, { label: 'Flutter 4:1', r: 'flutter4' }, { label: 'SVT (AVNRT)', r: 'avnrt', note: 'Regular narrow-complex tachycardia at 180 /min with no visible P waves. Note the ST depression in II, III, aVF and V3–V6 with ST elevation in aVR: rate-related ST depression is common in SVT and usually does not mean coronary disease. Repeat the ECG once in sinus rhythm.' }, { label: 'Ventricular tachycardia', r: 'vt' }, { label: 'Torsades de pointes', r: 'tdp' }, { label: 'Ventricular fibrillation', r: 'vf' }] },
+      { label: 'Atrial fibrillation', r: 'af' }, { label: 'Flutter 2:1', r: 'flutter' }, { label: 'Flutter 4:1', r: 'flutter4' }, { label: 'SVT (AVNRT)', r: 'avnrt', note: 'Regular narrow-complex tachycardia at 180 /min with no visible P waves. Note the ST depression in II, III, aVF and V3–V6 with ST elevation in aVR: rate-related ST depression is common in SVT and usually does not mean coronary disease. Repeat the ECG once in sinus rhythm.' }, { label: 'Orthodromic AVRT', r: 'avrt', note: 'Regular narrow-complex tachycardia at 195 /min. The circuit runs down the AV node and back up an accessory pathway, so the retrograde P wave sits in the ST segment, clearly after the QRS (inverted in II, III and aVF). This is the usual tachycardia in WPW.' }, { label: 'Antidromic AVRT', r: 'avrta', note: 'Regular broad-complex tachycardia at 190 /min. The circuit runs the other way: down the accessory pathway, so the whole ventricle is activated muscle to muscle (fully pre-excited), then back up the AV node. On the surface ECG it can look exactly like VT: if in doubt, treat it as VT.' }, { label: 'Ventricular tachycardia', r: 'vt' }, { label: 'Torsades de pointes', r: 'tdp' }, { label: 'Ventricular fibrillation', r: 'vf' }] },
     { type: '12', live: true, heart: true, title: 'Sinus node dysfunction', opts: [
       { label: 'Sinus bradycardia', r: 'sinus_brady', note: 'Sinus rate 42 /min: normal P waves and PR, just slow. Normal in athletes and during sleep; a problem if it causes symptoms or does not rise with exercise.' },
       { label: 'SA exit block', r: 'sa_exit', note: 'Every so often a whole P–QRS–T is missing. The pause is exactly two P–P intervals: the sinus node fired on time, but the impulse did not get out.' },
@@ -2752,6 +2769,7 @@ ${svtSVG()}
   figs: [{ type: '12', live: true, ladder: true, heart: true, tspeed: 0.5, acts: ['vagal', 'aden'], title: 'Narrow-complex tachycardias: what the AV node does', opts: [
     { label: 'AVNRT', r: 'avnrt', note: 'Regular narrow complexes at 180 /min. No P wave before the QRS: the retrograde P is hidden at the end of it (small r′ in V1, small S in II, III, aVF).', site: 'Slow pathway down (amber dashed), fast pathway back up, all inside the AV node.' },
     { label: 'Orthodromic AVRT', r: 'avrt', note: 'Regular narrow complexes at 195 /min with an inverted P wave in the ST segment of II, III and aVF, clearly separate from the QRS.', site: 'Down the AV node, through the ventricles, back up the accessory pathway on the left side of the AV ring.' },
+    { label: 'Antidromic AVRT', r: 'avrta', note: 'Regular broad complexes at 190 /min: the ventricles are entered through the accessory pathway, so every QRS is fully pre-excited and can look exactly like VT.', site: 'Down the accessory pathway, through the ventricles muscle to muscle, back up the His bundle and AV node.' },
     { label: 'WPW in sinus rhythm', r: 'sinus', p: 'wpw', acts: [], note: 'The same patient between attacks if the pathway conducts forwards: short PR, delta wave (slurred QRS upstroke) and a broad QRS. Ladder: the amber dashed line is the accessory pathway.', site: 'Each sinus impulse reaches the ventricles early through the accessory pathway, then also through the AV node: the QRS is a fusion of the two.' },
     { label: 'Sinus tachycardia', r: 'sinus', set: { rate: 135 }, note: 'Regular, with a normal P wave before every QRS. Rate usually under 150 and changes gradually, not abruptly.' },
     { label: 'Flutter 2:1', r: 'flutter', note: 'Regular at 150 /min: can look like AVNRT. Give adenosine and watch the sawtooth appear while the node is blocked.', site: 'The flutter wave circles the right atrium. The AV node only lets every second one through.' },

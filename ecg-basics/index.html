@@ -148,29 +148,34 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 @media (prefers-reduced-motion: reduce){ .sv .mov{ display:none; } }
 .lplace .lmwrap{ padding:6px 10px 0; }
 .lmsvg{ width:100%; max-width:820px; display:block; margin:0 auto; font-family:var(--font-body); }
-.lmsvg .sk{ fill:var(--surface-2); stroke:var(--muted); stroke-width:1.2; }
-.lmsvg .limb{ fill:none; stroke:var(--muted); stroke-width:28; stroke-linecap:round; stroke-linejoin:round; }
-.lmsvg .limb.leg{ stroke-width:36; }
-.lmsvg .limb.in{ stroke:var(--surface-2); stroke-width:25.6; } .lmsvg .limb.in.leg{ stroke-width:33.6; }
-.lmsvg .bone{ fill:none; stroke:var(--muted); stroke-width:1.3; opacity:.65; }
-.lmsvg .stern{ fill:var(--surface); }
-.lmsvg .rib{ fill:none; stroke:var(--muted); stroke-width:1; opacity:.45; }
-.lmsvg .spine{ stroke:var(--muted); stroke-width:2; opacity:.6; }
-.lmsvg .hrt{ fill:var(--accent-soft); stroke:var(--accent); stroke-width:1; opacity:.55; }
-.lmsvg .lmk line{ stroke:var(--info); stroke-width:1; stroke-dasharray:3 3; opacity:.7; }
-.lmsvg .lmk text{ font-size:8.5px; fill:var(--info); }
+.lmsvg .skin{ fill:#f5c39a; stroke:#e0a57b; stroke-width:1; }
+.lmsvg .shorts{ fill:#ada09a; }
+.lmsvg .ln{ fill:none; stroke:#d98e5d; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; opacity:.8; }
+.lmsvg .nip{ fill:#dc9468; }
+.lmsvg .neckcut{ fill:none; stroke:#e0a57b; stroke-width:1; }
+.lmsvg .rib{ fill:none; stroke:#9a5a33; stroke-width:1; opacity:.32; }
+.lmsvg .stern{ fill:rgba(255,255,255,.28); stroke:#9a5a33; stroke-width:1; stroke-opacity:.4; }
+.lmsvg .hrt{ fill:rgba(200,40,40,.13); stroke:#c0392b; stroke-width:1; stroke-opacity:.5; }
+.lmsvg .lmk line{ stroke:#1f4f86; stroke-width:1; stroke-dasharray:3 3; opacity:.6; }
+.lmsvg .lmk text{ font-size:8.5px; fill:#1f4f86; font-weight:600; }
 .lmsvg .lmk text.ics{ font-size:8px; }
 .lmsvg.nolm .lmk{ display:none; }
 .lmsvg .ttl{ font-size:11px; fill:var(--muted); font-weight:600; }
 .lmsvg .el{ cursor:pointer; outline:none; }
-.lmsvg .el circle:first-child{ stroke:var(--fg); stroke-width:1.3; }
-.lmsvg .el text{ font-size:9.5px; font-weight:700; fill:var(--fg); paint-order:stroke; stroke:var(--surface); stroke-width:3px; }
+.lmsvg .el circle:first-child{ stroke:#1b1b1f; stroke-width:1.4; }
+.lmsvg .el text{ font-size:10px; font-weight:800; fill:#1b1b1f; paint-order:stroke; stroke:#fff; stroke-width:3px; }
 .lmsvg .el.on circle:first-child, .lmsvg .el:focus-visible circle:first-child{ stroke:var(--focus); stroke-width:3; }
+.lmsvg .el text.was{ font-size:8px; font-weight:600; }
 .lmsvg .el.ghost{ opacity:.3; pointer-events:none; } .lmsvg .el.ghost circle:first-child{ stroke-dasharray:2 2; }
 .lmsvg .el.done{ pointer-events:none; opacity:.85; } .lmsvg .el.done.miss text{ fill:var(--accent); }
 .lmsvg .el.ans{ pointer-events:none; }
 .lmsvg.quizzing{ cursor:crosshair; }
 .lmsvg .qok{ fill:none; stroke:var(--ok); stroke-width:3; } .lmsvg .qbad{ fill:none; stroke:var(--accent); stroke-width:3; } .lmsvg .qln{ stroke:var(--accent); stroke-width:1.5; stroke-dasharray:4 3; }
+.lmprompt{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin:10px 14px 0; padding:10px 16px; border-radius:10px; background:var(--accent-soft); border:2px solid var(--accent); }
+.lmprompt .pl{ font:600 20px/1.2 var(--font-head); }
+.lmprompt .pk{ display:inline-flex; align-items:center; gap:8px; font:700 26px/1 var(--font-head); }
+.lmprompt .pk i{ width:22px; height:22px; border-radius:50%; border:2px solid #1b1b1f; display:inline-block; }
+.lmprompt .pn{ margin-left:auto; font-size:13px; color:var(--muted); }
 .lminfo .ok{ color:var(--ok); } .lminfo .bad{ color:var(--accent); } .lminfo .muted{ color:var(--muted); }
 .lplace .qbtn{ font-weight:600; border-color:var(--accent); }
 .rqbox{ padding:10px 14px 0; } .rqbox p{ margin:0 0 8px; font-size:14px; } .rqbox .opts{ padding:0 0 8px; } .rqbox .opts button[disabled]{ opacity:.45; cursor:not-allowed; text-decoration:line-through; }
@@ -1857,7 +1862,7 @@ const LM = (() => {
     V1: [C - 12, y4], V2: [C + 12, y4], V4: [C + 48, y5], V5: [C + 80, y5], V6: [C + 97, y5],
     V4R: [C - 48, y5], V5R: [C - 80, y5], V6R: [C - 97, y5],
     V7: [B - 88, y5], V8: [B - 54, y5], V9: [B - 20, y5],
-    RA: [17, 262], LA: [283, 262], RL: [122, 498], LL: [178, 498],
+    RA: [12, 322], LA: [288, 322], RL: [119, 600], LL: [181, 600],
   };
   P.V3 = [(P.V2[0] + P.V4[0])/2, (P.V2[1] + P.V4[1])/2]; P.V3R = [(P.V1[0] + P.V4R[0])/2, (P.V1[1] + P.V4R[1])/2];
   const COL = {
@@ -1897,52 +1902,80 @@ const LM = (() => {
   const QPOOL = ['V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'RA', 'LA', 'LL', 'RL', 'V4R', 'V7', 'V8', 'V9', 'V3R'];
   return { C, B, icsY, P, COL, INFO, NAME, SETS, QPOOL };
 })();
+function crPath(pts){ // closed Catmull–Rom spline through the points, as cubic Béziers
+  const n = pts.length, P = (i) => pts[(i + n) % n];
+  let d = `M${P(0)[0].toFixed(1)} ${P(0)[1].toFixed(1)}`;
+  for (let i = 0; i < n; i++){
+    const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+    const c1 = [p1[0] + (p2[0] - p0[0])/6, p1[1] + (p2[1] - p0[1])/6], c2 = [p2[0] - (p3[0] - p1[0])/6, p2[1] - (p3[1] - p1[1])/6];
+    d += `C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d + 'Z';
+}
+/* an original flat illustration of a headless body (drawn for this course), front and back */
+const BODY_HALF = [ // patient outline, one side: [distance from midline, y]
+  [13, 52], [15, 72], [36, 80], [64, 86], [88, 94], [103, 104], [115, 118], [123, 140], [128, 165], [132, 192], [136, 226], [140, 262],
+  [145, 300], [148, 326], [153, 342], [157, 360], [155, 378], [147, 390], [138, 388], [132, 374], [127, 356], [128, 334],
+  [124, 300], [118, 262], [112, 226], [106, 192], [101, 166], [97, 145], [99, 170], [100, 200], [96, 236], [86, 268], [88, 300], [90, 328],
+  [85, 380], [74, 440], [60, 490], [61, 530], [51, 588], [45, 610], [47, 628], [55, 642], [45, 653], [24, 653], [16, 643], [17, 626], [19, 610],
+  [17, 562], [14, 520], [14, 490], [10, 430], [6, 378],
+];
+function bodyPathAt(cx){
+  const R = BODY_HALF.map(([d, y]) => [cx + d, y]), L = BODY_HALF.slice().reverse().map(([d, y]) => [cx - d, y]);
+  return crPath(R.concat([[cx, 360]], L, [[cx, 50]]));
+}
 function leadBodySVG(){
   const { C, B, icsY } = LM;
-  const body = (cx, back) => {
-    const T = `M${cx-14} 76 L${cx+14} 76 Q${cx+70} 80 ${cx+92} 98 Q${cx+103} 110 ${cx+100} 135 L${cx+95} 235 Q${cx+80} 280 ${cx+88} 330 L${cx-88} 330 Q${cx-80} 280 ${cx-95} 235 L${cx-100} 135 Q${cx-103} 110 ${cx-92} 98 Q${cx-70} 80 ${cx-14} 76 Z`;
-    let s = `<g class="bd">`;
-    for (const c of ['limb', 'limb in']){
-      s += `<polyline points="${cx-88},100 ${cx-125},190 ${cx-140},275" class="${c}"/><polyline points="${cx+88},100 ${cx+125},190 ${cx+140},275" class="${c}"/>`;
-      s += `<polyline points="${cx-27},325 ${cx-28},505" class="${c} leg"/><polyline points="${cx+27},325 ${cx+28},505" class="${c} leg"/>`;
-    }
-    s += `<circle cx="${cx-142}" cy="${288}" r="9" class="sk"/><circle cx="${cx+142}" cy="${288}" r="9" class="sk"/>`;
-    s += `<path d="${T}" class="sk"/><rect x="${cx-12}" y="56" width="24" height="26" class="sk"/><circle cx="${cx}" cy="36" r="26" class="sk"/>`;
+  const skinD = (cx, back) => {
+    const d = bodyPathAt(cx), id = back ? 'bclipB' : 'bclipF';
+    let s = `<clipPath id="${id}"><path d="${d}"/></clipPath><path d="${d}" class="skin"/>`;
+    s += `<g clip-path="url(#${id})"><path class="shorts" d="M${cx-110} 284 Q${cx} 296 ${cx+110} 284 L${cx+110} 398 Q${cx+60} 404 ${cx+3} 398 L${cx-3} 398 Q${cx-60} 404 ${cx-110} 398 Z"/>`;
+    s += `<path class="ln" d="M${cx-88} 290 Q${cx} 302 ${cx+88} 290"/>`;
+    if (!back) s += `<path class="ln" d="M${cx-14} 352 Q${cx} 360 ${cx+14} 352"/>`; else s += `<path class="ln" d="M${cx} 300 L${cx} 352"/>`;
+    s += `</g>`;
+    s += `<path class="neckcut" d="M${cx-13} 52 Q${cx} 58 ${cx+13} 52"/>`;
     if (!back){
-      s += `<path class="hrt" d="M140 150 Q118 160 126 195 Q148 224 207 210 Q216 175 188 152 Q166 140 140 150 Z"/>`;
-      s += `<path class="bone" d="M${C-8} 88 L${C-78} 84 M${C+8} 88 L${C+78} 84"/>`; // clavicles
-      for (let n = 1; n <= 7; n++){ for (const sg of [-1, 1]){ const pts = []; for (let dx = 12; dx <= (n < 7 ? 96 : 70); dx += 6) pts.push(`${C + sg*dx},${(icsY(n, dx) - 11).toFixed(1)}`); s += `<polyline class="rib" points="${pts.join(' ')}"/>`; } }
-      s += `<rect x="${C-11}" y="86" width="22" height="128" rx="6" class="bone stern"/><path class="bone" d="M${C-11} ${icsY(2, 0) - 11} h22"/>`;
+      s += `<path class="ln" d="M${cx-8} 88 Q${cx-40} 80 ${cx-78} 88 M${cx+8} 88 Q${cx+40} 80 ${cx+78} 88"/>`; // clavicles
+      s += `<path class="ln" d="M${cx-5} 84 Q${cx} 89 ${cx+5} 84"/>`; // sternal notch
+      s += `<path class="ln" d="M${cx-10} 184 Q${cx-50} 196 ${cx-86} 160 M${cx+10} 184 Q${cx+50} 196 ${cx+86} 160"/>`; // pectoral borders
+      s += `<ellipse class="nip" cx="${cx-54}" cy="176" rx="4.2" ry="3.4"/><ellipse class="nip" cx="${cx+54}" cy="176" rx="4.2" ry="3.4"/>`;
+      s += `<path class="ln" d="M${cx-4} 216 Q${cx-36} 230 ${cx-62} 258 M${cx+4} 216 Q${cx+36} 230 ${cx+62} 258"/>`; // costal margins
+      s += `<path class="ln" d="M${cx} 196 L${cx} 268"/><ellipse class="nip" cx="${cx}" cy="276" rx="2.6" ry="3.2"/>`;
+      s += `<path class="ln" d="M${cx-129} 346 q2 12 9 18 M${cx+129} 346 q-2 12 -9 18 M${cx-144} 372 l2 12 M${cx-138} 374 l1 10 M${cx+144} 372 l-2 12 M${cx+138} 374 l-1 10"/>`; // thumbs and fingers
+      s += `<path class="ln" d="M${cx-44} 492 q8 5 16 0 M${cx+28} 492 q8 5 16 0 M${cx-40} 646 v6 M${cx-33} 647 v6 M${cx+40} 646 v6 M${cx+33} 647 v6"/>`; // knees, toes
     } else {
-      s += `<path class="hrt" d="M${B-5} 150 Q${B-25} 160 ${B-17} 195 Q${B+5} 224 ${B+64} 210 Q${B+73} 175 ${B+45} 152 Q${B+23} 140 ${B-5} 150 Z" transform="translate(${2*B} 0) scale(-1 1)"/>`;
-      s += `<path class="bone" d="M${B-18} 108 L${B-74} 98 Q${B-72} 150 ${B-54} 188 Q${B-30} 150 ${B-18} 108 Z M${B+18} 108 L${B+74} 98 Q${B+72} 150 ${B+54} 188 Q${B+30} 150 ${B+18} 108 Z"/>`;
-      s += `<line class="spine" x1="${B}" y1="70" x2="${B}" y2="320"/>`;
-      for (let y = 80; y < 320; y += 13) s += `<line class="bone" x1="${B-5}" y1="${y}" x2="${B+5}" y2="${y}"/>`;
+      s += `<path class="ln" d="M${cx} 70 Q${cx+2} 180 ${cx} 290"/>`; // spine furrow
+      s += `<path class="ln" d="M${cx-16} 106 Q${cx-50} 96 ${cx-72} 100 Q${cx-70} 150 ${cx-54} 188 Q${cx-30} 160 ${cx-16} 106 Z M${cx+16} 106 Q${cx+50} 96 ${cx+72} 100 Q${cx+70} 150 ${cx+54} 188 Q${cx+30} 160 ${cx+16} 106 Z"/>`; // scapulae
+      s += `<path class="ln" d="M${cx-60} 262 Q${cx-20} 250 ${cx-8} 272 M${cx+60} 262 Q${cx+20} 250 ${cx+8} 272"/>`; // lower back
+      s += `<path class="ln" d="M${cx-44} 492 q8 -5 16 0 M${cx+28} 492 q8 -5 16 0 M${cx-40} 596 q-2 10 2 18 M${cx+40} 596 q2 10 -2 18"/>`; // backs of knees, Achilles
     }
-    return s + `</g>`;
+    return s;
   };
   let lm = `<g class="lmk">`;
+  for (let n = 1; n <= 7; n++){ for (const sg of [-1, 1]){ const pts = []; for (let dx = 12; dx <= (n < 7 ? 94 : 66); dx += 6) pts.push(`${C + sg*dx},${(icsY(n, dx) - 11).toFixed(1)}`); lm += `<polyline class="rib" points="${pts.join(' ')}"/>`; } }
+  lm += `<rect x="${C-10}" y="88" width="20" height="126" rx="6" class="stern"/><path class="rib" d="M${C-10} ${icsY(2, 0) - 11} h20"/>`;
+  lm += `<path class="hrt" d="M140 150 Q118 160 126 195 Q148 224 207 210 Q216 175 188 152 Q166 140 140 150 Z"/>`;
   for (const [x, t] of [[C - 48, 'MCL'], [C + 48, 'MCL'], [C + 80, 'AAL'], [C + 97, 'MAL'], [C - 80, 'AAL'], [C - 97, 'MAL']]) lm += `<line x1="${x}" y1="100" x2="${x}" y2="${t === 'MAL' ? 262 : 250}"/><text x="${x}" y="${t === 'MAL' ? 273 : 261}" text-anchor="middle">${t}</text>`;
   for (let n = 1; n <= 6; n++) lm += `<text x="${C - 64}" y="${(icsY(n, 64) + 3).toFixed(1)}" text-anchor="middle" class="ics">${n}</text>`;
-  lm += `<text x="${C + 15}" y="${icsY(2, 0) - 13}" class="ics">angle of Louis (2nd rib)</text><text x="${C - 64}" y="${icsY(1, 64) - 14}" text-anchor="middle" class="ics">space</text>`;
-  for (const [x, t] of [[B - 88, 'PAL'], [B - 54, 'scapular'], [B - 20, 'paraspinal']]) lm += `<line x1="${x}" y1="160" x2="${x}" y2="250"/><text x="${x}" y="262" text-anchor="middle">${t}</text>`;
-  lm += `<text x="${B - 54}" y="182" text-anchor="middle" class="ics">tip of scapula</text></g>`;
-  return `<svg class="lmsvg" viewBox="-8 -4 636 552" role="img" aria-label="Front and back of a body showing where ECG electrodes are placed">
-    <text x="${C}" y="540" text-anchor="middle" class="ttl">Front (patient's right on your left)</text><text x="${B}" y="540" text-anchor="middle" class="ttl">Back (patient's left on your left)</text>
-    ${body(C, false)}${body(B, true)}${lm}<g class="els"></g><g class="qz"></g></svg>`;
+  lm += `<text x="${C + 13}" y="${icsY(2, 0) - 13}" class="ics">angle of Louis (2nd rib)</text><text x="${C - 64}" y="${icsY(1, 64) - 14}" text-anchor="middle" class="ics">space</text>`;
+  for (const [x, t] of [[B - 88, 'PAL'], [B - 54, 'scapular'], [B - 20, 'paraspinal']]) lm += `<line x1="${x}" y1="190" x2="${x}" y2="250"/><text x="${x}" y="261" text-anchor="middle">${t}</text>`;
+  lm += `<text x="${B - 54}" y="${B ? 184 : 0}" text-anchor="middle" class="ics"></text></g>`;
+  return `<svg class="lmsvg" viewBox="-14 40 648 642" role="img" aria-label="Front and back of a body showing where ECG electrodes are placed">
+    <text x="${C}" y="676" text-anchor="middle" class="ttl">Front (patient's right on your left)</text><text x="${B}" y="676" text-anchor="middle" class="ttl">Back (patient's left on your left)</text>
+    ${skinD(C, false)}${skinD(B, true)}${lm}<g class="els"></g><g class="qz"></g></svg>`;
 }
 function makeLeadMap(){
   const el = document.createElement('div'); el.className = 'fig lplace';
   const st = { set: 'std', cs: 'aha', lm: true, sel: null, quiz: null };
   el.innerHTML = `<div class="fig-head"><h4>Where the electrodes go</h4><label><input type="checkbox" class="lmk-t" checked> Landmarks</label><label>Cable colours <select class="cs"><option value="aha">AHA (North America)</option><option value="iec">IEC (Europe, UK)</option></select></label></div>
     <div class="opts" role="group" aria-label="Electrode sets">${Object.entries(LM.SETS).map(([k, s]) => `<button type="button" data-s="${k}">${s.label}</button>`).join('')}<button type="button" data-s="quiz" class="qbtn">Quiz me: place the electrodes</button></div>
-    <div class="lmwrap">${leadBodySVG()}</div><div class="caption lminfo" aria-live="polite"></div>`;
-  const svg = $('svg', el), gE = $('.els', el), gQ = $('.qz', el), info = $('.lminfo', el);
+    <div class="lmprompt" hidden aria-live="polite"></div><div class="lmwrap">${leadBodySVG()}</div><div class="caption lminfo" aria-live="polite"></div>`;
+  const svg = $('svg', el), gE = $('.els', el), gQ = $('.qz', el), info = $('.lminfo', el), prm = $('.lmprompt', el);
   const colOf = (k) => { const base = k.replace(/R$/, '').replace(/^V[789]$/, ''); const m = (LM.SETS[st.set] && LM.SETS[st.set].moved) || {}; const src = m[k] || (LM.COL.aha[k] ? k : null); return LM.COL[st.cs][src || 'V5'] || ['#999', k]; };
   const dot = (k, x, y, cls, lab, col) => {
     const dark = ['#111', '#2b6cd6', '#7b3fb5', '#8a5a2b', '#d62828', '#2a9d4b'].includes(col[0]);
     const above = /^V[1-3]$|^V3R$/.test(k) ? -12 : 19;
-    return `<g class="el ${cls || ''}" data-k="${k}" tabindex="0" role="button" aria-label="${k}"><circle cx="${x}" cy="${y}" r="7.5" fill="${col[0]}"/><circle cx="${x}" cy="${y}" r="2.2" fill="${dark ? '#fff' : '#333'}"/><text x="${x}" y="${y + above}" text-anchor="middle">${lab || k}</text></g>`;
+    return `<g class="el ${cls || ''}" data-k="${k}" tabindex="0" role="button" aria-label="${k}"><circle cx="${x}" cy="${y}" r="7.5" fill="${col[0]}"/><circle cx="${x}" cy="${y}" r="2.2" fill="${dark ? '#fff' : '#333'}"/>${(() => { const [l1, l2] = String(lab || k).split(' ('); return `<text x="${x}" y="${y + above}" text-anchor="middle">${l1}</text>` + (l2 ? `<text x="${x}" y="${y + above + (above < 0 ? -10 : 10)}" text-anchor="middle" class="was">(${l2}</text>` : ''); })()}</g>`;
   };
   function renderExplore(){
     const S = LM.SETS[st.set]; let s = '';
@@ -1967,7 +2000,7 @@ function makeLeadMap(){
       const line = Math.abs(dx) < 34 ? 'beside the spine' : Math.abs(dx) < 72 ? 'over the scapula' : 'near the posterior axillary line';
       return `on the patient's ${side} back, ${line}`;
     }
-    if (x < 45 || x > 255 || y > 330) return y > 330 ? 'on a leg' : 'on an arm';
+    if (x < 45 || x > 255 || y > 345) return y > 345 ? 'on a leg' : 'on an arm';
     const dx = x - C, side = dx < 0 ? 'right' : 'left', ad = Math.abs(dx);
     const n = Math.round((y - 83 - 0.0022*ad*ad)/22);
     const line = ad < 22 ? 'at the sternal edge' : ad < 64 ? 'near the midclavicular line' : ad < 89 ? 'near the anterior axillary line' : 'near the midaxillary line';
@@ -1978,16 +2011,19 @@ function makeLeadMap(){
     for (const d of Q.done) s += dot(d.k, LM.P[d.k][0], LM.P[d.k][1], d.ok ? 'done' : 'done miss', /^(RA|LA|LL|RL)$/.test(d.k) ? LM.COL[st.cs][d.k][1] : d.k, /^(RA|LA|LL|RL)$/.test(d.k) ? LM.COL[st.cs][d.k] : (LM.COL[st.cs][d.k.replace(/R$/, '')] || ['#888']));
     gE.innerHTML = s; gQ.innerHTML = '';
     if (Q.i >= Q.q.length){
+      prm.hidden = true;
       info.innerHTML = `<p style="margin:0"><b>You placed ${Q.score} of ${Q.q.length} correctly.</b> ${Q.score >= 9 ? 'Excellent.' : Q.score >= 7 ? 'Good: review the ones in red.' : 'Count the spaces from the angle of Louis and try again.'}</p><p style="margin:8px 0 0"><button type="button" class="btn again">Try another 10</button></p>`;
       $('.again', info).addEventListener('click', startQuiz); return;
     }
     const nm = /^(RA|LA|LL|RL)$/.test(k) ? `the <b>${LM.NAME[k]}</b> electrode (${st.cs === 'aha' ? 'AHA' : 'IEC'} colour: ${LM.COL[st.cs][k][1]})` : `<b>${k}</b>`;
-    info.innerHTML = `<p style="margin:0">Question ${Q.i + 1} of ${Q.q.length} · score ${Q.score}. Click on the body where you would place ${nm}.${/^V[789]$/.test(k) ? ' (Use the back view.)' : ''}</p>`;
+    const limbK = /^(RA|LA|LL|RL)$/.test(k), cc = limbK ? LM.COL[st.cs][k][0] : (LM.COL[st.cs][k.replace(/R$/, '')] || ['#bbb'])[0];
+    prm.hidden = false; prm.innerHTML = `<span class="pl">Place</span><span class="pk"><i style="background:${cc}"></i>${limbK ? LM.NAME[k].replace(/^./, (c) => c.toUpperCase()) : k}</span><span class="pl" style="font-size:15px;font-weight:500">${/^V[789]$/.test(k) ? 'on the back view' : limbK ? `(${st.cs === 'aha' ? 'AHA' : 'IEC'} label ${LM.COL[st.cs][k][1]})` : ''}</span><span class="pn">Question ${Q.i + 1} of ${Q.q.length} · score ${Q.score}</span>`;
+    info.innerHTML = `<p style="margin:0">Click on the body where you would place ${nm}.</p>`;
   }
   function answer(x, y){
     const Q = st.quiz; if (!Q || Q.wait || Q.i >= Q.q.length) return;
     const k = Q.q[Q.i], [tx, ty] = LM.P[k], limb = /^(RA|LA|LL|RL)$/.test(k);
-    const d = Math.hypot(x - tx, y - ty), ok = d <= (limb ? 48 : 11);
+    const d = Math.hypot(x - tx, y - ty), ok = d <= (limb ? 70 : 11);
     Q.wait = true; if (ok) Q.score++;
     Q.done.push({ k, ok });
     gQ.innerHTML = `<circle cx="${x}" cy="${y}" r="6" class="${ok ? 'qok' : 'qbad'}"/>` + (ok ? '' : `<line x1="${x}" y1="${y}" x2="${tx}" y2="${ty}" class="qln"/>`) + dot(k, tx, ty, 'ans', limb ? LM.COL[st.cs][k][1] : k, limb ? LM.COL[st.cs][k] : (LM.COL[st.cs][k.replace(/R$/, '')] || ['#888']));
@@ -2004,6 +2040,7 @@ function makeLeadMap(){
     st.set = k; st.sel = null;
     el.querySelectorAll('.opts button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === k)));
     svg.classList.toggle('quizzing', k === 'quiz');
+    prm.hidden = true;
     if (k === 'quiz') startQuiz(); else { st.quiz = null; renderExplore(); }
   }
   el.querySelectorAll('.opts button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.s)));

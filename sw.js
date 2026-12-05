@@ -15,6 +15,8 @@ const PRECACHE = [
   "ecg-basics/",
   "ecg-basics/ecg-engine.js",
   "ecg-basics/heart-art.js",
+  "ecg-basics/img/cor-front.webp",
+  "ecg-basics/img/cor-back.webp",
   "pv-loop-simulator/",
   "heart-sounds/",
   "ticker-talks/",

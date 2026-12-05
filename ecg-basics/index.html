@@ -187,8 +187,8 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .legend{ display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12px; color:var(--muted); margin-top:8px; }
 .legend i{ font-style:normal; display:inline-flex; align-items:center; gap:5px; }
 .legend i::before{ content:""; width:12px; height:12px; border-radius:3px; background:var(--c); border:1px solid var(--b, transparent); }
-.cor{ width:100%; max-width:560px; height:auto; display:block; margin:0 auto; touch-action:manipulation; }
-.cor .bg{ fill:#fbf6f0; } .cor .div{ stroke:#d9c9bb; stroke-width:1; stroke-dasharray:3 3; }
+.cor{ width:100%; max-width:640px; height:auto; display:block; margin:0 auto; touch-action:manipulation; }
+.cor .bg{ fill:#ffffff; } .cor .div{ stroke:#d9c9bb; stroke-width:1; stroke-dasharray:3 3; }
 .cor .anat path{ stroke:#9b6a5c; stroke-width:.8; stroke-linejoin:round; }
 .cor .body{ fill:url(#corBody); } .cor .lv{ fill:url(#corLV); } .cor .ra{ fill:#e8b4a4; } .cor .la{ fill:#e6b09c; }
 .cor .aorta{ fill:#e9c5b5; } .cor .pa{ fill:#cfd3e6; } .cor .vein{ fill:#b9c3dc; } .cor .laa{ fill:#dc9e8a; }
@@ -196,25 +196,25 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .cor .anat .pv{ fill:none; stroke:#c98f7c; stroke-width:6; stroke-linecap:round; }
 .cor .anat .cs{ fill:none; stroke:#9d8fd0; stroke-width:4; stroke-linecap:round; stroke-opacity:.6; }
 .cor .v, .cor .vo{ fill:none; stroke-linecap:round; stroke-linejoin:round; transition:stroke .15s, stroke-width .2s; }
-.cor .vo{ stroke:#6e1414; stroke-width:calc(var(--w)*var(--k,1) + 1.8px); }
-.cor .v{ stroke:#d1281f; stroke-width:calc(var(--w)*var(--k,1)); }
+.cor .vo{ stroke:#7a2019; stroke-width:calc(var(--w)*var(--k,1)*.8 + 2.4px); }
+.cor .v{ stroke:#c4453b; stroke-width:calc(var(--w)*var(--k,1)*.8); }
 .cor [data-only]{ display:none; }
 .cor.dom-R [data-only*="R"], .cor.dom-C [data-only*="C"], .cor.dom-L [data-only*="L"]{ display:inline; }
 .cor.dom-L [data-s="rca1"], .cor.dom-L [data-s="rca2"], .cor.dom-L [data-s="rvb"]{ --k:.58; }
 .cor.dom-L [data-s^="lcx"], .cor.dom-L [data-s="lm"]{ --k:1.25; } .cor.dom-C [data-s="lcx3"]{ --k:1.1; }
 .cor .off{ display:none !important; }
 .cor .v.isch{ stroke:#8a94a8; } .cor .vo.isch{ stroke:#2b3245; }
-.cor text{ font-family:var(--font-body); paint-order:stroke; stroke:#fbf6f0; stroke-width:2px; stroke-linejoin:round; text-anchor:middle; }
-.cor text.tv{ font-size:8.5px; font-weight:700; fill:#7a1010; }
-.cor text.tc{ font-size:9px; font-weight:600; fill:#6d4a40; }
-.cor text.tg{ font-size:7.5px; fill:#6d5a52; font-style:italic; }
-.cor text.ttl{ font-size:10px; font-weight:700; fill:#3a2a26; }
-.cor text.tdom{ font-size:7.1px; font-weight:600; fill:#3a2a26; }
+.cor text{ font-family:var(--font-body); paint-order:stroke; stroke:#ffffff; stroke-width:4.5px; stroke-linejoin:round; text-anchor:middle; }
+.cor text.tv{ font-size:19px; font-weight:700; fill:#7a1010; }
+.cor text.tc{ font-size:21px; font-weight:600; fill:#6d4a40; }
+.cor text.tg{ font-size:17px; fill:#6d5a52; font-style:italic; }
+.cor text.ttl{ font-size:23px; font-weight:700; fill:#3a2a26; }
+.cor text.tdom{ font-size:16.5px; font-weight:600; fill:#3a2a26; }
 .cor .site{ cursor:pointer; outline:none; }
-.cor .site circle{ fill:#fff; stroke:#222; stroke-width:1.1; }
+.cor .site circle{ fill:#fff; stroke:#222; stroke-width:2.2; }
 .cor .site circle.hit{ fill:transparent; stroke:none; }
-.cor .site text{ font-size:7.6px; font-weight:700; fill:#222; stroke:none; pointer-events:none; }
-.cor .site:hover circle:not(.hit), .cor .site:focus-visible circle:not(.hit){ stroke:#16246b; stroke-width:2; }
+.cor .site text{ font-size:15px; font-weight:700; fill:#222; stroke:none; pointer-events:none; }
+.cor .site:hover circle:not(.hit), .cor .site:focus-visible circle:not(.hit){ stroke:#16246b; stroke-width:3.5; }
 .cor .site.on circle:not(.hit){ fill:#16246b; stroke:#16246b; }
 .cor .site.on text{ fill:#fff; }
 .credit{ font-size:11.5px; color:var(--muted); margin:0 0 10px; }
@@ -1667,30 +1667,30 @@ const SEGHIDE = { R: ['lcx3'], C: [], L: ['rca3'] };
 const LADALL = ['lad1', 'lad2', 'lad3', 'ladw', 'd1', 'd2', 'sep'];
 // occlusion sites. by[dominance] = [pathology, downstream segments, territories, extra note]
 const SITES = {
-  lm: { n: 1, label: 'Left main', xy: [106, 73], by: {
+  lm: { n: 1, label: 'Left main', xy: [268, 262], by: {
     R: ['lmca', ['lm', ...LADALL, 'lcx1', 'lcx2', 'om1', 'om2'], ['lm']], C: ['lmca', ['lm', ...LADALL, 'lcx1', 'lcx2', 'om1', 'om2', 'lcx3', 'pl'], ['lm']], L: ['lmca', ['lm', ...LADALL, 'lcx1', 'lcx2', 'om1', 'om2', 'lcx3', 'pda', 'pl'], ['lm']] },
     note: '<b>Left main.</b> A complete left main occlusion is usually catastrophic (shock or arrest) and may show extensive anterolateral ST elevation. The commoner ECG is from severe left main or three-vessel disease without complete occlusion: widespread ST depression, maximal V4–V6, with <b>ST elevation in aVR</b>. That pattern means diffuse subendocardial ischaemia, not a localised STEMI, but it needs urgent senior review. In a left-dominant heart the left main supplies almost the whole left ventricle.' },
-  plad: { n: 2, label: 'Proximal LAD', xy: [122, 86], by: { R: ['stemi_antlat', LADALL, ['septal', 'anterior', 'lateral']], C: ['stemi_antlat', LADALL, ['septal', 'anterior', 'lateral']], L: ['stemi_antlat', LADALL, ['septal', 'anterior', 'lateral']] },
+  plad: { n: 2, label: 'Proximal LAD', xy: [311, 300], by: { R: ['stemi_antlat', LADALL, ['septal', 'anterior', 'lateral']], C: ['stemi_antlat', LADALL, ['septal', 'anterior', 'lateral']], L: ['stemi_antlat', LADALL, ['septal', 'anterior', 'lateral']] },
     note: '<b>Proximal LAD</b>, before the first septal and diagonal branches: the largest territory. ST elevation across V1–V6 plus I and aVL, with reciprocal depression in III and aVF. The septal branches supply the bundle branches, so new RBBB or fascicular block can appear. High risk of shock and arrhythmia.' },
-  mlad: { n: 3, label: 'Mid LAD', xy: [133.5, 134], by: { R: ['stemi_ant', ['lad2', 'lad3', 'ladw', 'd2'], ['septal', 'anterior']], C: ['stemi_ant', ['lad2', 'lad3', 'ladw', 'd2'], ['septal', 'anterior']], L: ['stemi_ant', ['lad2', 'lad3', 'ladw', 'd2'], ['septal', 'anterior']] },
+  mlad: { n: 3, label: 'Mid LAD', xy: [334, 396], by: { R: ['stemi_ant', ['lad2', 'lad3', 'ladw', 'd2'], ['septal', 'anterior']], C: ['stemi_ant', ['lad2', 'lad3', 'ladw', 'd2'], ['septal', 'anterior']], L: ['stemi_ant', ['lad2', 'lad3', 'ladw', 'd2'], ['septal', 'anterior']] },
     note: '<b>Mid LAD</b>, after the first diagonal: anterior (anteroseptal) STEMI. ST elevation in V1–V4, maximal V2–V3, without I and aVL because the first diagonal still fills, and usually no inferior reciprocal change.' },
-  dlad: { n: 4, label: 'Distal LAD (wraps round the apex)', xy: [144, 186], by: { R: ['stemi_wrap', ['lad3', 'ladw'], ['anterior', 'inferior']], C: ['stemi_wrap', ['lad3', 'ladw'], ['anterior', 'inferior']], L: ['stemi_wrap', ['lad3', 'ladw'], ['anterior', 'inferior']] },
+  dlad: { n: 4, label: 'Distal LAD (wraps round the apex)', xy: [374, 486], by: { R: ['stemi_wrap', ['lad3', 'ladw'], ['anterior', 'inferior']], C: ['stemi_wrap', ['lad3', 'ladw'], ['anterior', 'inferior']], L: ['stemi_wrap', ['lad3', 'ladw'], ['anterior', 'inferior']] },
     note: '<b>Distal LAD that wraps round the apex</b> onto the inferior wall: ST elevation in the anterior chest leads <i>and</i> in II, III and aVF, with no reciprocal depression. It can look like two infarcts or like pericarditis.' },
-  d1: { n: 5, label: 'First diagonal', xy: [148, 142], by: { R: ['stemi_lat', ['d1'], ['lateral']], C: ['stemi_lat', ['d1'], ['lateral']], L: ['stemi_lat', ['d1'], ['lateral']] },
+  d1: { n: 5, label: 'First diagonal', xy: [366, 404], by: { R: ['stemi_lat', ['d1'], ['lateral']], C: ['stemi_lat', ['d1'], ['lateral']], L: ['stemi_lat', ['d1'], ['lateral']] },
     note: '<b>First diagonal</b> (high lateral wall): ST elevation in I and aVL, often small, with more obvious reciprocal depression in III and aVF. Sometimes V2 rises too ("South African flag" pattern: elevation in I, aVL and V2, depression in III).' },
-  plcx: { n: 6, label: 'Proximal circumflex', xy: [134, 77], by: {
+  plcx: { n: 6, label: 'Proximal circumflex', xy: [334, 289], by: {
     R: ['stemi_postlat', ['lcx1', 'lcx2', 'om1', 'om2'], ['lateral', 'posterior']], C: ['stemi_postlat', ['lcx1', 'lcx2', 'om1', 'om2', 'lcx3', 'pl'], ['lateral', 'posterior']], L: ['stemi_infpostlat', ['lcx1', 'lcx2', 'om1', 'om2', 'lcx3', 'pda', 'pl'], ['inferior', 'lateral', 'posterior']] },
     note: '<b>Proximal circumflex.</b> The circumflex territory (lateral and posterior walls) is "electrically silent" on the standard 12 leads: elevation in I, aVL, V5–V6 may be small, and the posterior wall shows only as ST depression in V1–V3. Up to a third of circumflex occlusions miss the STEMI criteria, so record V7–V9. In a left-dominant heart the inferior wall is included too, typically with ST elevation in II greater than in III.' },
-  om: { n: 7, label: 'Obtuse marginal', xy: [158, 118], by: { R: ['stemi_lowlat', ['om1'], ['lateral']], C: ['stemi_lowlat', ['om1'], ['lateral']], L: ['stemi_lowlat', ['om1'], ['lateral']] },
+  om: { n: 7, label: 'Obtuse marginal', xy: [370, 333], by: { R: ['stemi_lowlat', ['om1'], ['lateral']], C: ['stemi_lowlat', ['om1'], ['lateral']], L: ['stemi_lowlat', ['om1'], ['lateral']] },
     note: '<b>Obtuse marginal</b> (a circumflex branch to the lateral wall): ST elevation in V5–V6 and I, sometimes aVL and II, with reciprocal depression in V1–V2.' },
-  dlcx: { n: 8, label: 'Distal circumflex', xy: [242, 97], by: { C: ['stemi_post', ['lcx3', 'pl'], ['posterior']], L: ['stemi_infpost', ['lcx3', 'pda', 'pl'], ['inferior', 'posterior']] },
+  dlcx: { n: 8, label: 'Distal circumflex', xy: [650, 330], by: { C: ['stemi_post', ['lcx3', 'pl'], ['posterior']], L: ['stemi_infpost', ['lcx3', 'pda', 'pl'], ['inferior', 'posterior']] },
     note: '<b>Distal circumflex.</b> In a co-dominant heart it gives the posterolateral branches: isolated posterior STEMI. In a left-dominant heart it also gives the PDA: inferoposterior STEMI, from the circumflex rather than the RCA.' },
-  prca: { n: 9, label: 'Proximal RCA (before the RV branches)', xy: [64, 82], by: {
+  prca: { n: 9, label: 'Proximal RCA (before the RV branches)', xy: [121, 334], by: {
     R: ['stemi_infrv', ['rca1', 'rvb', 'rca2', 'rca3', 'pda', 'pl'], ['inferior', 'rv']], C: ['stemi_infrv', ['rca1', 'rvb', 'rca2', 'rca3', 'pda'], ['inferior', 'rv']], L: ['stemi_rvonly', ['rca1', 'rvb', 'rca2'], ['rv']] },
     note: '<b>Proximal RCA</b>, before the right ventricular branches: inferior STEMI <i>plus</i> right ventricular infarction. ST elevation in III greater than II, ST elevation in V1, and ≥ 0.5 mm in V4R (≥ 1 mm in men under 30). The RV becomes preload-dependent: avoid nitrates, give fluid for hypotension. The SA and AV nodal arteries usually come from the RCA, so watch for bradycardia and heart block. In a left-dominant heart the small RCA supplies only the RV, giving isolated RV infarction: ST elevation in V1 and V4R (and sometimes V2–V3, mimicking an anterior STEMI) without inferior elevation.' },
-  drca: { n: 10, label: 'Mid / distal RCA', xy: [50, 146], by: { R: ['stemi_inf', ['rca2', 'rca3', 'pda', 'pl'], ['inferior']], C: ['stemi_inf', ['rca2', 'rca3', 'pda'], ['inferior']] },
+  drca: { n: 10, label: 'Mid / distal RCA', xy: [92, 432], by: { R: ['stemi_inf', ['rca2', 'rca3', 'pda', 'pl'], ['inferior']], C: ['stemi_inf', ['rca2', 'rca3', 'pda'], ['inferior']] },
     note: '<b>Mid or distal RCA</b>, after the RV branches: inferior STEMI. ST elevation in II, III and aVF (III greater than II points to the RCA) with reciprocal depression in aVL, which is often the earliest and most sensitive sign. Watch for AV block.' },
-  pl: { n: 11, label: 'Posterolateral branch (from the RCA)', xy: [248, 120], by: { R: ['stemi_post', ['pl'], ['posterior']] },
+  pl: { n: 11, label: 'Posterolateral branch (from the RCA)', xy: [712, 436], by: { R: ['stemi_post', ['pl'], ['posterior']] },
     note: '<b>Posterolateral branch</b> of a dominant RCA: isolated posterior STEMI. ST depression in V1–V3 with upright T waves, and ST elevation in V7–V9.' },
 };
 // territory shortcuts: the usual culprit site for each territory and dominance
@@ -1706,65 +1706,57 @@ const TERRS = [
   { label: 'Anterior + inferior', cols: ['anterior', 'inferior'], site: 'dlad' },
   { label: 'aVR + diffuse ST depression', cols: ['lm'], site: 'lm' },
 ];
-// segments: key -> [[path, width, only?], ...]   (only: which dominance shows this path, e.g. 'R' or 'CL')
+// segments: key -> [[points, width, only?], ...] in the 880 x 620 drawing space (front panel x 0-430, back panel x 450-880).
+// only: which dominance shows this piece, e.g. 'R' or 'CL'. Arteries are redrawn over the DBCLS heart (its own arteries removed).
+const B = 450; // x offset of the back panel
+const bk = (pts) => pts.map(([x, y]) => [x + B, y]);
 const SEGS = {
-  lm: [['M96 71 C104 71 112 73 120 77', 5]],
-  lad1: [['M120 77 C122 84 124 91 126 98', 4.4]], lad2: [['M126 98 C129 112 131 126 135 140', 3.8]],
-  lad3: [['M135 140 C139 160 143 182 148 202', 3]],
-  ladw: [['M148 202 C150 207 154 208 157 205', 2.2], ['M242 207 C244 201 245 197 246 192', 2.2]],
-  d1: [['M126 98 C134 108 140 120 146 134 C149 142 150 150 151 158', 3]], d2: [['M135 140 C143 146 150 154 155 164', 2.4]],
-  sep: [['M124 89 L115 96 M128 108 L119 115 M131 124 L122 131', 1.6]],
-  lcx1: [['M120 77 C130 75 140 77 149 82', 4]],
-  lcx2: [['M149 82 C157 88 162 96 167 106', 3.4], ['M199 89 C206 91 212 93 218 95', 3.4]],
-  om1: [['M150 84 C156 102 160 122 163 142 C164 152 165 160 165 168', 2.8]],
-  om2: [['M163 99 C167 110 169 121 170 132', 2.4], ['M218 95 C216 110 214 124 213 138', 2.4]],
-  lcx3: [['M218 95 C234 98 250 98 266 94', 3]],
-  rca1: [['M80 73 C68 77 58 88 53 104 C51 110 50 115 50 120', 4.4]],
-  rvb: [['M50 120 C64 126 80 134 96 150 C104 158 110 166 114 174', 2.4]],
-  rca2: [['M50 120 C48 140 52 160 64 176 C70 184 76 190 84 194', 3.8], ['M338 97 C330 96 318 96 306 96', 3.6]],
-  rca3: [['M306 96 C292 98 280 97 266 94', 3.2]],
-  pda: [['M266 94 C265 120 263 150 260 176 C259 184 258 190 256 196', 2.8]],
-  pl: [['M266 94 C258 104 250 114 244 128 C240 138 238 146 236 154', 2.6, 'R'], ['M242 97 C240 110 236 124 232 140 C230 148 229 154 228 160', 2.6, 'CL']],
+  lm: [[[[228, 250], [262, 258], [290, 270], [305, 280]], 9]],
+  lad1: [[[[305, 280], [312, 300], [318, 322], [321, 345], [322, 360]], 8]],
+  lad2: [[[[322, 360], [330, 390], [342, 415], [350, 432]], 7]],
+  lad3: [[[[350, 432], [362, 458], [372, 482], [383, 505], [390, 525], [392, 538]], 6]],
+  ladw: [[[[392, 538], [386, 546], [372, 549], [358, 548]], 4.5], [bk([[48, 528], [66, 520], [82, 508], [94, 494]]), 4.5]],
+  d1: [[[[323, 362], [340, 375], [356, 392], [376, 416]], 5]],
+  d2: [[[[349, 430], [368, 445], [388, 462]], 4.5]],
+  sep: [[[[322, 362], [312, 382], [304, 402], [301, 426], [306, 452]], 4]],
+  lcx1: [[[[305, 280], [325, 287], [340, 293], [350, 301]], 7.5]],
+  lcx2: [[[[350, 301], [372, 300], [398, 308]], 6.5], [bk([[82, 262], [110, 280], [140, 298]]), 6.5]],
+  om1: [[[[352, 304], [366, 324], [378, 348], [388, 378]], 5]],
+  om2: [[bk([[140, 298], [126, 328], [108, 366], [88, 404], [72, 440]]), 5]],
+  lcx3: [[bk([[140, 298], [170, 314], [200, 330], [228, 346], [252, 362]]), 6, 'CL'], [bk([[252, 362], [276, 380], [298, 402], [312, 422], [318, 440]]), 6, 'L']],
+  rca1: [[[[150, 292], [140, 305], [125, 330], [112, 358], [103, 385]], 8.5], [[[132, 340], [155, 347], [180, 346], [200, 350], [216, 360]], 3.5]],
+  rvb: [[[[104, 386], [130, 400], [156, 414], [186, 425], [210, 436], [226, 450]], 4.5]],
+  rca2: [[[[103, 385], [96, 412], [91, 440], [82, 465], [64, 482]], 8], [[[91, 444], [112, 476], [145, 493], [185, 518], [240, 540]], 4.5], [bk([[402, 398], [372, 416], [345, 428]]), 7.5]],
+  rca3: [[bk([[345, 428], [330, 434], [318, 440]]), 7]],
+  pda: [[bk([[318, 440], [322, 468], [310, 494], [282, 514], [244, 532]]), 5.5]],
+  pl: [[bk([[318, 440], [292, 428], [264, 438], [242, 460], [228, 490]]), 4.5, 'R'], [bk([[252, 362], [242, 390], [228, 422], [216, 458]]), 4.5, 'CL']],
+};
+const smooth = (p, pre, post) => { // Catmull-Rom through the points, as cubic Béziers; pre/post continue the curve from a joining piece
+  let d = `M${p[0][0]} ${p[0][1]}`;
+  for (let i = 0; i < p.length - 1; i++){
+    const a = p[i - 1] || pre || p[i], b = p[i], c = p[i + 1], e = p[i + 2] || (i === p.length - 2 && post) || c;
+    d += ` C${(b[0] + (c[0] - a[0])/6).toFixed(1)} ${(b[1] + (c[1] - a[1])/6).toFixed(1)} ${(c[0] - (e[0] - b[0])/6).toFixed(1)} ${(c[1] - (e[1] - b[1])/6).toFixed(1)} ${c[0]} ${c[1]}`;
+  }
+  return d;
 };
 const POSTERIOR = [];
+// the drawing: DBCLS "Coronary arteries anterior / posterior view" (CC BY 4.0), with the arteries removed and redrawn so they can change
 function corSVG(){
-  let s = `<svg class="cor" viewBox="0 0 360 236" role="group" aria-label="Illustration of the coronary arteries, seen from the front and from behind, with numbered occlusion sites">
-  <defs><radialGradient id="corBody" cx="45%" cy="40%" r="70%"><stop offset="0" stop-color="#f6d3c2"/><stop offset="1" stop-color="#dfa08b"/></radialGradient>
-  <radialGradient id="corLV" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#eebaa6"/><stop offset="1" stop-color="#cf8a74"/></radialGradient></defs>
-  <rect x="0" y="0" width="360" height="236" rx="8" class="bg"/><line x1="180" y1="14" x2="180" y2="214" class="div"/>`;
-  // front view
-  s += `<g class="anat">
-    <path class="vein" d="M44 18 L60 18 L60 66 L44 70 Z"/>
-    <path class="aorta" d="M76 72 C74 50 76 30 92 22 C106 15 124 20 128 34 L116 38 C112 30 104 28 98 32 C90 38 92 54 94 72 Z"/>
-    <path class="aorta" d="M100 22 l-2 -9 l6 -1 l2 9 Z M110 22 l2 -9 l6 1 l-2 9 Z"/>
-    <path class="body" d="M40 72 C30 92 28 128 40 156 C54 186 96 206 138 206 C158 206 170 192 170 170 C170 138 162 104 150 84 C140 72 118 68 100 72 C82 70 56 66 40 72 Z"/>
-    <path class="ra" d="M40 72 C30 92 28 128 40 156 C46 150 54 138 56 120 C58 100 58 84 56 70 Z"/>
-    <path class="lv" d="M126 76 C136 110 144 160 148 204 C160 204 170 192 170 170 C170 138 162 104 150 84 C142 77 134 74 126 76 Z"/>
-    <path class="pa" d="M102 74 C104 60 110 50 118 42 L134 48 C126 56 121 64 120 74 Z"/>
-    <path class="laa" d="M136 72 C142 63 154 63 158 72 C154 77 146 79 139 78 Z"/>
-    <path class="fat" d="M74 72 C58 84 50 108 48 136 C47 154 54 170 70 184 M124 77 C130 108 138 150 148 204 M120 77 C136 74 152 80 164 96"/>
-  </g>`;
-  // back view (seen from behind: the left ventricle is on the left)
-  s += `<g class="anat">
-    <path class="vein" d="M304 18 L318 18 L318 42 L304 42 Z M312 80 L326 80 L328 100 L314 100 Z"/>
-    <path class="pv" d="M226 44 L208 40 M226 60 L208 62 M282 44 L296 36 M282 60 L297 58"/>
-    <path class="body" d="M200 84 C194 116 198 156 220 184 C236 202 256 210 270 206 C290 200 318 178 330 150 C340 124 338 98 328 84 Z"/>
-    <path class="lv" d="M200 84 L262 84 C262 120 258 166 250 206 C238 200 226 192 218 182 C198 156 194 116 200 84 Z"/>
-    <path class="la" d="M224 36 C236 28 268 28 284 36 C292 44 290 64 280 74 L230 74 C220 64 218 46 224 36 Z"/>
-    <path class="ra" d="M288 44 C302 36 320 40 326 54 C330 66 326 78 318 84 L286 84 C282 70 283 54 288 44 Z"/>
-    <path class="fat" d="M200 88 C240 94 300 94 334 88 M266 92 C264 130 258 170 250 204"/>
-    <path class="cs" d="M206 98 C236 103 262 104 296 100"/>
-  </g>`;
-  for (const [k, list] of Object.entries(SEGS)) for (const [d, w, only] of list) s += `<path class="vo" data-s="${k}" d="${d}" style="--w:${w}px"${only ? ` data-only="${only}"` : ''}/>`;
-  for (const [k, list] of Object.entries(SEGS)) for (const [d, w, only] of list) s += `<path class="v" data-s="${k}" d="${d}" style="--w:${w}px"${only ? ` data-only="${only}"` : ''}/>`;
-  const L = [['Aorta', 66, 34, 'g'], ['SVC', 52, 14, 'g'], ['PA', 136, 40, 'g'], ['RA', 40, 112, 'c'], ['RV', 96, 112, 'c'], ['LV', 160, 188, 'c'],
-    ['RCA', 34, 140, 'v'], ['LM', 108, 86, 'v'], ['LAD', 128, 176, 'v'], ['D1', 157, 150, 'v'], ['D2', 160, 172, 'v'], ['LCx', 160, 74, 'v'], ['OM', 173, 124, 'v'], ['RV br.', 92, 162, 'v'],
-    ['LA', 254, 52, 'c'], ['RA', 306, 64, 'c'], ['LV', 222, 196, 'c'], ['RV', 302, 158, 'c'], ['crux', 266, 82, 'g'], ['coronary sinus (vein)', 292, 123, 'g'],
-    ['LCx', 222, 106, 'v'], ['RCA', 328, 110, 'v'], ['PDA', 274, 158, 'v'], ['PL', 229, 170, 'v']];
+  let s = `<svg class="cor" viewBox="0 0 880 622" role="group" aria-label="Cartoon of the heart from the front and from behind with the coronary arteries, and numbered occlusion sites">
+  <rect x="0" y="0" width="880" height="622" rx="14" class="bg"/><line x1="440" y1="24" x2="440" y2="560" class="div"/>
+  <image href="img/cor-front.webp" x="0" y="0" width="430" height="574"/><image href="img/cor-back.webp" x="${B}" y="0" width="430" height="574"/>`;
+  const all = Object.values(SEGS).flat().map(q => q[0]), eq = (u, v) => u[0] === v[0] && u[1] === v[1];
+  const join = (p) => { const a = all.find(q => q !== p && eq(q[q.length - 1], p[0])), b = all.find(q => q !== p && eq(q[0], p[p.length - 1])); return smooth(p, a && a[a.length - 2], b && b[1]); };
+  const paths = (cls) => { let o = ''; for (const [k, list] of Object.entries(SEGS)) for (const [p, w, only] of list) o += `<path class="${cls}" data-s="${k}" d="${join(p)}" style="--w:${w}px"${only ? ` data-only="${only}"` : ''}/>`; return o; };
+  s += paths('vo') + paths('v');
+  const L = [['Aorta', 205, 118, 'g'], ['SVC', 55, 175, 'g'], ['Pulmonary artery', 330, 130, 'g'], ['RA', 60, 330, 'c'], ['RV', 190, 480, 'c'], ['LV', 300, 520, 'c'],
+    ['RCA', 62, 402, 'v'], ['LM', 252, 240, 'v'], ['LAD', 402, 520, 'v'], ['D1', 394, 420, 'v'], ['D2', 398, 476, 'v'], ['LCx', 344, 274, 'v'], ['OM', 410, 384, 'v'], ['RV branch', 200, 418, 'v'],
+    ['LA', B + 205, 272, 'c'], ['RA', B + 395, 300, 'c'], ['LV', B + 140, 480, 'c'], ['RV', B + 380, 470, 'c'], ['crux', B + 290, 462, 'g'],
+    ['LCx', B + 96, 252, 'v'], ['OM', B + 60, 420, 'v'], ['RCA', B + 392, 388, 'v'], ['PDA', B + 300, 520, 'v'], ['PL', B + 214, 430, 'v']];
   s += L.map(([t, x, y, c]) => `<text x="${x}" y="${y}" class="t${c}">${t}</text>`).join('');
-  s += `<text x="90" y="229" class="ttl">Front</text><text x="270" y="229" class="ttl">Back, seen from behind</text>`;
-  s += `<text x="270" y="218" class="tdom" data-only="R">The RCA reaches the crux and gives the PDA and PL</text><text x="270" y="218" class="tdom" data-only="C">PDA from the RCA, PL branches from the circumflex</text><text x="270" y="218" class="tdom" data-only="L">The circumflex reaches the crux and gives the PDA</text>`;
-  for (const [k, st] of Object.entries(SITES)) s += `<g class="site" data-k="${k}" tabindex="0" role="button" aria-pressed="false" aria-label="${st.n}: block the ${st.label}"><circle class="hit" cx="${st.xy[0]}" cy="${st.xy[1]}" r="11"/><circle cx="${st.xy[0]}" cy="${st.xy[1]}" r="6.2"/><text x="${st.xy[0]}" y="${st.xy[1] + 2.6}">${st.n}</text></g>`;
+  s += `<text x="215" y="604" class="ttl">Front</text><text x="${B + 215}" y="604" class="ttl">Back, seen from behind</text>`;
+  s += `<text x="${B + 215}" y="578" class="tdom" data-only="R">The RCA reaches the crux and gives the PDA and PL</text><text x="${B + 215}" y="578" class="tdom" data-only="C">PDA from the RCA, PL branches from the circumflex</text><text x="${B + 215}" y="578" class="tdom" data-only="L">The circumflex reaches the crux and gives the PDA</text>`;
+  for (const [k, st] of Object.entries(SITES)) s += `<g class="site" data-k="${k}" tabindex="0" role="button" aria-pressed="false" aria-label="${st.n}: block the ${st.label}"><circle class="hit" cx="${st.xy[0]}" cy="${st.xy[1]}" r="22"/><circle cx="${st.xy[0]}" cy="${st.xy[1]}" r="12.5"/><text x="${st.xy[0]}" y="${st.xy[1] + 5}">${st.n}</text></g>`;
   return s + `</svg>`;
 }
 // colour-coded lead map; ST elevation leads take the colour of their territory
@@ -1784,7 +1776,7 @@ function makeTerritories(){
   const st = { dom: 'R', site: 'mlad' };
   box.innerHTML = `<div class="fig" style="margin-bottom:0;border-bottom:0;border-radius:var(--r) var(--r) 0 0"><div class="fig-head"><h4>Block a coronary artery</h4><label>Anatomy <select class="dom">${Object.entries(DOM).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label></div>
     <div class="opts terrbtns" role="group" aria-label="Territories"><b style="font-size:13px;align-self:center;margin-right:4px">Territory</b>${TERRS.map((t, i) => `<button type="button" data-t="${i}"><span class="dots">${t.cols.map(c => `<i style="background:${TCOL[c]}"></i>`).join('')}</span>${t.label}</button>`).join('')}</div>
-    <div class="terr"><div>${corSVG()}<p class="domnote" style="font-size:12.5px;color:var(--muted);margin:4px 0 0"></p><p style="font-size:12.5px;color:var(--muted);margin:4px 0 10px">Left: the heart from the front. Right: the same heart from behind, so the left ventricle is on the left of that picture. Numbered circles are common occlusion sites: tap or click one to block the artery there, and every vessel beyond the block turns grey. Change the anatomy above to see the right coronary or the circumflex take over the back of the heart.</p></div>
+    <div class="terr"><div>${corSVG()}<p class="domnote" style="font-size:12.5px;color:var(--muted);margin:4px 0 0"></p><p style="font-size:12.5px;color:var(--muted);margin:4px 0 10px">Left: the heart from the front. Right: the same heart from behind, so the left ventricle is on the left of that picture. Numbered circles are common occlusion sites: tap or click one to block the artery there, and every vessel beyond the block turns grey. Change the anatomy above to see the right coronary or the circumflex take over the back of the heart.</p><p class="credit">Heart drawings adapted from <a href="https://commons.wikimedia.org/wiki/File:202410_Coronary_arteries_anterior_view.svg" target="_blank" rel="noopener">Coronary arteries, anterior</a> and <a href="https://commons.wikimedia.org/wiki/File:202410_Coronary_arteries_posterior_view.svg" target="_blank" rel="noopener">posterior view</a> by DBCLS (TogoTV), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. The arteries were removed and redrawn.</p></div>
     <div>${leadMapHTML()}<div class="legend">${Object.entries(TCOL).filter(([k]) => k !== 'lm').map(([k, c]) => `<i style="--c:${c}">${TNAME[k]}</i>`).join('')}<i style="--c:var(--surface);--b:var(--info)">↓ Reciprocal ST depression</i></div>
     <p class="tnote" style="font-size:14px;margin:10px 0 0"></p></div></div></div>`;
   const fig = makeFig({ type: '12', title: '12-lead for this blockage', hideOpts: true, opts,

@@ -173,6 +173,7 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .lmsvg .qok{ fill:none; stroke:var(--ok); stroke-width:3; } .lmsvg .qbad{ fill:none; stroke:var(--accent); stroke-width:3; } .lmsvg .qln{ stroke:var(--accent); stroke-width:1.5; stroke-dasharray:4 3; }
 .lminfo .ok{ color:var(--ok); } .lminfo .bad{ color:var(--accent); } .lminfo .muted{ color:var(--muted); }
 .lplace .qbtn{ font-weight:600; border-color:var(--accent); }
+.rqbox{ padding:10px 14px 0; } .rqbox p{ margin:0 0 8px; font-size:14px; } .rqbox .opts{ padding:0 0 8px; } .rqbox .opts button[disabled]{ opacity:.45; cursor:not-allowed; text-decoration:line-through; }
 .heartbox{ background:var(--mon-bg); display:flex; flex-wrap:wrap; gap:6px 18px; align-items:center; padding:8px 14px 12px; border-top:1px solid #163128; }
 .heartbox canvas{ flex:1 1 300px; max-width:540px; display:block; }
 .heartbox .hcap{ flex:1 1 220px; color:var(--mon-text); font:500 12.5px/1.55 var(--font-mono); }
@@ -393,7 +394,7 @@ function drawFig(f){
   const sp = f.speed || 25, gain = f.gain || 10;
   // On phones a standard 4-column 12-lead is too wide to read, so it is stacked: limb leads (first 5 s) above
   // chest leads (next 5 s), then the rhythm strip in two halves. Same time scale, half the width.
-  const compact = is12 && wrap.clientWidth < 560 && !f.qtZoom && !f.lead15 && !f.opt.extra && !(f.ladder && !f.live);
+  const compact = is12 && wrap.clientWidth < 560 && !f.rateDemo && !f.qtZoom && !f.lead15 && !f.opt.extra && !(f.ladder && !f.live);
   const W = compact ? wrap.clientWidth : Math.max(is12 ? 780 : 680, wrap.clientWidth);
   const secs = f.secs || 250/sp, colDur = secs/4, half = secs/2, MMW = X0MM + (compact ? half : secs)*sp + 4;
   const pxmm = W / MMW;
@@ -478,6 +479,7 @@ function drawFig(f){
     const yr = (topPad + rowsAll.length*rowH + rowH*0.6)*pxmm; drawCal(yr);
     g.strokeStyle = ink; g.lineWidth = Math.max(1, pxmm*0.32); trace(LI.II, 0, secs, yr);
     g.fillStyle = ink; g.fillText('II rhythm', X(0) + 4, yr - 13.2*pxmm); yLast = yr;
+    if (f.rateDemo) rateDemo(g, f, X, yr, pxmm, secs, sp, H, 15);
     if (f.qtZoom){ f.qm = qtMeasure(f, f.zLead || 'II');
       if (f.qm){ const q = f.qm, isV5 = q.lead === 'V5', yc = isV5 ? (topPad + 1*rowH + rowH*0.62)*pxmm : yr;
         g.save(); g.strokeStyle = '#1f5f9e'; g.lineWidth = 2; g.strokeRect(X(q.on - 0.06), yc - 15*pxmm, X(q.r2 + 0.06) - X(q.on - 0.06), 22*pxmm);
@@ -553,7 +555,7 @@ function annotate(g, f, X, yb, pxmm, ink){
 
 
 /* worked examples for the rate chapter: 300 sequence on thick lines, 1500 small squares, count × 6 */
-function rateDemo(g, f, X, yb, mm, secs, sp, H){
+function rateDemo(g, f, X, yb, mm, secs, sp, H, top){
   const blue = '#1f5f9e', sim = f.sim;
   const peaks = sim.ven.filter(v => v.m && v.t >= 0 && v.t <= secs).map(v => v.t + v.m.D*0.42).filter(t => t >= 0.02 && t <= secs - 0.02);
   if (peaks.length < 2) return;
@@ -561,7 +563,7 @@ function rateDemo(g, f, X, yb, mm, secs, sp, H){
   g.save(); g.font = `600 ${fs}px ${css('--font-mono')}`; g.textAlign = 'center'; g.fillStyle = blue; g.strokeStyle = blue;
   const Wc = parseFloat(g.canvas.style.width);
   const box = (txt, x, y) => { const w = g.measureText(txt).width; x = Math.max(w/2 + 6, Math.min(Wc - w/2 - 6, x)); g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.93)'; g.fillRect(x - w/2 - 4, y - fs, w + 8, fs + 6); g.fillStyle = blue; g.fillText(txt, x, y); };
-  const yTop = yb - 26*mm, yLow = yb + 8*mm;
+  const yTop = yb - (top || 26)*mm, yLow = yb + 8*mm;
   if (f.rateDemo === 'boxes' || f.rateDemo === 'small'){
     // choose the R wave that sits closest to a thick (5 mm) line, as you would on paper
     let best = null;
@@ -575,7 +577,7 @@ function rateDemo(g, f, X, yb, mm, secs, sp, H){
     if (f.rateDemo === 'boxes'){
       const seq = [300, 150, 100, 75, 60, 50];
       g.setLineDash([4, 3]); g.lineWidth = 1.4;
-      seq.forEach((r, k) => { const x = X(t0 + 0.2*(k + 1)); if (x > X(secs)) return; g.beginPath(); g.moveTo(x, yTop + 4*mm); g.lineTo(x, yLow); g.stroke(); box(String(r), x, yTop); });
+      seq.forEach((r, k) => { const x = X(t0 + 0.2*(k + 1)); if (x > X(secs)) return; g.beginPath(); g.moveTo(x, yTop + 4*mm); g.lineTo(x, yLow); g.stroke(); box(String(r), x, yTop - (0.2*sp*mm < fs*2.4 && k % 2 ? fs + 4 : 0)); });
       g.setLineDash([]);
       const n = rr/0.2, rate = Math.round(60/rr);
       const lo = Math.floor(n), hi = Math.ceil(n);
@@ -1041,11 +1043,53 @@ function makeFig(spec){
   }
   f.select = select; f.rebuild = rebuild;
   if (spec.hex) bindWheel(f);
+  if (spec.rateQuiz) rateQuizSetup(f);
   FIGS.push(f);
-  return { el, f, init(){ select(spec.start || 0); } };
+  return { el, f, init(){ if (spec.rateQuiz) f.rqNew(); else select(spec.start || 0); } };
 }
 
 
+/* ---------- "Now you try" rate practice: random sinus or AF, answer and method overlays on demand ---------- */
+function rateQuizSetup(f){
+  const el = f.el, head = $('.fig-head', el);
+  $('.lad', el).parentElement.hidden = true; $('.rev', el).hidden = true; $('.new', el).hidden = true;
+  head.insertAdjacentHTML('beforeend', `<button type="button" class="btn rq-new">New random ECG</button><button type="button" class="btn primary rq-ans">Show answer</button>`);
+  head.insertAdjacentHTML('afterend', `<div class="rqbox" hidden><p class="rq-a"></p><div class="opts rq-m" role="group" aria-label="Show a method on the rhythm strip"></div><p class="rq-why"></p></div>`);
+  const M = [['boxes', 'Large squares (300 ÷)'], ['small', 'Small squares (1500 ÷)'], ['rr', 'R–R interval (60 ÷)'], ['count', 'Count × 6']];
+  const box = $('.rqbox', el);
+  function peaks(sim){ return sim.ven.filter(v => v.m && v.t >= 0 && v.t <= 10).map(v => v.t); }
+  f.rqNew = () => {
+    let opt, seed, n = 0;
+    for (;;){
+      seed = 1 + Math.floor(Math.random()*1e6);
+      if (Math.random() < 0.6){ opt = { label: 'Random', r: 'sinus', set: { rate: 40 + Math.floor(Math.random()*81), rsa: 0 } }; break; }
+      opt = { label: 'Random', r: 'af', set: { avnERP: Math.round(230 + Math.random()*560) } };
+      const sim = new Sim(mkP(opt), seed, -9); sim.advance(10.6);
+      const c = peaks(sim).length*6; if ((c >= 40 && c <= 120) || ++n > 30) break;
+    }
+    f.seed = seed; f.opts[0] = opt; f.rateDemo = null; box.hidden = true; $('.rq-ans', el).textContent = 'Show answer';
+    f.select(0); f.seed = seed; f.rebuild();
+  };
+  function showAnswer(){
+    const af = f.P.rhythm === 'af', p = peaks(f.sim), rr = []; for (let i = 1; i < p.length; i++) rr.push(p[i] - p[i-1]);
+    const mean = rr.reduce((a, b) => a + b, 0)/rr.length, count = p.length;
+    $('.rq-a', box).innerHTML = af
+      ? `<b>Atrial fibrillation, ventricular rate about ${count*6} /min</b> (${count} QRS complexes in 10 s × 6). The R–R interval varies from ${Math.round(Math.min(...rr)*1000)} to ${Math.round(Math.max(...rr)*1000)} ms.`
+      : `<b>Sinus rhythm, ${Math.round(60/mean)} /min</b> (R–R ${Math.round(mean*1000)} ms). ${Math.round(60/mean) < 60 ? 'Sinus bradycardia.' : Math.round(60/mean) > 100 ? 'Sinus tachycardia.' : 'Normal rate.'}`;
+    $('.rq-m', box).innerHTML = `<b style="font-size:13px;align-self:center;margin-right:4px">Show the method</b>` + M.map(([k, l]) => `<button type="button" data-m="${k}"${af && k !== 'count' ? ' disabled aria-disabled="true" title="Not valid in an irregular rhythm"' : ''}>${l}</button>`).join('');
+    $('.rq-why', box).innerHTML = af
+      ? `<b>Why only "count × 6" works here:</b> the large-square, small-square and R–R methods all measure the gap between <i>one</i> pair of beats and assume every gap is the same. In AF each gap is different: on this strip the gaps would give anything from ${Math.round(60/Math.max(...rr))} to ${Math.round(60/Math.min(...rr))} /min depending on which pair you pick. Counting every QRS over the full 10 seconds averages them out.`
+      : `In a regular rhythm all four methods agree (within a few beats per minute). Count × 6 is the least precise at slow rates, because one beat more or less changes the answer by 6.`;
+    box.hidden = false; $('.rq-ans', el).textContent = 'Hide answer';
+    box.querySelectorAll('[data-m]:not([disabled])').forEach(b => b.addEventListener('click', () => {
+      f.rateDemo = f.rateDemo === b.dataset.m ? null : b.dataset.m;
+      box.querySelectorAll('[data-m]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.m === f.rateDemo)));
+      drawFig(f);
+    }));
+  }
+  $('.rq-new', el).addEventListener('click', f.rqNew);
+  $('.rq-ans', el).addEventListener('click', () => { if (box.hidden) showAnswer(); else { box.hidden = true; f.rateDemo = null; drawFig(f); $('.rq-ans', el).textContent = 'Show answer'; } });
+}
 /* ---------- live-strip extras: sim hooks, timed events, action buttons, annotations ---------- */
 RHYTHMS.avrt = Object.assign({}, RHYTHMS.avnrt, { name: 'Orthodromic AVRT', preset: { vrate: 195 } });
 function hookSim(sim, f){
@@ -2197,7 +2241,7 @@ const CH = [
 <div class="key"><b>Normal ranges</b>Adult resting rate 60–100 /min. Below 60 is <b>bradycardia</b>, above 100 is <b>tachycardia</b>. Many cardiologists accept 50–60 as normal at rest, especially in fit people and during sleep.</div>
 <p>Atria and ventricles can beat at different rates (for example in flutter or complete heart block). Count P waves for the atrial rate and QRS complexes for the ventricular rate.</p>
 <div data-fig="3"></div>
-<p>Practise: use the calipers (click twice on two R waves) and check your rate against the measurement panel.</p>`,
+<p>Each <b>Now you try</b> ECG above is random: press <b>New random ECG</b> as often as you like.</p>`,
   figs: [
     { type: 'strip', title: 'Worked example: the 300, 150, 100 method (5 s, enlarged)', rateDemo: 'boxes', secs: 5, opts: [
       { label: 'Rate 75', set: { rate: 75, rsa: 0, noise: 0, wander: 0 } }, { label: 'Rate 100', set: { rate: 100, rsa: 0, noise: 0, wander: 0 } }, { label: 'Rate 150 (flutter 2:1)', r: 'flutter' }, { label: 'Rate 60', set: { rate: 60, rsa: 0, noise: 0, wander: 0 } }, { label: 'In between (88)', set: { rate: 88, rsa: 0, noise: 0, wander: 0 } }],
@@ -2208,11 +2252,7 @@ const CH = [
     { type: 'strip', title: 'Worked example: count the complexes', rateDemo: 'count', opts: [
       { label: 'Atrial fibrillation', r: 'af', set: { avnERP: 320, noise: 0, wander: 0 } }, { label: 'AF, faster', r: 'af', set: { avnERP: 230, noise: 0, wander: 0 } }, { label: 'Regular 72', set: { rate: 72, noise: 0, wander: 0 } }],
       note: 'Count every QRS on the 10-second strip and multiply by 6. In an irregular rhythm the box methods would give a different answer for every pair of beats.' },
-    { type: '12', live: true, hideHR: true, title: 'Now you try', opts: [
-    { label: 'Regular, adjustable', sliders: [{ key: 'rate', label: 'Change the rate', min: 30, max: 180, step: 1, unit: '/min', hide: true }], note: 'Move the slider (the value is hidden), work out the rate with the 300 and 1500 methods, then press Show measurements to check.' },
-    { label: 'Mystery rate A', set: { rate: 46 } },
-    { label: 'Mystery rate B', set: { rate: 128 } },
-    { label: 'Irregular (AF)', r: 'af', set: { avnERP: 320 }, note: 'The R–R interval varies, so the box methods give a different answer for every pair of beats. Count the QRS complexes on the 10 s strip and multiply by 6.' }] },
+    { type: '12', rateQuiz: true, title: 'Now you try', note: 'A random ECG: either sinus rhythm or atrial fibrillation, at 40–120 /min. Decide whether it is regular, choose a method, and work out the rate (the calipers help: click two R waves). Then press <b>Show answer</b> and display each method on the rhythm strip. <b>New random ECG</b> gives another.' },
     { type: 'strip', title: 'Worked example: the R–R interval (5 s, enlarged)', rateDemo: 'rr', secs: 5, opts: [
       { label: 'R–R 0.80 s', set: { rate: 75, rsa: 0, noise: 0, wander: 0 } }, { label: 'R–R 1.00 s', set: { rate: 60, rsa: 0, noise: 0, wander: 0 } }, { label: 'R–R 0.60 s', set: { rate: 100, rsa: 0, noise: 0, wander: 0 } }, { label: 'R–R 1.20 s', set: { rate: 50, rsa: 0, noise: 0, wander: 0 } }],
       note: 'Measure from the peak of one R wave to the peak of the next. Convert to seconds (each small square is 0.04 s) and divide 60 by it to get the heart rate.' }],

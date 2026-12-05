@@ -1721,6 +1721,21 @@ signal = function(sim, t, li, opts){
   const add = [LA - RA, LL - RA, LL - LA, RA - (LA + LL)/2, LA - (RA + LL)/2, LL - (RA + LA)/2];
   return y + (li < 6 ? add[li] : -WCT);
 };
+/* rate-related ST depression in re-entrant SVT (with ST elevation in aVR), so a fast T wave does not read as ST elevation */
+const SVT_ST = [-0.05, -0.12, -0.07, 0.09, 0.01, -0.1, 0.03, -0.04, -0.09, -0.13, -0.13, -0.1, 0.03, -0.06, -0.05, -0.04];
+const signalSt = signal;
+signal = function(sim, t, li, opts){
+  let y = signalSt(sim, t, li, opts);
+  const V = sim.ven;
+  for (let i = V.length - 1; i >= 0; i--){
+    const v = V[i]; if (v.t > t) continue; if (v.t < t - 0.45) break;
+    if (v.kind !== 'avnrt' || !v.m) continue;
+    const a = t - v.t - (v.m.D || 0.08); if (a < -0.01 || a > 0.2) continue;
+    const k = a < 0.02 ? (a + 0.01)/0.03 : a < 0.11 ? 1 : 0.5 + 0.5*Math.cos(Math.PI*(a - 0.11)/0.09);
+    y += SVT_ST[li]*k;
+  }
+  return y;
+};
 
 /* ---------- coronary anatomy, occlusion sites and STEMI territories ---------- */
 PATHOLOGIES.stemi_wrap = stemi('Anterior + inferior STEMI (wrap-around LAD)', [0.3, 0.62, 0.72], [], { extraLeads: true });
@@ -2343,16 +2358,16 @@ const CH = [
 <div data-fig="4"></div>
 <div class="tip"><b>Optional: the ladder diagram.</b> Each strip can show a ladder diagram: the atria (A), the AV junction (AV) and the ventricles (V) as three tiers, with each impulse as a line. It shows where each beat started and whether it got through. It is explained fully in chapter 17; you can ignore it until then.</div>`,
   figs: [
-    { type: '12', live: true, title: 'Sinus rhythms and ectopic beats', opts: [
+    { type: '12', live: true, heart: true, title: 'Sinus rhythms and ectopic beats', opts: [
       { label: 'Sinus rhythm', r: 'sinus' }, { label: 'Sinus arrhythmia', r: 'sinus_arr' }, { label: 'PACs', r: 'sinus_pac' }, { label: 'PVCs (bigeminy)', r: 'sinus_pvc' }, { label: 'PVCs (occasional)', r: 'sinus', set: { pvc: 'occasional' } }, { label: 'Junctional rhythm', r: 'junctional' }] },
-    { type: '12', live: true, title: 'Tachyarrhythmias', opts: [
-      { label: 'Atrial fibrillation', r: 'af' }, { label: 'Flutter 2:1', r: 'flutter' }, { label: 'Flutter 4:1', r: 'flutter4' }, { label: 'SVT (AVNRT)', r: 'avnrt' }, { label: 'Ventricular tachycardia', r: 'vt' }, { label: 'Torsades de pointes', r: 'tdp' }, { label: 'Ventricular fibrillation', r: 'vf' }] },
-    { type: '12', live: true, title: 'Sinus node dysfunction', opts: [
+    { type: '12', live: true, heart: true, title: 'Tachyarrhythmias', opts: [
+      { label: 'Atrial fibrillation', r: 'af' }, { label: 'Flutter 2:1', r: 'flutter' }, { label: 'Flutter 4:1', r: 'flutter4' }, { label: 'SVT (AVNRT)', r: 'avnrt', note: 'Regular narrow-complex tachycardia at 180 /min with no visible P waves. Note the ST depression in II, III, aVF and V3–V6 with ST elevation in aVR: rate-related ST depression is common in SVT and usually does not mean coronary disease. Repeat the ECG once in sinus rhythm.' }, { label: 'Ventricular tachycardia', r: 'vt' }, { label: 'Torsades de pointes', r: 'tdp' }, { label: 'Ventricular fibrillation', r: 'vf' }] },
+    { type: '12', live: true, heart: true, title: 'Sinus node dysfunction', opts: [
       { label: 'Sinus bradycardia', r: 'sinus_brady', note: 'Sinus rate 42 /min: normal P waves and PR, just slow. Normal in athletes and during sleep; a problem if it causes symptoms or does not rise with exercise.' },
       { label: 'SA exit block', r: 'sa_exit', note: 'Every so often a whole P–QRS–T is missing. The pause is exactly two P–P intervals: the sinus node fired on time, but the impulse did not get out.' },
       { label: 'Sinus pause', r: 'sinus_arrest', note: 'The sinus node stops for a while. The pause is not a multiple of the P–P interval, and no escape beat rescues it here.' },
       { label: 'Junctional escape', r: 'junctional', note: 'When the sinus node fails for long enough, the AV junction takes over at 40–60 /min: narrow QRS, no P waves before them.' }] },
-    { type: '12', live: true, title: 'Cardiac arrest rhythms', opts: [
+    { type: '12', live: true, heart: true, title: 'Cardiac arrest rhythms', opts: [
       { label: 'Coarse VF', r: 'vf', note: 'Shockable. Large chaotic waves, no QRS.' },
       { label: 'Fine VF', r: 'vf', set: { vfAmp: 0.22 }, note: 'Still shockable, but easy to mistake for asystole. Increase the gain and check a second lead.' },
       { label: 'Pulseless VT', r: 'vt', note: 'If there is no pulse, this is a shockable arrest rhythm, treated exactly like VF.' },
@@ -2651,6 +2666,7 @@ ${svtSVG()}
 <ul><li>An early ectopic beat (usually a PAC) arrives while the fast pathway is still refractory. It goes down the slow pathway instead.</li>
 <li>By the time it reaches the bottom, the fast pathway has recovered, so the impulse goes back up it to the atria, then down the slow pathway again: a tiny loop inside the AV node, repeating 150–250 times a minute.</li>
 <li>Each lap sends one impulse down to the ventricles and one up to the atria <b>at the same time</b>, so the retrograde P wave hides in or just after the QRS: a small <b>pseudo-r′ in V1</b> and a <b>pseudo-S wave in II, III and aVF</b>. Often no P wave is visible at all.</li>
+<li><b>Rate-related ST depression</b> (often with ST elevation in aVR) is common during any fast SVT. It usually resolves once the rhythm stops and does not by itself mean coronary disease.</li>
 <li>Commoner in women; often first appears in young adults. Patients may feel pounding in the neck (atria contracting against closed valves) and pass a lot of urine afterwards.</li></ul>
 <h3>AVRT: AV re-entry using an accessory pathway (about 30%)</h3>
 <p>An <b>accessory pathway</b> is an extra strand of muscle crossing the insulating AV ring. It conducts fast and has no decremental delay.</p>

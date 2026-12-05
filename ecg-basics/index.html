@@ -7,6 +7,8 @@
 <meta name="description" content="A step-by-step ECG course for medical students: rate, rhythm, intervals, AV block, bundle branch blocks, axis, hypertrophy, ischaemia and STEMI territories, with live rhythm strips.">
 <meta name="theme-color" content="#14202b">
 <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap">
 <style>
@@ -23,11 +25,11 @@
   --font-body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-head:"IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
   --font-mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --r:10px; color-scheme:light;
+  --r:10px; --on-accent:#fff; --ctl-line:#8a99a4; color-scheme:light;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg:#0f1418; --surface:#161d22; --surface-2:#1b242a; --line:#2a353d; --fg:#e4eaee; --muted:#93a3ad;
-  --accent:#ff7a6e; --accent-soft:#3a1f1d; --focus:#6fb3ff; --ok:#5fd39a; --ok-soft:#173326; --info:#7db8f0; --info-soft:#17283a; color-scheme:dark; } }
+  --accent:#ff7a6e; --accent-soft:#3a1f1d; --focus:#6fb3ff; --ok:#5fd39a; --ok-soft:#173326; --info:#7db8f0; --info-soft:#17283a; --on-accent:#1b1b1f; --ctl-line:#6b7a85; color-scheme:dark; } }
 :root[data-theme="dark"]{
   --bg:#0f1418; --surface:#161d22; --surface-2:#1b242a; --line:#2a353d; --fg:#e4eaee; --muted:#93a3ad;
   --accent:#ff7a6e; --accent-soft:#3a1f1d; --focus:#6fb3ff; --ok:#5fd39a; --ok-soft:#173326; --info:#7db8f0; --info-soft:#17283a; color-scheme:dark; }
@@ -87,19 +89,20 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .tip{ border-left:3px solid var(--info); background:var(--info-soft); padding:10px 14px; border-radius:0 8px 8px 0; margin:14px 0; }
 .steps{ counter-reset:s; list-style:none; padding-left:0 !important; }
 .steps li{ counter-increment:s; position:relative; padding-left:34px; margin:8px 0; }
-.steps li::before{ content:counter(s); position:absolute; left:0; top:1px; width:24px; height:24px; border-radius:50%; background:var(--accent); color:#fff; font:600 12.5px/24px var(--font-mono); text-align:center; }
+.steps li::before{ content:counter(s); position:absolute; left:0; top:1px; width:24px; height:24px; border-radius:50%; background:var(--accent); color:var(--on-accent); font:600 12.5px/24px var(--font-mono); text-align:center; }
 
 /* figure card */
 .fig{ border:1px solid var(--line); border-radius:var(--r); overflow:hidden; margin:18px 0; background:var(--surface); }
 .fig-head{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; border-bottom:1px solid var(--line); background:var(--surface-2); }
 .fig-head h4{ font-family:var(--font-head); font-weight:600; font-size:15px; margin:0; margin-right:auto; }
-.fig-head select{ font:inherit; font-size:12.5px; padding:3px 6px; border-radius:6px; border:1px solid var(--line); background:var(--surface); color:var(--fg); }
+.fig-head select{ font:inherit; font-size:12.5px; padding:3px 6px; border-radius:6px; border:1px solid var(--ctl-line); background:var(--surface); color:var(--fg); }
 .fig-head label{ font-size:12.5px; color:var(--muted); display:inline-flex; gap:6px; align-items:center; cursor:pointer; }
-.fig-head input[type=checkbox]{ accent-color:var(--accent); width:15px; height:15px; margin:0; }
+.fig-head input[type=checkbox]{ accent-color:var(--accent); width:20px; height:20px; margin:0; }
+.fig-head label{ min-height:28px; display:inline-flex; align-items:center; gap:6px; }
 .opts{ display:flex; flex-wrap:wrap; gap:6px; padding:10px 14px 0; }
-.opts button{ font:inherit; font-size:13px; padding:5px 11px; border-radius:999px; border:1px solid var(--line); background:var(--surface); color:var(--fg); cursor:pointer; }
+.opts button{ font:inherit; font-size:13px; padding:5px 11px; border-radius:999px; border:1px solid var(--ctl-line); background:var(--surface); color:var(--fg); cursor:pointer; }
 .opts button:hover{ border-color:var(--muted); }
-.opts button[aria-pressed="true"]{ background:var(--accent); border-color:var(--accent); color:#fff; }
+.opts button[aria-pressed="true"]{ background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
 .ctrls{ display:flex; flex-wrap:wrap; gap:8px 22px; padding:10px 14px 0; align-items:center; }
 .ctrl{ display:flex; flex-direction:column; gap:2px; min-width:200px; flex:1 1 200px; max-width:340px; }
 .ctrl .h{ display:flex; justify-content:space-between; font-size:13px; font-weight:500; }
@@ -108,9 +111,9 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .paper-wrap{ overflow-x:auto; background:var(--paper); margin-top:10px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
 .paper-wrap canvas{ display:block; cursor:crosshair; touch-action:pan-x pan-y; }
 .fig-foot{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:8px 14px; font-size:12.5px; color:var(--muted); }
-.fig-foot button, .btn{ font:inherit; font-size:13px; font-weight:500; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--fg); cursor:pointer; }
+.fig-foot button, .btn{ font:inherit; font-size:13px; font-weight:500; padding:6px 12px; border-radius:8px; border:1px solid var(--ctl-line); background:var(--surface); color:var(--fg); cursor:pointer; }
 .fig-foot button:hover, .btn:hover{ border-color:var(--muted); }
-.btn.primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
+.btn.primary{ background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
 .cal{ font-family:var(--font-mono); color:var(--fg); }
 .meas{ display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); border-top:1px solid var(--line); }
 @media (max-width: 640px){ .meas{ grid-template-columns:repeat(4, minmax(0,1fr)); } }
@@ -169,6 +172,7 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .leadmap div{ border:1px solid var(--line); border-radius:6px; padding:8px 4px; text-align:center; font:600 13px var(--font-mono); background:var(--surface); transition:background .15s, color .15s; }
 .leadmap div{ box-shadow:inset 0 -4px 0 var(--tc, transparent); }
 .leadmap div.st{ background:var(--tc, var(--accent)); border-color:var(--tc, var(--accent)); color:#fff; box-shadow:none; }
+.leadmap div.st::after{ content:' ↑'; }
 .leadmap div.rec{ background:var(--info-soft); border-color:var(--info); color:var(--info); }
 .leadmap div.rec::after{ content:' ↓'; }
 .leadmap .ext{ border-style:dashed; }
@@ -186,9 +190,10 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .cor .sm{ font-size:8.5px; font-weight:600; }
 .cor .site{ cursor:pointer; outline:none; }
 .cor .site circle{ fill:var(--surface); stroke:var(--fg); stroke-width:1.4; }
+.cor .site circle.hit{ fill:transparent; stroke:none; }
 .cor .site text{ text-anchor:middle; font-size:8.5px; font-weight:700; pointer-events:none; }
-.cor .site:hover circle, .cor .site:focus-visible circle{ stroke:#e03131; stroke-width:2.4; }
-.cor .site.on circle{ fill:#e03131; stroke:#e03131; }
+.cor .site:hover circle:not(.hit), .cor .site:focus-visible circle:not(.hit){ stroke:#e03131; stroke-width:2.4; }
+.cor .site.on circle:not(.hit){ fill:#e03131; stroke:#e03131; }
 .cor .site.on text{ fill:#fff; }
 .dots{ display:inline-flex; gap:2px; vertical-align:middle; }
 .dots i{ display:inline-block; width:10px; height:10px; border-radius:50%; border:1px solid rgba(0,0,0,.15); }
@@ -222,7 +227,7 @@ details.deeper > summary{ cursor:pointer; font-family:var(--font-head); font-wei
 .q{ border:1px solid var(--line); border-radius:var(--r); padding:14px 16px; margin:12px 0; background:var(--surface-2); }
 .q p.stem{ margin:0 0 10px; font-weight:500; }
 .q .choices{ display:flex; flex-direction:column; gap:6px; }
-.q button{ text-align:left; font:inherit; font-size:14px; padding:8px 12px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--fg); cursor:pointer; }
+.q button{ text-align:left; font:inherit; font-size:14px; padding:8px 12px; border-radius:8px; border:1px solid var(--ctl-line); background:var(--surface); color:var(--fg); cursor:pointer; }
 .q button:hover:not(:disabled){ border-color:var(--muted); }
 .q button.right{ background:var(--ok-soft); border-color:var(--ok); color:var(--fg);  border-width:2px; font-weight:500; }
 .q button .mk{ display:inline-block; width:1.3em; font-weight:700; }
@@ -265,7 +270,7 @@ details.deeper > summary{ cursor:pointer; font-family:var(--font-head); font-wei
     <ol id="toc"></ol>
     <p class="src">Topic order loosely follows the chapter list of a classic introductory ECG text. All explanations and tracings here are original.</p>
   </nav>
-  <main id="main" aria-live="polite"></main>
+  <main id="main"></main>
 </div>
 <p class="notice">Teaching model, not a diagnostic tool. Tracings are generated by the same dipole and conduction model as the <a href="../ecg-simulator/">ECG Rhythm Lab</a>, so every strip is a fresh, realistic but simplified example. Tap or click twice on any tracing to place calipers.</p>
 </div>
@@ -275,7 +280,9 @@ details.deeper > summary{ cursor:pointer; font-family:var(--font-head); font-wei
 'use strict';
 (function(){
 const $ = (s, el) => (el || document).querySelector(s);
-const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// theme colours are read once and cached (reading computed style every animation frame is slow); cleared when the theme changes
+let CSSC = {};
+const css = (n) => CSSC[n] !== undefined ? CSSC[n] : (CSSC[n] = getComputedStyle(document.documentElement).getPropertyValue(n).trim());
 const store = { get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
 const state = { ladder: store.get('ecgb-ladder', false), done: store.get('ecgb-done', {}), quiz: store.get('ecgb-quiz', {}) };
 
@@ -336,15 +343,22 @@ const X0MM = 8;
 
 function drawFig(f){
   const cv = f.cv, wrap = cv.parentElement, is12 = f.type === '12';
-  const W = Math.max(is12 ? 780 : 680, wrap.clientWidth);
   const sp = f.speed || 25, gain = f.gain || 10;
-  const secs = f.secs || 250/sp, MMW = X0MM + secs*sp + 4, colDur = secs/4;
+  // On phones a standard 4-column 12-lead is too wide to read, so it is stacked: limb leads (first 5 s) above
+  // chest leads (next 5 s), then the rhythm strip in two halves. Same time scale, half the width.
+  const compact = is12 && wrap.clientWidth < 560 && !f.qtZoom && !f.lead15 && !f.opt.extra && !(f.ladder && !f.live);
+  const W = compact ? wrap.clientWidth : Math.max(is12 ? 780 : 680, wrap.clientWidth);
+  const secs = f.secs || 250/sp, colDur = secs/4, half = secs/2, MMW = X0MM + (compact ? half : secs)*sp + 4;
   const pxmm = W / MMW;
   const grid = f.lead15 ? GRID15 : GRID;
   const extraRow = is12 && !f.lead15 && f.opt.extra ? EXTRA : null;
   const extra = !!extraRow;
   const rowH = is12 ? 27 : 32, topPad = f.rateDemo ? 10 : f.annotate ? 8 : 3, botPad = 7; // fixed, like real paper: at 20 mm/mV complexes run into neighbouring rows
-  const nRows = is12 ? grid.length + (extra ? 1 : 0) + 1 : 1;
+  const nRows = compact ? 8 : is12 ? grid.length + (extra ? 1 : 0) + 1 : 1;
+  // compact layout: each row = list of [lead, column] plus a time offset subtracted before drawing
+  const CROWS = compact ? [0, 1, 2].map(r => ({ leads: [[grid[r][0], 0], [grid[r][1], 1]], off: 0 }))
+    .concat([0, 1, 2].map(r => ({ leads: [[grid[r][2], 2], [grid[r][3], 3]], off: half })))
+    .concat([{ rhythm: true, off: 0 }, { rhythm: true, off: half }]) : null;
   const annH = f.annotate ? 13 : f.rateDemo ? 14 : 0;
   const lad = f.ladder && !f.live ? 24 : 0; // live figures draw the ladder under the moving monitor instead
   const Hmm = topPad + nRows*rowH + annH + (lad ? lad + 3 : 0) + botPad;
@@ -354,7 +368,13 @@ function drawFig(f){
   g.fillStyle = css('--paper'); g.fillRect(0, 0, W, H);
   const X = (t) => (X0MM + t*sp)*pxmm;
   // highlight territories behind the grid
-  if (is12 && f.opt.hl){
+  if (compact && f.opt.hl){
+    CROWS.forEach((row, r) => (row.leads || []).forEach(([lead, c]) => {
+      const kind = (f.opt.hl.st || []).includes(lead) ? '--hl-st' : (f.opt.hl.rec || []).includes(lead) ? '--hl-rec' : null;
+      if (!kind) return;
+      g.fillStyle = css(kind); g.fillRect(X(c*colDur - row.off) + 1, (topPad + r*rowH)*pxmm + 1, colDur*sp*pxmm - 2, rowH*pxmm - 2);
+    }));
+  } else if (is12 && f.opt.hl){
     const rowsAll = extra ? grid.concat([extraRow]) : grid;
     rowsAll.forEach((row, r) => row.forEach((lead, c) => {
       const kind = (f.opt.hl.st || []).includes(lead) ? '--hl-st' : (f.opt.hl.rec || []).includes(lead) ? '--hl-rec' : null;
@@ -372,15 +392,32 @@ function drawFig(f){
   const sim = f.sim, spikes = spikeTimes(sim), ink = css('--ink');
   const step = 1/(pxmm*25*2.2);
   const drawCal = (yb) => { g.strokeStyle = ink; g.lineWidth = 1.2; g.beginPath(); const a = 1.5*pxmm, c = a + 5*pxmm; g.moveTo(0.4*pxmm, yb); g.lineTo(a, yb); g.lineTo(a, yb - gain*pxmm); g.lineTo(c, yb - gain*pxmm); g.lineTo(c, yb); g.lineTo(c + 1.2*pxmm, yb); g.stroke(); };
-  const trace = (li, t0, t1, yb) => {
+  const trace = (li, t0, t1, yb, off) => {
     const pts = sampleTrace(sim, li, t0, t1, step, spikes);
-    g.beginPath(); for (let i = 0; i < pts.length; i++){ const x = X(pts[i][0]), y = yb - pts[i][1]*gain*pxmm; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
+    g.beginPath(); for (let i = 0; i < pts.length; i++){ const x = X(pts[i][0] - (off || 0)), y = yb - pts[i][1]*gain*pxmm; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
   };
   g.lineJoin = 'round'; g.lineCap = 'round';
   const fs = Math.max(10, Math.min(13, pxmm*3));
   g.font = `600 ${fs}px ${css('--font-mono')}`;
   let yLast;
-  if (is12){
+  if (compact){
+    CROWS.forEach((row, r) => {
+      const yb = (topPad + r*rowH + rowH*0.62)*pxmm; if (!row.off || row.rhythm) drawCal(yb);
+      g.strokeStyle = ink; g.lineWidth = Math.max(1, pxmm*0.32);
+      if (row.rhythm){
+        trace(LI.II, row.off, row.off + half - 0.004, yb, row.off);
+        g.fillStyle = ink; g.fillText(`II rhythm ${row.off ? '5–10 s' : '0–5 s'}`, X(0) + 4, (topPad + r*rowH + 4)*pxmm); yLast = yb;
+        return;
+      }
+      if (row.off) drawCal(yb);
+      row.leads.forEach(([lead, c], k) => {
+        g.strokeStyle = ink; g.lineWidth = Math.max(1, pxmm*0.32);
+        trace(LI[lead], c*colDur, (c+1)*colDur - 0.004, yb, row.off);
+        g.fillStyle = ink; g.fillText(lead, X(c*colDur - row.off) + (k ? 4 : 2*pxmm), (topPad + r*rowH + 4)*pxmm);
+        if (k){ g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(c*colDur - row.off), yb - 3*pxmm); g.lineTo(X(c*colDur - row.off), yb + 3*pxmm); g.stroke(); }
+      });
+    });
+  } else if (is12){
     const rowsAll = extra ? grid.concat([extraRow]) : grid;
     rowsAll.forEach((row, r) => {
       const yb = (topPad + r*rowH + rowH*0.62)*pxmm; drawCal(yb);
@@ -410,12 +447,22 @@ function drawFig(f){
     const ly = (topPad + nRows*rowH + annH + 3)*pxmm;
     drawLadder(g, sim, 0, secs, X(0), sp*pxmm, ly, lad*pxmm, { mk: 0, ink, block: css('--ladder-block'), ap: css('--ladder-ap'), label: ink, bg: css('--paper-ladder'), font: css('--font-mono'), x0: 0, fs: Math.max(9, fs - 2) });
   }
+  if (f.kc != null){ g.save(); g.strokeStyle = '#1f6fb2'; g.lineWidth = 1; const kx = compact ? X(f.kc - (f.kc >= half ? half : 0)) : X(f.kc); g.beginPath(); g.moveTo(kx, 0); g.lineTo(kx, H); g.stroke(); g.restore(); }
   // calipers
   if (f.cal.length){
     g.save(); g.strokeStyle = '#1f6fb2'; g.fillStyle = '#1f6fb2'; g.lineWidth = 1.4; g.setLineDash([5, 4]);
-    for (const t of f.cal){ g.beginPath(); g.moveTo(X(t), 0); g.lineTo(X(t), H - botPad*pxmm); g.stroke(); }
+    for (const t of f.cal){
+      if (compact){ const off = t >= half ? half : 0; CROWS.forEach((row, r) => { if (row.off !== off) return; g.beginPath(); g.moveTo(X(t - off), (topPad + r*rowH)*pxmm); g.lineTo(X(t - off), (topPad + (r+1)*rowH)*pxmm); g.stroke(); }); }
+      else { g.beginPath(); g.moveTo(X(t), 0); g.lineTo(X(t), H - botPad*pxmm); g.stroke(); }
+    }
     g.setLineDash([]);
-    if (f.cal.length === 2){
+    if (f.cal.length === 2 && compact){
+      const [a, b] = f.cal[0] < f.cal[1] ? f.cal : [f.cal[1], f.cal[0]];
+      const ms = Math.round((b - a)*1000);
+      const txt = `${ms} ms · ${(ms*sp/1000).toFixed(1)} small sq${ms >= 200 ? ' · ' + Math.round(60000/ms) + '/min' : ''}`;
+      g.font = `600 ${fs}px ${css('--font-mono')}`; const tw = g.measureText(txt).width, ym = 1*pxmm;
+      g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(4, ym, tw + 6, fs + 6); g.fillStyle = '#1f6fb2'; g.fillText(txt, 7, ym + fs + 2);
+    } else if (f.cal.length === 2){
       const [a, b] = f.cal[0] < f.cal[1] ? f.cal : [f.cal[1], f.cal[0]];
       const ym = 4*pxmm; g.beginPath(); g.moveTo(X(a), ym); g.lineTo(X(b), ym); g.stroke();
       const ms = Math.round((b - a)*1000);
@@ -427,10 +474,11 @@ function drawFig(f){
     g.restore();
   }
   g.fillStyle = ink; g.font = `500 ${Math.max(9, fs-2)}px ${css('--font-mono')}`;
-  g.fillText(`${sp} mm/s   ${gain} mm/mV${sp !== 25 || gain !== 10 ? '   (standard is 25 mm/s, 10 mm/mV)' : ''}`, X(0), H - 2*pxmm);
-  f.geom = { pxmm, secs };
+  const zoom = pxmm/3.78; // 3.78 px per mm is true size on a 96 dpi screen
+  g.fillText(`${sp} mm/s   ${gain} mm/mV${sp !== 25 || gain !== 10 ? '   (standard is 25 mm/s, 10 mm/mV)' : ''}${zoom > 1.3 ? `   shown ×${zoom.toFixed(1)} enlarged` : ''}`, X(0), H - 2*pxmm);
+  f.geom = { pxmm, secs, compact, half, rowH, topPad, rows: CROWS };
   const hk = $('.hlkey', f.el); if (hk) hk.textContent = is12 && f.opt.hl ? (f.opt.hlKey || 'Shaded leads: where to look (red first, then blue).') : '';
-  f.cv.setAttribute('aria-label', (is12 ? '12-lead ECG: ' : 'Rhythm strip: ') + (f.opt.label || f.title));
+  f.cv.setAttribute('aria-label', (is12 ? '12-lead ECG: ' : 'Rhythm strip: ') + (f.opt.label || f.title) + (f.opt.note ? '. ' + String(f.opt.note).replace(/<[^>]+>/g, '') : ''));
   if (f.hex) drawHex(f);
   if (f.qtZoom) drawQtZoom(f);
   if (f.closeup) drawClose(f);
@@ -852,12 +900,12 @@ function makeFig(spec){
     (f.opts.length > 1 && !spec.hideOpts && !spec.matrix ? `<div class="opts" role="group" aria-label="Examples">${f.opts.map((o, i) => `<button type="button" data-i="${i}">${o.label}</button>`).join('')}</div>` : '') +
     `<div class="ctrls"></div>` + (spec.hex ? `<div class="side">${wheelSVG(spec.wheel)}<div class="axwork"></div></div>` : '') +
     `<div class="paper-wrap"><canvas role="img"></canvas></div>` +
-    (spec.live ? `<div class="mon-bar"><b>Live rhythm strip</b><label>Lead <select class="tl">${['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'].map(l => `<option${l === 'II' ? ' selected' : ''}>${l}</option>`).join('')}</select></label>${spec.heart ? `<label>Speed <select class="tsp">${[[1,'1×'],[0.5,'½×'],[0.25,'¼×'],[0.1,'⅒×']].map(([v, l]) => `<option value="${v}"${v === (spec.tspeed || 1) ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}<button type="button" class="play">Pause</button></div><div class="mon-bar acts" hidden><span class="ab"></span><span class="st"></span></div><div class="monitor"><canvas class="tele" role="img" aria-label="Live scrolling rhythm strip"></canvas><div class="hr"><b>—</b><span>HR /min</span></div></div><div class="monitor"><canvas class="tlad" role="img" aria-label="Live ladder diagram"></canvas></div>` : '') +
+    (spec.live ? `<div class="mon-bar"><b>Live rhythm strip</b><label>Lead <select class="tl">${['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'].map(l => `<option${l === 'II' ? ' selected' : ''}>${l}</option>`).join('')}</select></label>${spec.heart ? `<label>Speed <select class="tsp">${[[1,'1×'],[0.5,'½×'],[0.25,'¼×'],[0.1,'⅒×']].map(([v, l]) => `<option value="${v}"${v === (spec.tspeed || 1) ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}<button type="button" class="play">Pause</button></div><div class="mon-bar acts" hidden><span class="ab"></span><span class="st" role="status" aria-live="polite"></span></div><div class="monitor"><canvas class="tele" role="img" aria-label="Live scrolling rhythm strip"></canvas><div class="hr"><b>—</b><span>HR /min</span></div></div><div class="monitor"><canvas class="tlad" role="img" aria-label="Live ladder diagram"></canvas></div>` : '') +
     (spec.heart ? `<div class="heartbox"><canvas class="heart" role="img" aria-label="Animation of each impulse travelling through the conduction system, in step with the rhythm strip"></canvas><div class="hcap"></div></div>` : '') +
     (spec.qtZoom ? `<div class="mon-bar" style="background:var(--surface-2);color:var(--fg)"><b>Enlarged beat</b><label>From lead <select class="zl"><option>II</option><option>V5</option></select></label></div><div class="paper-wrap" style="margin-top:0"><canvas class="zoom" role="img" aria-label="Enlarged beat showing how the QT is measured"></canvas></div><div class="qtcalc caption" style="border-top:0"></div>` : '') +
     (spec.closeup ? `<div class="mon-bar" style="background:var(--surface-2);color:var(--fg)"><b>${spec.closeTitle || (spec.closeup === 'lvh' ? 'Close-up of the leads used in the voltage criteria (1 small square = 1 mm = 0.1 mV)' : 'P waves close up (enlarged; each small square is 1 mm and 40 ms)')}</b></div><div class="paper-wrap" style="margin-top:0;overflow-x:auto"><canvas class="close" role="img" aria-label="Close-up of the measured leads"></canvas></div><div class="crit caption" style="border-top:0"></div>` : '') +
     `<div class="meas" hidden></div><div class="answer" hidden></div>` +
-    `<div class="fig-foot"><button type="button" class="rev">Show measurements</button><button type="button" class="new">New strip</button>${spec.mystery ? '<button type="button" class="ans primary btn">Reveal diagnosis</button>' : ''}<span class="cal">Tap or click the tracing twice to measure an interval.</span><span class="hlkey"></span></div>` +
+    `<div class="fig-foot"><button type="button" class="rev">Show measurements</button><button type="button" class="new">New strip</button>${spec.mystery ? '<button type="button" class="ans primary btn">Reveal diagnosis</button>' : ''}<span class="cal" role="status">Tap or click the tracing twice to measure an interval.</span><span class="hlkey"></span></div>` +
     `<div class="caption" hidden></div>`;
   f.cv = $('canvas', el);
   const lad = $('.lad', el); lad.checked = f.ladder;
@@ -873,12 +921,27 @@ function makeFig(spec){
   $('.new', el).addEventListener('click', () => { if (spec.mystery){ spec.mystery(f); return; } f.seed++; rebuild(); });
   if (spec.mystery) $('.ans', el).addEventListener('click', () => { const a = $('.answer', el); a.hidden = false; a.innerHTML = f.opt.answer; });
   f.cv.addEventListener('click', (ev) => {
-    const r = f.cv.getBoundingClientRect(); const t = ((ev.clientX - r.left)/f.geom.pxmm - X0MM)/(f.speed || 25);
-    if (t < 0 || t > f.geom.secs) return;
+    const r = f.cv.getBoundingClientRect(), G = f.geom; let t = ((ev.clientX - r.left)/G.pxmm - X0MM)/(f.speed || 25);
+    if (G.compact){ const row = G.rows[Math.floor(((ev.clientY - r.top)/G.pxmm - G.topPad)/G.rowH)]; if (!row || t > G.half) return; t += row.off; }
+    if (t < 0 || t > G.secs) return;
     if (f.cal.length >= 2) f.cal = []; f.cal.push(t);
     $('.cal', el).textContent = f.cal.length === 1 ? 'Now click a second point.' : 'Click again to start a new measurement.';
     drawFig(f);
   });
+  // keyboard calipers: focus the tracing, move a cursor with the arrow keys (Shift for bigger steps), Enter to set a caliper
+  f.cv.tabIndex = 0;
+  f.cv.addEventListener('keydown', (ev) => {
+    const G = f.geom; if (!G) return;
+    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight'){
+      ev.preventDefault(); const d = (ev.shiftKey ? 0.2 : 0.02)*(ev.key === 'ArrowLeft' ? -1 : 1);
+      f.kc = Math.max(0, Math.min(G.secs, (f.kc == null ? 1 : f.kc) + d)); drawFig(f);
+      $('.cal', el).textContent = `Cursor at ${Math.round(f.kc*1000)} ms. Press Enter to place a caliper.`;
+    } else if ((ev.key === 'Enter' || ev.key === ' ') && f.kc != null){
+      ev.preventDefault(); if (f.cal.length >= 2) f.cal = []; f.cal.push(f.kc); drawFig(f);
+      $('.cal', el).textContent = f.cal.length === 1 ? 'First caliper set. Move and press Enter again.' : `Interval: ${Math.round(Math.abs(f.cal[1] - f.cal[0])*1000)} ms.`;
+    }
+  });
+  f.cv.addEventListener('blur', () => { if (f.kc != null){ f.kc = null; drawFig(f); } });
   function fillMeas(){
     const m = measureSim(f.sim, f.P), box = $('.meas', el);
     box.innerHTML = [['Vent rate', m.vrate], ['QRS in 10 s', m.count], ['Atrial rate', m.arate], ['PR ms', m.pr], ['QRS ms', m.qrs], ['QTc ms', m.qtc], ['Axis', m.axis]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
@@ -895,7 +958,7 @@ function makeFig(spec){
   function rebuild(){
     f.sim = hookSim(new Sim(f.P, f.seed, -9), null); f.sim.advance(Math.max(10.6, 250/(f.speed || 25) + 0.6)); f.cal = [];
     $('.cal', el).textContent = 'Tap or click the tracing twice to measure an interval.';
-    if (spec.live){ f.events = []; f.annot = []; f.trig = null; f.busy = 0; f.onV = null; f.flash = -9; f.status = f.opt.status0 || ''; f.simT = hookSim(new Sim(f.P, f.seed + 100, -12), f); f.tNow = 0; f.simT.advance(1.2); }
+    if (spec.live){ f.events = []; f.annot = []; f.trig = null; f.busy = 0; f.onV = null; f.flash = -9; f.status = f.opt.status0 || ''; f.simT = hookSim(new Sim(f.P, f.seed, -9), f); f.tNow = 0; f.simT.advance(1.2); }
     drawFig(f); if (!$('.meas', el).hidden) fillMeas();
   }
   function buildCtrls(){
@@ -1117,12 +1180,12 @@ function drawTele(f){
   for (let y = H/2 % (pxmm*5); y < H; y += pxmm*5){ g.moveTo(0, Math.round(y)+0.5); g.lineTo(W, Math.round(y)+0.5); }
   g.stroke();
   const sim = f.simT, t1 = f.tNow, t0 = t1 - span, X = (t) => (t - t0)*pxs;
-  const yb = H*0.6, gain = 10*pxmm*0.9;
+  const yb = H*0.6, gain = 10*pxmm;
   const pts = sampleTrace(sim, LI[f.teleLead], t0, t1, 1/(pxs*1.5), spikeTimes(sim));
-  g.strokeStyle = css('--mon-trace'); g.lineWidth = 1.8; g.lineJoin = 'round'; g.shadowColor = css('--mon-trace'); g.shadowBlur = 4;
+  g.strokeStyle = css('--mon-trace'); g.lineWidth = 1.8; g.lineJoin = 'round'; g.shadowBlur = 0;
   g.beginPath(); pts.forEach(([t, v], i) => { const x = X(t), y = yb - v*gain; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); g.shadowBlur = 0;
   const last = pts[pts.length-1]; if (last){ g.fillStyle = css('--mon-trace'); g.beginPath(); g.arc(X(last[0]), yb - last[1]*gain, 3, 0, 7); g.fill(); }
-  g.font = `600 12px ${css('--font-mono')}`; g.fillStyle = css('--mon-text'); g.fillText(f.teleLead + '   25 mm/s', 10, 18);
+  g.font = `600 12px ${css('--font-mono')}`; g.fillStyle = css('--mon-text'); g.fillText(f.teleLead + '   25 mm/s   10 mm/mV   monitor view', 10, 18);
   drawAnnot(g, f, X, t0, t1, H);
   const stEl = $('.acts .st', f.el); if (stEl && stEl.dataset.h !== f.status){ stEl.innerHTML = f.status; stEl.dataset.h = f.status; }
   if (LH){
@@ -1389,11 +1452,14 @@ function frame(ts){
   const dt = lastFrame ? Math.min(0.1, (ts - lastFrame)/1000) : 0; lastFrame = ts;
   for (const f of FIGS){
     if (!f.live || !f.simT) continue;
+    // only draw live figures that are on screen (time still advances so the rhythm stays continuous)
+    if (!f.io && 'IntersectionObserver' in window){ f.vis = true; f.io = new IntersectionObserver((es) => { f.vis = es[es.length-1].isIntersecting; }, { rootMargin: '120px' }); f.io.observe(f.el); }
     if (f.playing){
       f.tNow += dt*(f.tspeed || 1);
       if (f.events.length){ const due = f.events.filter(ev => f.tNow >= ev.at); f.events = f.events.filter(ev => f.tNow < ev.at); due.forEach(ev => ev.fn()); }
       f.simT.advance(f.tNow + 1.0);
     }
+    if (f.vis === false || document.hidden) continue;
     drawTele(f); if (f.heart) drawHeart(f);
   }
   requestAnimationFrame(frame);
@@ -1569,7 +1635,8 @@ PATHOLOGIES.stemi_postlat = stemi('Posterolateral STEMI (circumflex)', [0.65, 0.
 PATHOLOGIES.stemi_infpostlat = stemi('Inferoposterolateral STEMI (dominant circumflex)', [0.45, 0.6, -0.65], [], { extraLeads: true, antT: 1.1 });
 PATHOLOGIES.stemi_rvonly = stemi('Isolated right ventricular infarction', [-0.95, 0.12, 0.3], [], { extraLeads: true });
 
-const TCOL = { septal: '#8a3ffc', anterior: '#e03131', lateral: '#1c7ed6', inferior: '#2f9e44', rv: '#e8590c', posterior: '#0c8599', lm: '#5c636a' };
+// territory colours: a colour-blind-safe set (after Okabe–Ito), dark enough for white text, and no blue (blue means reciprocal change)
+const TCOL = { septal: '#6a3d9a', anterior: '#b34700', lateral: '#7a5c00', inferior: '#00775a', rv: '#a8457f', posterior: '#5b4636', lm: '#5c636a' };
 const TNAME = { septal: 'Septal', anterior: 'Anterior', lateral: 'Lateral', inferior: 'Inferior', rv: 'Right ventricle', posterior: 'Posterior', lm: 'aVR' };
 const LEADTERR = { V1: 'septal', V2: 'septal', V3: 'anterior', V4: 'anterior', I: 'lateral', aVL: 'lateral', V5: 'lateral', V6: 'lateral', II: 'inferior', III: 'inferior', aVF: 'inferior', V4R: 'rv', V7: 'posterior', V8: 'posterior', V9: 'posterior', aVR: 'lm' };
 const DOM = { R: 'Right dominant', C: 'Co-dominant', L: 'Left dominant' };
@@ -1630,7 +1697,7 @@ const SEGS = {
   rca3: 'M112 228 C130 244 155 252 182 254', pda: 'M182 254 C200 262 222 266 244 260', pl: 'M182 254 C200 244 220 236 240 226' };
 const POSTERIOR = ['lcx3', 'rca3', 'pda', 'pl', 'ladw'];
 function corSVG(){
-  let s = `<svg class="cor" viewBox="40 8 260 270" role="img" aria-label="Schematic of the coronary arteries, anterior view, with numbered occlusion sites">`;
+  let s = `<svg class="cor" viewBox="40 8 260 270" role="group" aria-label="Schematic of the coronary arteries, anterior view, with numbered occlusion sites">`;
   s += `<path class="heart" d="M95 72 C70 80 52 110 52 150 C52 190 72 222 110 240 C150 258 205 268 245 258 C275 250 292 220 290 185 C288 150 277 118 260 100 C242 84 216 78 200 80 L150 82 C130 76 110 68 95 72 Z"/>`;
   s += `<path d="M141 100 L141 52 C141 30 180 26 186 50" fill="none" stroke="var(--muted)" stroke-width="17" stroke-linecap="butt"/><path d="M141 100 L141 52 C141 30 180 26 186 50" fill="none" stroke="var(--surface-2)" stroke-width="14.5" stroke-linecap="butt"/><text x="112" y="34">Aorta</text>`;
   s += `<path class="pa" d="M172 114 C170 92 172 72 180 56 L200 56 C204 74 204 94 198 116 Z"/><text x="204" y="60">PA</text>`;
@@ -1639,7 +1706,7 @@ function corSVG(){
   for (const [k, d] of Object.entries(SEGS)) s += `<path class="v${POSTERIOR.includes(k) ? ' back' : ''}" data-s="${k}" d="${d}"/>`;
   s += `<text x="62" y="96">RCA</text><text x="191" y="98" class="sm">LM</text><text x="196" y="190" class="sm">LAD</text><text x="236" y="176" class="sm">D1</text><text x="231" y="221" class="sm">D2</text>`;
   s += `<text x="250" y="104" class="sm">LCx</text><text x="249" y="184" class="sm">OM</text><text x="134" y="196" class="sm">AM</text><text x="246" y="270" class="sm">PDA</text><text x="241" y="231" class="sm">PL</text><text x="174" y="168" class="sm">S</text>`;
-  for (const [k, st] of Object.entries(SITES)) s += `<g class="site" data-k="${k}" tabindex="0" role="button" aria-label="Block the ${st.label}"><circle cx="${st.xy[0]}" cy="${st.xy[1]}" r="7.5"/><text x="${st.xy[0]}" y="${st.xy[1] + 3.2}">${st.n}</text></g>`;
+  for (const [k, st] of Object.entries(SITES)) s += `<g class="site" data-k="${k}" tabindex="0" role="button" aria-pressed="false" aria-label="${st.n}: block the ${st.label}"><circle class="hit" cx="${st.xy[0]}" cy="${st.xy[1]}" r="12.5"/><circle cx="${st.xy[0]}" cy="${st.xy[1]}" r="7.5"/><text x="${st.xy[0]}" y="${st.xy[1] + 3.2}">${st.n}</text></g>`;
   return s + `</svg>`;
 }
 // colour-coded lead map; ST elevation leads take the colour of their territory
@@ -1670,22 +1737,24 @@ function makeTerritories(){
       $('.domnote', box).textContent = DOMNOTE[o.dom];
       // vessels: visibility for this dominance, red downstream of the block
       box.querySelectorAll('.cor .v').forEach(p => { p.classList.toggle('off', SEGHIDE[o.dom].includes(p.dataset.s)); p.classList.toggle('isch', S.by[o.dom][1].includes(p.dataset.s)); });
-      box.querySelectorAll('.cor .site').forEach(g => { const k = g.dataset.k; g.classList.toggle('off', !SITES[k].by[o.dom]); g.classList.toggle('on', k === o.site); });
+      box.querySelectorAll('.cor .site').forEach(g => { const k = g.dataset.k; g.classList.toggle('off', !SITES[k].by[o.dom]); g.classList.toggle('on', k === o.site); g.setAttribute('aria-pressed', String(k === o.site)); });
       // measure ST in every lead from the model and colour the lead map
       const STv = stByLead(f), stL = [], recL = [];
       for (const [l, mm] of Object.entries(STv)){ const lim = EXTRA.includes(l) ? 0.5 : 1; if (mm >= lim) stL.push(l); else if (mm <= -0.5) recL.push(l); }
       o.hl = { st: stL, rec: recL }; o.hlKey = 'Shaded red: ST elevation. Shaded blue: reciprocal ST depression.';
       drawFig(f);
-      box.querySelectorAll('.leadmap div').forEach(d => { const l = d.dataset.l; d.classList.toggle('st', stL.includes(l)); d.classList.toggle('rec', recL.includes(l)); });
-      box.querySelectorAll('.terrbtns button').forEach(b => { const t = TERRS[+b.dataset.t]; const s2 = typeof t.site === 'string' ? t.site : t.site[o.dom]; b.setAttribute('aria-pressed', String(s2 === o.site)); });
-      $('.tnote', box).innerHTML = `<span class="dots">${terr.map(c => `<i style="background:${TCOL[c]}"></i>`).join('')}</span> <b>Territory:</b> ${terr.map(c => TNAME[c] === 'aVR' ? 'diffuse subendocardial' : TNAME[c].toLowerCase()).join(' + ')}.<br>` + S.note;
+      box.querySelectorAll('.leadmap div').forEach(d => { const l = d.dataset.l; d.classList.toggle('st', stL.includes(l)); d.classList.toggle('rec', recL.includes(l)); d.setAttribute('aria-label', `${l}: ${stL.includes(l) ? 'ST elevation' : recL.includes(l) ? 'reciprocal ST depression' : 'no ST change'}`); d.setAttribute('role', 'img'); });
+      box.querySelectorAll('.terrbtns button').forEach(b => { const t = TERRS[+b.dataset.t]; const s2 = typeof t.site === 'string' ? t.site : t.site[o.dom]; b.setAttribute('aria-pressed', String(st.tb != null ? +b.dataset.t === st.tb : s2 === o.site && !b.parentElement.querySelector(`button[data-t][aria-pressed="true"]`))); });
+      const want = st.tb != null ? TERRS[st.tb].cols : null, mism = want && (want.length !== terr.length || want.some(c => !terr.includes(c)));
+      const pre = mism ? `<b>In this anatomy</b> the ${TERRS[st.tb].label.toLowerCase()} pattern does not come from this artery: a blockage here gives the territory below.<br>` : '';
+      $('.tnote', box).innerHTML = pre + `<span class="dots">${terr.map(c => `<i style="background:${TCOL[c]}"></i>`).join('')}</span> <b>Territory:</b> ${terr.map(c => TNAME[c] === 'aVR' ? 'diffuse subendocardial' : TNAME[c].toLowerCase()).join(' + ')}.<br>` + S.note;
     } });
   fig.el.style.marginTop = '0'; fig.el.style.borderRadius = '0 0 var(--r) var(--r)';
   box.appendChild(fig.el);
   const go = (d, k) => { if (!SITES[k].by[d]) k = d === 'L' ? 'dlcx' : 'drca'; fig.f.select(idx[d + k]); };
-  box.querySelectorAll('.cor .site').forEach(g => { const fn = () => go(st.dom, g.dataset.k); g.addEventListener('click', fn); g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); fn(); } }); });
-  box.querySelectorAll('.terrbtns button').forEach(b => b.addEventListener('click', () => { const t = TERRS[+b.dataset.t]; go(st.dom, typeof t.site === 'string' ? t.site : t.site[st.dom]); }));
-  $('.dom', box).addEventListener('change', (e) => go(e.target.value, st.site));
+  box.querySelectorAll('.cor .site').forEach(g => { const fn = () => { st.tb = null; go(st.dom, g.dataset.k); }; g.addEventListener('click', fn); g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); fn(); } }); });
+  box.querySelectorAll('.terrbtns button').forEach(b => b.addEventListener('click', () => { const t = TERRS[+b.dataset.t]; st.tb = +b.dataset.t; go(st.dom, typeof t.site === 'string' ? t.site : t.site[st.dom]); }));
+  $('.dom', box).addEventListener('change', (e) => { const t = st.tb != null ? TERRS[st.tb] : null; if (t) go(e.target.value, typeof t.site === 'string' ? t.site : t.site[e.target.value]); else go(e.target.value, st.site); });
   return { el: box, init: () => fig.f.select(idx.Rmlad) };
 }
 
@@ -2091,7 +2160,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <div class="tip"><b>Reading the ladder.</b> A line crossing the AV tier means the impulse got through; the flatter the line, the longer the delay. A line that stops with a short bar (┤) is blocked. In Wenckebach the AV lines get flatter until one stops; in Mobitz II they are all the same until one stops low down; in complete block none cross, and the ventricular beats start on their own (a dot).</div>
 <h3>Mobitz I or Mobitz II: why it matters</h3>
 <p>The two look alike on paper because both drop beats, but they are different diseases in different places.</p>
-<div class="tbl"><table><tr><th></th><th>Mobitz I (Wenckebach)</th><th>Mobitz II</th></tr>
+<div class="tbl"><table><tr><td></td><th>Mobitz I (Wenckebach)</th><th>Mobitz II</th></tr>
 <tr><td><b>Level of block</b></td><td>Almost always the AV node</td><td>Almost always below the node, in the His–Purkinje system</td></tr>
 <tr><td><b>QRS</b></td><td>Usually narrow</td><td>Often wide (the bundle branches are already diseased)</td></tr>
 <tr><td><b>Common causes</b></td><td>High vagal tone (athletes, sleep), inferior MI, AV-nodal drugs (beta-blockers, rate-limiting calcium-channel blockers, digoxin)</td><td>Degenerative conduction disease, anterior MI, after cardiac surgery or TAVI</td></tr>
@@ -2110,7 +2179,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <div data-fig="1"></div>
 <h3>Escape rhythms: junctional or ventricular</h3>
 <p>When the atria cannot drive the ventricles, the next pacemaker down takes over. Which one depends on where the block is, and it decides how dangerous the rhythm is.</p>
-<div class="tbl"><table><tr><th></th><th>Junctional escape</th><th>Ventricular escape</th></tr>
+<div class="tbl"><table><tr><td></td><th>Junctional escape</th><th>Ventricular escape</th></tr>
 <tr><td><b>Origin</b></td><td>AV junction / His bundle, just below a block in the AV node</td><td>Ventricular muscle or distal Purkinje fibres, below a block in the His–Purkinje system</td></tr>
 <tr><td><b>Rate</b></td><td>40–60 /min</td><td>20–40 /min</td></tr>
 <tr><td><b>QRS</b></td><td>Narrow (unless there is a bundle branch block already)</td><td>Wide, abnormal shape</td></tr>
@@ -2228,7 +2297,7 @@ ${svtSVG()}
 <ul><li>If it also conducts forwards in sinus rhythm, the ventricles are activated early through it: a <b>short PR and a delta wave</b>. That is the WPW pattern (Wolff–Parkinson–White syndrome once there are arrhythmias). If it only conducts backwards it is <b>concealed</b> and the resting ECG is normal.</li>
 <li><b>Orthodromic AVRT</b> (about 95%): down the AV node, through the ventricles, back up the accessory pathway. The QRS is narrow, and because the impulse has to travel through the ventricles before reaching the atria, the retrograde P wave sits clearly <b>in the ST segment</b> (RP over 70 ms). The delta wave disappears during the tachycardia.</li>
 <li><b>Antidromic AVRT</b>: down the pathway, back up the node. The QRS is broad and fully pre-excited; it looks like VT and should be treated as such if in doubt.</li></ul>
-<div class="tbl"><table><tr><th></th><th>AVNRT</th><th>Orthodromic AVRT</th></tr>
+<div class="tbl"><table><tr><td></td><th>AVNRT</th><th>Orthodromic AVRT</th></tr>
 <tr><td>Circuit</td><td>Slow and fast pathways inside the AV node</td><td>AV node down, accessory pathway up</td></tr>
 <tr><td>Retrograde P</td><td>Hidden in the QRS or just after it (pseudo-r′ in V1)</td><td>In the ST segment, separate from the QRS</td></tr>
 <tr><td>Resting ECG</td><td>Normal</td><td>Delta wave and short PR if the pathway is manifest; normal if concealed</td></tr>
@@ -2304,7 +2373,7 @@ ${svtSVG()}
   body: `
 <h3>Polymorphic VT</h3>
 <p>In polymorphic VT the QRS shape, size and axis change continuously from beat to beat, because the activation wavefront keeps changing its path. It is fast (often 200–300 /min), frequently causes collapse, and can degenerate into ventricular fibrillation. The cause depends on the QT interval in the sinus beats <b>before</b> the arrhythmia started:</p>
-<div class="tbl"><table><tr><th></th><th>Torsades de pointes</th><th>Polymorphic VT with a normal QT</th></tr>
+<div class="tbl"><table><tr><td></td><th>Torsades de pointes</th><th>Polymorphic VT with a normal QT</th></tr>
 <tr><td><b>QT before the episode</b></td><td>Long (QTc usually over 500 ms), often with large or bizarre T–U waves</td><td>Normal</td></tr>
 <tr><td><b>Usual cause</b></td><td>QT-prolonging drugs, low potassium or magnesium, bradycardia or heart block, congenital long QT</td><td><b>Acute myocardial ischaemia</b>; also catecholaminergic polymorphic VT, Brugada syndrome, short QT</td></tr>
 <tr><td><b>How it starts</b></td><td>Often <b>pause-dependent</b>: a short–long–short sequence (an ectopic, a pause, then an ectopic on the T wave)</td><td>Often during ischaemia or exertion, without a pause</td></tr>
@@ -2361,7 +2430,7 @@ ${svtSVG()}
 <div data-fig="0"></div>
 <h3>Atrial enlargement: look closely at the P wave in II and V1</h3>
 <p>The right atrium depolarises first and the left atrium second, so the P wave is really two overlapping humps. Lead II looks at both from below; V1 sits over the right atrium, so the right atrium gives the first, positive part of the P in V1 and the left atrium, lying behind, gives the second, negative part.</p>
-<div class="tbl"><table><tr><th></th><th>Right atrial enlargement</th><th>Left atrial enlargement</th></tr>
+<div class="tbl"><table><tr><td></td><th>Right atrial enlargement</th><th>Left atrial enlargement</th></tr>
 <tr><td><b>Lead II</b></td><td>Tall, peaked P &gt; 2.5 mm (sometimes called P pulmonale); duration normal</td><td>Broad P ≥ 120 ms, often notched (bifid, "M"-shaped) with the peaks ≥ 40 ms apart (sometimes called P mitrale)</td></tr>
 <tr><td><b>V1</b></td><td>Tall initial positive part &gt; 1.5 mm</td><td>Deep, wide terminal negative part: ≥ 1 mm deep and ≥ 40 ms long (one small square each way)</td></tr>
 <tr><td><b>Causes</b></td><td>Pulmonary hypertension, COPD, pulmonary embolism, tricuspid or pulmonary valve disease, congenital heart disease</td><td>Mitral stenosis or regurgitation, hypertension, LVH, aortic valve disease, heart failure</td></tr></table></div>
@@ -2424,12 +2493,12 @@ ${svtSVG()}
 <h3>Which leads look at which wall</h3>
 <p>Each territory has its own colour throughout this chapter. Leads that look at the same wall are "contiguous": ST elevation has to appear in at least two of them.</p>
 <div class="tbl"><table><tr><th>Territory</th><th>Leads</th><th>Wall</th><th>Usual artery</th></tr>
-<tr><td><span class="tchip" style="background:#8a3ffc">Septal</span></td><td>V1–V2</td><td>Interventricular septum</td><td>LAD (septal branches)</td></tr>
-<tr><td><span class="tchip" style="background:#e03131">Anterior</span></td><td>V3–V4</td><td>Anterior wall</td><td>LAD</td></tr>
-<tr><td><span class="tchip" style="background:#1c7ed6">Lateral</span></td><td>I, aVL (high lateral), V5–V6 (low lateral)</td><td>Lateral wall</td><td>Circumflex, diagonal branches of the LAD</td></tr>
-<tr><td><span class="tchip" style="background:#2f9e44">Inferior</span></td><td>II, III, aVF</td><td>Inferior wall</td><td>RCA in most people; circumflex if left dominant</td></tr>
-<tr><td><span class="tchip" style="background:#e8590c">Right ventricle</span></td><td>V4R (right-sided chest lead), V1</td><td>Right ventricle</td><td>Proximal RCA</td></tr>
-<tr><td><span class="tchip" style="background:#0c8599">Posterior</span></td><td>V7–V9 (posterior leads); mirror image in V1–V3</td><td>Posterior (inferobasal) wall</td><td>Circumflex or the RCA's posterolateral branch</td></tr></table></div>
+<tr><td><span class="tchip" style="background:#6a3d9a">Septal</span></td><td>V1–V2</td><td>Interventricular septum</td><td>LAD (septal branches)</td></tr>
+<tr><td><span class="tchip" style="background:#b34700">Anterior</span></td><td>V3–V4</td><td>Anterior wall</td><td>LAD</td></tr>
+<tr><td><span class="tchip" style="background:#7a5c00">Lateral</span></td><td>I, aVL (high lateral), V5–V6 (low lateral)</td><td>Lateral wall</td><td>Circumflex, diagonal branches of the LAD</td></tr>
+<tr><td><span class="tchip" style="background:#00775a">Inferior</span></td><td>II, III, aVF</td><td>Inferior wall</td><td>RCA in most people; circumflex if left dominant</td></tr>
+<tr><td><span class="tchip" style="background:#a8457f">Right ventricle</span></td><td>V4R (right-sided chest lead), V1</td><td>Right ventricle</td><td>Proximal RCA</td></tr>
+<tr><td><span class="tchip" style="background:#5b4636">Posterior</span></td><td>V7–V9 (posterior leads); mirror image in V1–V3</td><td>Posterior (inferobasal) wall</td><td>Circumflex or the RCA's posterolateral branch</td></tr></table></div>
 <p>Then use the simulator. Pick the anatomy (right dominant, co-dominant or left dominant), then either choose a territory (which jumps to its usual culprit site) or click any numbered site on the arteries to block it there. The lead map shows ST elevation in the territory's colour and reciprocal depression in blue, and the 12-lead underneath (with V4R and V7–V9 added on the bottom row) shows the result.</p>
 <div data-terr></div>
 <div class="key"><b>Right ventricular infarction</b>A proximal RCA occlusion can infarct the right ventricle as well as the inferior wall. Clues: ST elevation in III greater than II, ST elevation in V1, and ST elevation in V4R. The right ventricle then depends on filling pressure, so <b>nitrates and other vasodilators can drop the blood pressure sharply</b>: avoid them, and give IV fluid if the patient is hypotensive. Record right-sided leads in every inferior STEMI.</div>
@@ -2632,7 +2701,7 @@ ${ladderSVG()}
 <li><b>Subcutaneous ICD (S-ICD)</b>: a lead under the skin beside the sternum, nothing in the heart. It cannot pace (except briefly after a shock) and cannot deliver ATP.</li></ul>
 <div data-fig="3"></div>
 <h3>What a magnet does</h3>
-<div class="tbl"><table><tr><th></th><th>Pacemaker</th><th>ICD</th></tr>
+<div class="tbl"><table><tr><td></td><th>Pacemaker</th><th>ICD</th></tr>
 <tr><td><b>Effect while the magnet is on</b></td><td>In most devices, switches off sensing: <b>asynchronous pacing</b> (DOO or VOO) at the magnet rate. The response is manufacturer-specific and programmable: Biotronik's default gives only 10 asynchronous beats and then sensing resumes, and the magnet response can be switched off in some devices</td><td><b>Suspends tachycardia detection and shocks.</b> Pacing is <b>not</b> changed (it stays in its normal sensing mode)</td></tr>
 <tr><td><b>When to use it</b></td><td>Oversensing causing pauses; pacemaker-mediated tachycardia; short emergency procedures. For planned surgery with diathermy in a pacing-dependent patient, the device is usually <b>reprogrammed</b> (asynchronous) rather than relying on a magnet</td><td>Inappropriate shocks (AF, lead noise); surgery with diathermy; end-of-life care</td></tr>
 <tr><td><b>Magnet rate</b></td><td>Depends on manufacturer and battery: for example Medtronic 85 /min after 3 beats at 100 (65 at elective replacement), Abbott about 100 (about 85 near replacement), Boston Scientific 100 (85), Biotronik 90 for 10 beats (80). A low magnet rate means a depleted battery</td><td>None; some devices beep (tones depend on manufacturer)</td></tr>
@@ -2699,8 +2768,10 @@ function markToc(id){
   toc.querySelectorAll('a').forEach(a => { a.toggleAttribute('aria-current', false); if (a.dataset.id === id) a.setAttribute('aria-current', 'page'); a.classList.toggle('done', !!state.done[a.dataset.id]); });
   const cur = toc.querySelector('[aria-current]'); if (cur && cur.scrollIntoView && window.innerWidth <= 900) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
+let navigated = false;
 function show(id, scroll){
   const i = Math.max(0, CH.findIndex(c => c.id === id)); const c = CH[i];
+  for (const f of FIGS) if (f.io) f.io.disconnect();
   FIGS.length = 0;
   const sec = document.createElement('article'); sec.className = 'chapter';
   sec.innerHTML = `<div class="eyebrow">Chapter ${i+1} of ${CH.length}</div><h2 tabindex="-1">${c.t}</h2><p class="lede">${c.lede}</p>${metaHTML(c)}${c.body}`;
@@ -2723,7 +2794,8 @@ function show(id, scroll){
   inits.forEach(f => f());
   markToc(c.id);
   document.title = `${c.t} · ECG Basics`;
-  if (scroll) window.scrollTo({ top: 0 });
+  if (scroll){ window.scrollTo({ top: 0 }); if (navigated){ const h = $('h2', sec); if (h) h.focus({ preventScroll: true }); } }
+  navigated = true;
 }
 const ladAll = $('#ladder-all'); ladAll.checked = state.ladder;
 ladAll.addEventListener('change', () => { state.ladder = ladAll.checked; store.set('ecgb-ladder', state.ladder); for (const f of FIGS){ f.ladder = state.ladder; const cb = $('.lad', f.el); if (cb) cb.checked = f.ladder; drawFig(f); } });
@@ -2731,10 +2803,11 @@ const route = () => show((location.hash || '#basics').slice(1), true);
 addEventListener('hashchange', route);
 route();
 let rz = 0; addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => FIGS.forEach(drawFig)); });
-const mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', () => FIGS.forEach(drawFig));
+const mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', () => { CSSC = {}; FIGS.forEach(drawFig); });
 window.__ecgb = { CH, FIGS, show, measureSim, mkP };
 })();
 </script>
 <script src="../ctl-notice.js" defer></script>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{}))}</script>
 </body>
 </html>

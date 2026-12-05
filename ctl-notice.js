@@ -50,6 +50,9 @@
     '.ctl-box button{margin-top:8px;width:100%;padding:11px 16px;border:0;border-radius:10px;background:#b4232f;color:#fff;font:600 15px/1.2 inherit;font-family:inherit;cursor:pointer}',
     '.ctl-box button:hover{background:#951b26}.ctl-box button:focus-visible{outline:3px solid #f0a5ab;outline-offset:2px}',
     '@media (prefers-color-scheme:dark){.ctl-box{background:#1b1e23;color:#eef0f3}.ctl-box h2{color:#eef0f3}.ctl-box h2 svg{color:#ff5d68}}',
+    // keep the floating button from covering the end of the page, and shrink it to an icon on phones
+    'body{padding-bottom:52px}',
+    '@media (max-width:640px){.ctl-report span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.ctl-report{padding:10px;bottom:10px}.ctl-report svg{width:18px;height:18px}}',
     '@media print{.ctl-report,.ctl-veil{display:none!important}}'
   ].join('');
 
@@ -160,6 +163,7 @@
     a.target = '_blank';
     a.rel = 'noopener';
     a.innerHTML = FLAG + '<span>Report a mistake</span>';
+    a.setAttribute('aria-label', 'Report a mistake');
     a.title = 'Tell us about a mistake on this page. Tip: highlight the wrong text first and it will be included.';
     // Build the link at the moment of use so it carries the current slide and any selected text.
     function refresh() { a.href = reportHref(); }

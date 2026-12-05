@@ -207,7 +207,16 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .q .choices{ display:flex; flex-direction:column; gap:6px; }
 .q button{ text-align:left; font:inherit; font-size:14px; padding:8px 12px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--fg); cursor:pointer; }
 .q button:hover:not(:disabled){ border-color:var(--muted); }
-.q button.right{ background:var(--ok-soft); border-color:var(--ok); color:var(--fg); }
+.q button.right{ background:var(--ok-soft); border-color:var(--ok); color:var(--fg);  border-width:2px; font-weight:500; }
+.q button .mk{ display:inline-block; width:1.3em; font-weight:700; }
+.q button.right .mk{ color:var(--ok); } .q button.wrong .mk{ color:var(--accent); }
+.q button.locked{ cursor:default; }
+.q .qn{ font-family:var(--font-mono); color:var(--muted); margin-right:2px; }
+.qscore{ font-size:14px; color:var(--muted); display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.qscore b{ color:var(--fg); }
+.qreset{ font:inherit; font-size:13px; padding:4px 10px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--fg); cursor:pointer; }
+.qfig .fig{ margin:4px 0 12px; }
+.sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 .q button.wrong{ background:var(--accent-soft); border-color:var(--accent); }
 .q button:disabled{ cursor:default; }
 .q .why{ margin:10px 0 0; font-size:14px; }
@@ -251,7 +260,7 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 const $ = (s, el) => (el || document).querySelector(s);
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const store = { get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
-const state = { ladder: store.get('ecgb-ladder', false), done: store.get('ecgb-done', {}) };
+const state = { ladder: store.get('ecgb-ladder', false), done: store.get('ecgb-done', {}), quiz: store.get('ecgb-quiz', {}) };
 
 /* ---------- ECG parameter presets (built on the shared engine) ---------- */
 function mkP(o){
@@ -1375,20 +1384,44 @@ function frame(ts){
 requestAnimationFrame(frame);
 
 /* ---------- quiz ---------- */
-function makeQuiz(items){
-  const wrap = document.createElement('section'); wrap.className = 'quiz';
-  wrap.innerHTML = `<h3>Check yourself</h3>`;
-  items.forEach((it) => {
+function makeQuiz(items, chId, inits){
+  // Choices are shuffled on every visit (so the answer is not always in the same place); answers are saved by
+  // original choice index, so a returning learner sees their answers and score.
+  const saved = state.quiz[chId] || (state.quiz[chId] = {});
+  const wrap = document.createElement('section'); wrap.className = 'quiz'; wrap.setAttribute('aria-labelledby', 'quiz-h');
+  wrap.innerHTML = `<h3 id="quiz-h">Check yourself</h3><p class="qscore" role="status"></p>`;
+  const score = () => {
+    const n = items.length, done = Object.keys(saved).length, ok = Object.entries(saved).filter(([k, v]) => items[k] && v === items[k].a).length;
+    $('.qscore', wrap).innerHTML = done ? `Score: <b>${ok} / ${n}</b>${done < n ? ` (${n - done} to go)` : ''} <button type="button" class="qreset">Reset quiz</button>` : `${n} questions. Your answers are saved on this device.`;
+    const rb = $('.qreset', wrap); if (rb) rb.addEventListener('click', () => { for (const k of Object.keys(saved)) delete saved[k]; store.set('ecgb-quiz', state.quiz); const fresh = makeQuiz(items, chId, null); wrap.replaceWith(fresh); });
+    if (done === n && !state.done[chId]){ state.done[chId] = true; store.set('ecgb-done', state.done); markToc(chId); const db = $('.done-btn'); if (db) db.textContent = 'Marked as done ✓'; }
+  };
+  items.forEach((it, qi) => {
     const q = document.createElement('div'); q.className = 'q';
-    q.innerHTML = `<p class="stem">${it.q}</p><div class="choices">${it.c.map((c, i) => `<button type="button" data-i="${i}">${c}</button>`).join('')}</div><p class="why" hidden></p>`;
-    q.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-      const i = +b.dataset.i, ok = i === it.a;
-      q.querySelectorAll('button').forEach((x, j) => { x.disabled = true; if (j === it.a) x.classList.add('right'); });
-      if (!ok) b.classList.add('wrong');
-      const w = $('.why', q); w.hidden = false; w.innerHTML = `<b class="${ok ? '' : 'no'}">${ok ? 'Correct.' : 'Not quite.'}</b> ${it.why}`;
+    const order = it.c.map((_, i) => i); for (let i = order.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    if (it.fixed) order.sort((a, b) => a - b);
+    q.innerHTML = `<p class="stem"><span class="qn">${qi + 1}.</span> ${it.q}</p><div class="qfig"></div><div class="choices" role="group" aria-label="Answers to question ${qi + 1}">${order.map((i) => `<button type="button" data-i="${i}">${it.c[i]}</button>`).join('')}</div><p class="why" tabindex="-1" hidden></p>`;
+    if (it.fig){ const w = makeFig(Object.assign({ hideOpts: true }, it.fig)); $('.qfig', q).appendChild(w.el); if (inits) inits.push(w.init); else requestAnimationFrame(w.init); }
+    const answer = (i, focus) => {
+      const ok = i === it.a;
+      q.querySelectorAll('.choices button').forEach((x) => {
+        const j = +x.dataset.i; x.setAttribute('aria-disabled', 'true'); x.classList.add('locked');
+        if (j === it.a){ x.classList.add('right'); x.insertAdjacentHTML('afterbegin', '<span class="mk" aria-hidden="true">✓</span><span class="sr">Correct answer: </span>'); }
+        if (j === i && !ok){ x.classList.add('wrong'); x.insertAdjacentHTML('afterbegin', '<span class="mk" aria-hidden="true">✗</span><span class="sr">Your answer: </span>'); }
+      });
+      const w = $('.why', q); w.hidden = false;
+      const extra = !ok && it.w && it.w[i] ? ` <span class="wwhy">${it.w[i]}</span>` : '';
+      w.innerHTML = `<b class="${ok ? '' : 'no'}">${ok ? 'Correct.' : 'Not quite.'}</b>${extra} ${it.why}`;
+      if (focus) w.focus();
+    };
+    q.querySelectorAll('.choices button').forEach(b => b.addEventListener('click', () => {
+      if (b.classList.contains('locked')) return;
+      const i = +b.dataset.i; saved[qi] = i; store.set('ecgb-quiz', state.quiz); answer(i, true); score();
     }));
+    if (saved[qi] !== undefined) answer(saved[qi], false);
     wrap.appendChild(q);
   });
+  score();
   return wrap;
 }
 
@@ -1666,7 +1699,8 @@ const CH = [
     { q: 'At 25 mm/s, how long is one small square?', c: ['20 ms', '40 ms', '100 ms', '200 ms'], a: 1, why: '25 mm per second means 1 mm = 1/25 s = 40 ms. A large square is 200 ms.' },
     { q: 'An ECG is accidentally recorded at 50 mm/s. What happens to the apparent heart rate and QRS width?', c: ['Rate looks doubled, QRS looks narrower', 'Rate looks halved, QRS looks wider', 'Both unchanged', 'Only the voltages change'], a: 1, why: 'At 50 mm/s each beat is spread over twice as much paper, so R–R intervals look twice as long (rate halved) and every interval looks twice as wide.' },
     { q: 'Which leads look at the inferior wall?', c: ['I, aVL, V6', 'V1–V4', 'II, III, aVF', 'aVR, V1'], a: 2, why: 'II, III and aVF all have their positive end pointing down towards the inferior wall.' },
-    { q: 'Where does V4 go?', c: ['4th intercostal space, left sternal edge', '5th intercostal space, midclavicular line', '5th intercostal space, midaxillary line', '4th intercostal space, right sternal edge'], a: 1, why: 'V4 is 5th intercostal space in the midclavicular line; V5 and V6 sit at the same level, further out.' } ] },
+    { q: 'Where does V4 go?', c: ['4th intercostal space, left sternal edge', '5th intercostal space, midclavicular line', '5th intercostal space, midaxillary line', '4th intercostal space, right sternal edge'], a: 1, why: 'V4 is 5th intercostal space in the midclavicular line; V5 and V6 sit at the same level, further out.' },
+    {"q": "What best explains this ECG?", "c": ["Left and right arm electrodes swapped", "Dextrocardia", "Right ventricular hypertrophy", "High lateral STEMI"], "a": 0, "why": "Lead I is completely inverted (P, QRS and T) but the chest leads progress normally. In dextrocardia the chest leads lose R-wave height across V1–V6.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "p": "lara"}]}} ] },
 
 { id: 'rate', t: 'Rate', lede: 'Three quick ways to get the heart rate, and when to use each one.',
   body: `
@@ -1706,7 +1740,8 @@ const CH = [
   quiz: [
     { q: 'A regular rhythm has 4 large squares between R waves. What is the rate?', c: ['60 /min', '75 /min', '100 /min', '150 /min'], a: 1, why: '300 ÷ 4 = 75. Sequence: 300, 150, 100, 75, 60, 50.' },
     { q: 'There are 15 small squares between R waves. What is the rate?', c: ['75 /min', '90 /min', '100 /min', '150 /min'], a: 2, why: '1500 ÷ 15 = 100 /min.' },
-    { q: 'An irregular rhythm shows 13 QRS complexes on a 10-second strip. What is the approximate ventricular rate?', c: ['65 /min', '78 /min', '100 /min', '130 /min'], a: 1, why: '13 × 6 = 78 /min. The box methods are unreliable when the rhythm is irregular.' } ] },
+    { q: 'An irregular rhythm shows 13 QRS complexes on a 10-second strip. What is the approximate ventricular rate?', c: ['65 /min', '78 /min', '100 /min', '130 /min'], a: 1, why: '13 × 6 = 78 /min. The box methods are unreliable when the rhythm is irregular.' },
+    {"q": "Estimate the heart rate (25 mm/s).", "c": ["About 60 /min", "About 75 /min", "About 100 /min", "About 150 /min"], "a": 2, "why": "There are 3 large squares (15 small squares) between R waves: 300 ÷ 3 = 100 /min.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "r": "sinus", "set": {"rate": 100, "rsa": 0, "noise": 0, "wander": 0}}]}} ] },
 
 { id: 'rhythm', t: 'Rhythm', lede: 'Four questions identify almost any rhythm. Use the long lead II strip along the bottom of the ECG.',
   body: `
@@ -1774,8 +1809,9 @@ const CH = [
       { label: 'Movement ("toothbrush VT")', r: 'sinus', set: { tremor: { hz: 6, RA: 0.45 } }, note: 'Rhythmic arm movement makes large regular waves at about 360 /min that look like VT on a monitor. Clues: the patient is well, the narrow QRS complexes march through at their normal rate, and lead III (which does not use the right arm) is clean.' }] }],
   quiz: [
     { q: 'An irregularly irregular narrow-complex rhythm with no visible P waves is most likely:', c: ['Sinus arrhythmia', 'Atrial fibrillation', 'Atrial flutter with 2:1 block', 'Junctional rhythm'], a: 1, why: 'No P waves plus an irregularly irregular rhythm is atrial fibrillation. Sinus arrhythmia has normal P waves.' },
-    { q: 'A regular narrow-complex tachycardia at exactly 150 /min should make you look hard for:', c: ['Flutter waves', 'Delta waves', 'U waves', 'Q waves'], a: 0, why: 'Flutter at about 300 /min with 2:1 block gives a ventricular rate near 150. One flutter wave is often hidden in the QRS or T.' },
-    { q: 'An early, wide, bizarre QRS with no P wave before it and a compensatory pause after it is:', c: ['A PAC', 'A PVC', 'An escape beat', 'A fusion beat'], a: 1, why: 'Premature ventricular complexes are early and wide, with no preceding P; the sinus node is not reset, so the pause is fully compensatory.' } ] },
+    {"q": "What does this rhythm strip show?", "c": ["Sinoatrial exit block", "Mobitz II AV block", "Sinus arrhythmia", "Blocked PACs"], "a": 0, "why": "A whole P–QRS–T is missing and the pause is exactly two P–P intervals: the sinus node fired on time but the impulse did not leave it. In Mobitz II a P wave is present but not followed by a QRS.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "r": "sa_exit", "set": {"sexit": 45, "noEsc": true, "rsa": 0, "noise": 4}}]}},
+    { q: 'An early, wide, bizarre QRS with no P wave before it and a compensatory pause after it is:', c: ['A PAC', 'A PVC', 'An escape beat', 'A junctional premature beat'], a: 1, why: 'Premature ventricular complexes are early and wide, with no preceding P; the sinus node is not reset, so the pause is fully compensatory.' },
+    {"q": "A patient on the ward is unresponsive with no pulse. The monitor shows this. What is the rhythm?", "c": ["Fine ventricular fibrillation", "Asystole", "Sinus rhythm with artefact", "Atrial fibrillation"], "a": 0, "why": "Low-amplitude chaotic waves with no QRS: fine VF, which is shockable. Increase the gain and check a second lead before calling asystole.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "r": "vf", "set": {"vfAmp": 0.3}}]}} ] },
 
 { id: 'axis', t: 'Axis', lede: 'The axis is the average direction of ventricular depolarisation in the frontal plane. Two leads get you most of the way.',
   body: `
@@ -1831,7 +1867,8 @@ const CH = [
   quiz: [
     { q: 'Lead I is positive and aVF is positive. The axis is:', c: ['Normal', 'Left axis deviation', 'Right axis deviation', 'Extreme'], a: 0, why: 'Both positive puts the axis between 0° and +90°.' },
     { q: 'Lead I is positive, aVF is negative and lead II is mostly negative. The axis is:', c: ['Normal', 'Left axis deviation', 'Right axis deviation', 'Extreme'], a: 1, why: 'If II is negative the axis is beyond −30°, which is left axis deviation.' },
-    { q: 'Lead I is negative and aVF is positive. Which of these is a likely cause?', c: ['Left anterior fascicular block', 'Inferior MI', 'Right ventricular hypertrophy', 'LBBB'], a: 2, why: 'I negative with aVF positive is right axis deviation, seen with RVH, PE and left posterior fascicular block.' } ] },
+    { q: 'Lead I is negative and aVF is positive. Which of these is a likely cause?', c: ['Left anterior fascicular block', 'Inferior MI', 'Right ventricular hypertrophy', 'LBBB'], a: 2, why: 'I negative with aVF positive is right axis deviation, seen with RVH, PE and left posterior fascicular block.' },
+    {"q": "What is the axis on this ECG?", "c": ["Normal", "Left axis deviation", "Right axis deviation", "Extreme axis"], "a": 1, "why": "Lead I is positive and aVF is negative, and lead II is also mostly negative: the axis is beyond −30°, left axis deviation (here from left anterior fascicular block).", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "p": "lafb"}]}} ] },
 
 { id: 'intervals', t: 'Intervals: PR, QRS and QT', lede: 'Three measurements, each of which can be too short or too long, and each with its own list of causes. First, exactly where each one starts and ends.',
   body: `
@@ -1908,7 +1945,8 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { q: 'What is the normal range for the PR interval?', c: ['80–120 ms', '120–200 ms', '200–280 ms', '350–450 ms'], a: 1, why: '120–200 ms, which is 3–5 small squares.' },
     { q: 'The heart rate is 60 /min and the QT is 480 ms. What is the QTc by Bazett?', c: ['About 400 ms', '480 ms', 'About 540 ms', 'Cannot be calculated'], a: 1, why: 'At 60 /min, RR is 1 s and √1 = 1, so QTc = QT = 480 ms, which is prolonged.' },
     { q: 'HR 120 /min (RR 0.5 s), QT 320 ms. Which formula gives the longest QTc?', c: ['Bazett', 'Fridericia', 'Framingham', 'Hodges'], a: 0, why: 'Bazett: 320 ÷ √0.5 = 453 ms. Fridericia 403, Framingham 397, Hodges 425. Bazett over-corrects at fast rates.' },
-    { q: 'Which of these does NOT typically widen the QRS?', c: ['Left bundle branch block', 'Hyperkalaemia', 'Hypercalcaemia', 'Tricyclic overdose'], a: 2, why: 'Hypercalcaemia shortens the QT. Bundle branch block, hyperkalaemia and sodium-channel blockers widen the QRS.' } ] },
+    { q: 'Which electrolyte disturbance shortens the QT interval without widening the QRS?', c: ['Hyperkalaemia', 'Hypokalaemia', 'Hypercalcaemia', 'Hypocalcaemia'], a: 2, why: 'Hypercalcaemia shortens the QT. Bundle branch block, hyperkalaemia and sodium-channel blockers widen the QRS.' },
+    {"q": "Which abnormality does this ECG show?", "c": ["First-degree AV block", "A short PR interval", "A long QT interval", "A wide QRS"], "a": 0, "why": "The PR is over 200 ms (more than one large square) and constant, and every P wave conducts: first-degree AV block.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "r": "avb1", "set": {"noise": 4}}]}} ] },
 
 { id: 'avblock', t: 'AV block', lede: 'Heart block is a problem getting from atria to ventricles. Look at the PR intervals and at whether every P wave conducts.',
   body: `
@@ -1980,8 +2018,8 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { q: 'The PR interval gets longer with each beat until a P wave is not followed by a QRS. This is:', c: ['First-degree block', 'Mobitz I (Wenckebach)', 'Mobitz II', 'Complete heart block'], a: 1, why: 'Progressive PR prolongation ending in a dropped beat is Wenckebach (Mobitz I).' },
     { q: 'Which second-degree block is more likely to progress to complete heart block?', c: ['Mobitz I', 'Mobitz II', 'They carry equal risk', 'Neither progresses'], a: 1, why: 'Mobitz II is infranodal and can suddenly become complete heart block; it is an indication for pacing.' },
     { q: 'A patient has 2:1 AV block with a narrow QRS and a PR of 280 ms on the conducted beats. After atropine the rhythm becomes 3:2 with a lengthening PR. Where is the block?', c: ['AV node', 'His–Purkinje system', 'Sinus node', 'Cannot be determined'], a: 0, why: 'Atropine improved conduction and revealed Wenckebach periodicity: nodal block. Infranodal block would have worsened.' },
-    { q: 'Which second-degree block usually needs a permanent pacemaker even without symptoms?', c: ['Mobitz I in a sleeping athlete', 'Mobitz II', 'Mobitz I on a beta-blocker', 'First-degree block'], a: 1, why: 'Mobitz II is infranodal and can progress suddenly to complete block; pace once a reversible cause is excluded. Mobitz I usually needs only treatment of the cause.' },
-    { q: 'Complete heart block with a wide-complex escape at 30 /min. Compared with a narrow escape at 50 /min, it is:', c: ['Less dangerous', 'Equally dangerous', 'More dangerous: the escape is ventricular and unreliable', 'Not an escape rhythm'], a: 2, why: 'A ventricular escape is slow and can fail without warning, causing syncope or asystole. Arrange urgent pacing.' },
+    {"q": "Name the rhythm on this strip.", "c": ["Mobitz I (Wenckebach)", "Mobitz II", "2:1 AV block", "Complete heart block"], "a": 0, "why": "The PR lengthens beat by beat until a P wave is not conducted, then the cycle restarts with the shortest PR: Wenckebach, usually in the AV node.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "r": "mobitz1", "set": {"noise": 4}}]}, "w": {"1": "In Mobitz II the PR stays the same before the dropped beat.", "2": "Here two or more conducted beats in a row show the PR changing, so it is not 2:1.", "3": "Some P waves conduct with a predictable PR, so this is not complete block."}},
+    { q: 'Complete heart block with a wide-complex escape at 30 /min. Compared with a narrow escape at 50 /min, it is:', c: ['Less dangerous', 'Equally dangerous', 'More dangerous', 'Not an escape rhythm'], a: 2, why: 'A ventricular escape is slow and can fail without warning, causing syncope or asystole. Arrange urgent pacing.' },
     { q: 'P waves at 90 /min and broad QRS complexes at 35 /min have no fixed relationship. This is:', c: ['2:1 AV block', 'Mobitz II', 'Complete heart block with a ventricular escape', 'Sinus bradycardia'], a: 2, why: 'Complete AV dissociation with a slow, broad escape rhythm is third-degree block with a ventricular escape.' } ] },
 
 { id: 'bbb', t: 'Bundle branch and fascicular blocks', lede: 'When one bundle branch fails, that ventricle is activated late and slowly through muscle, and the QRS widens with a typical shape.',
@@ -2007,7 +2045,8 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
   quiz: [
     { q: 'QRS 140 ms, rsR′ in V1 and broad S waves in I and V6. Diagnosis?', c: ['LBBB', 'RBBB', 'Left anterior fascicular block', 'WPW'], a: 1, why: 'A wide QRS with an M-shaped rsR′ in V1 and slurred lateral S waves is right bundle branch block.' },
     { q: 'Which axis is typical of left anterior fascicular block?', c: ['+30° to +90°', '−45° to −90°', '+90° to +180°', '−90° to ±180°'], a: 1, why: 'LAFB pushes the axis up and to the left, −45° to −90°.' },
-    { q: 'A broad QRS with a deep QS in V1 and broad notched R waves in V6 without q waves is:', c: ['RBBB', 'LBBB', 'Left posterior fascicular block', 'Normal variant'], a: 1, why: 'Down in V1 and broad, notched up in the lateral leads is LBBB.' } ] },
+    { q: 'A broad QRS with a deep QS in V1 and broad notched R waves in V6 without q waves is:', c: ['RBBB', 'LBBB', 'Left posterior fascicular block', 'Normal variant'], a: 1, why: 'Down in V1 and broad, notched up in the lateral leads is LBBB.' },
+    {"q": "What is the diagnosis?", "c": ["Right bundle branch block", "Left bundle branch block", "Left anterior fascicular block", "WPW pre-excitation"], "a": 0, "why": "The QRS is wide with an rsR′ in V1 and broad, slurred S waves in I and V6: RBBB.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "p": "rbbb"}]}} ] },
 
 { id: 'afib', t: 'Atrial fibrillation and flutter', lede: 'The two commonest sustained arrhythmias. One is chaos, the other a circuit; both are judged by what the AV node lets through.',
   body: `
@@ -2041,8 +2080,9 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { label: 'Flutter, variable block', r: 'flutter', set: { avnERP: 470 }, note: 'Ratios changing between 3:1 and 4:1, so the rhythm is irregular, but the sawtooth is constant: this is flutter, not AF.' }] }],
   quiz: [
     { q: 'Regular narrow-complex tachycardia at exactly 150 /min, no obvious P waves. Most likely?', c: ['Sinus tachycardia', 'Atrial flutter with 2:1 block', 'Atrial fibrillation', 'Ventricular tachycardia'], a: 1, why: 'Flutter at about 300 /min with 2:1 block gives a ventricular rate near 150. Look for a hidden flutter wave in the T wave.' },
-    { q: 'An irregular broad-complex tachycardia at 230 /min with varying QRS width in a young patient. Which drug should you avoid?', c: ['Procainamide', 'Verapamil', 'Ibutilide', 'Heparin'], a: 1, why: 'This is pre-excited AF. AV-node blockers such as verapamil, adenosine or digoxin can speed conduction down the accessory pathway and cause VF.' },
-    { q: 'A patient with known AF now has a regular rhythm at 38 /min with narrow QRS. What has happened?', c: ['Spontaneous return to sinus rhythm', 'Complete heart block with a junctional escape', 'Atrial flutter 4:1', 'Normal rate control'], a: 1, why: 'AF with a slow regular ventricular rate means none of the fibrillatory impulses are conducting: complete AV block with an escape rhythm (check digoxin levels).' } ] },
+    { q: 'An irregular broad-complex tachycardia at 230 /min with varying QRS width in a young patient. Which drug should you avoid?', c: ['Procainamide', 'Verapamil', 'Ibutilide', 'Synchronised cardioversion'], a: 1, why: 'This is pre-excited AF. AV-node blockers such as verapamil, adenosine or digoxin can speed conduction down the accessory pathway and cause VF.' },
+    { q: 'A patient with known AF now has a regular rhythm at 42 /min with narrow QRS. What has happened?', c: ['Spontaneous return to sinus rhythm', 'Complete heart block with a junctional escape', 'Atrial flutter 4:1', 'Normal rate control'], a: 1, why: 'AF with a slow regular ventricular rate means none of the fibrillatory impulses are conducting: complete AV block with an escape rhythm (check digoxin levels).' },
+    {"q": "What is this rhythm?", "c": ["Atrial flutter with 4:1 block", "Atrial fibrillation", "Sinus rhythm with PACs", "Junctional rhythm"], "a": 0, "why": "Regular sawtooth flutter waves at about 300 /min, negative in the inferior leads, with every fourth one conducted: flutter with 4:1 block.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "r": "flutter4", "set": {"noise": 4}}]}} ] },
 
 { id: 'svt', t: 'SVT: AVNRT and AVRT', lede: 'A regular narrow-complex tachycardia in a young, otherwise well person is usually a re-entry circuit that uses the AV node. That is why vagal manoeuvres and adenosine work.',
   body: `
@@ -2089,7 +2129,7 @@ ${svtSVG()}
     { q: 'Regular narrow-complex tachycardia at 190 /min; a small r′ in V1 that is absent in sinus rhythm. Most likely?', c: ['Sinus tachycardia', 'Typical AVNRT', 'Atrial flutter 2:1', 'Orthodromic AVRT'], a: 1, why: 'In typical AVNRT the retrograde P occurs at the same time as the end of the QRS, creating a pseudo-r′ in V1.' },
     { q: 'After 12 mg adenosine the ventricular rate drops for 5 seconds, showing regular sawtooth waves at 300 /min, then returns to 150 /min. Diagnosis?', c: ['AVNRT', 'Atrial flutter with 2:1 block', 'VT', 'AVRT'], a: 1, why: 'Adenosine blocked the AV node but the atrial circuit carried on, revealing the flutter waves. An AV-node-dependent tachycardia would have stopped.' },
     { q: 'Why does adenosine stop orthodromic AVRT?', c: ['It blocks the accessory pathway', 'It blocks the AV node, which is part of the circuit', 'It suppresses the sinus node', 'It prolongs the ventricular refractory period'], a: 1, why: 'Adenosine acts on the AV node. The circuit uses the node to go down, so one blocked impulse breaks it. Accessory pathways are generally not affected.' },
-    { q: 'Irregular broad-complex tachycardia at 240 /min with varying QRS width in a young man. Which is contraindicated?', c: ['Synchronised cardioversion', 'Procainamide', 'Adenosine', 'Expert help'], a: 2, why: 'This is probably pre-excited AF. Blocking the AV node with adenosine can increase conduction down the accessory pathway and trigger VF.' } ] },
+    {"q": "A stable patient has this tachycardia. What is the best first treatment?", "c": ["A modified Valsalva manoeuvre", "Adenosine 3 mg", "IV verapamil before any vagal manoeuvre", "Synchronised DC cardioversion"], "a": 0, "why": "A regular narrow-complex tachycardia with no visible P waves in a stable patient: try a vagal manoeuvre first (the modified Valsalva works in about 4 in 10), then adenosine 6 mg.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "r": "avnrt", "set": {"vrate": 180, "noise": 4}}]}, "w": {"1": "The usual first dose is 6 mg; 3 mg is for patients on dipyridamole or with a heart transplant or central line.", "3": "Cardioversion is for patients with adverse features (shock, syncope, ischaemia, heart failure)."}} ] },
 
 { id: 'vt', t: 'Monomorphic ventricular tachycardia', lede: 'A regular broad-complex tachycardia in which every QRS looks the same: one focus or one circuit in the ventricles, firing fast.',
   body: `
@@ -2129,8 +2169,8 @@ ${svtSVG()}
     { label: 'AIVR', r: 'aivr', note: 'Accelerated idioventricular rhythm: a ventricular rhythm at 50–110 /min, often after reperfusion. Usually benign; not true VT.' }] }],
   quiz: [
     { q: 'A regular broad-complex tachycardia at 180 /min in a man with a previous MI. The most likely diagnosis is:', c: ['SVT with aberration', 'Ventricular tachycardia', 'Sinus tachycardia with BBB', 'Atrial flutter 2:1'], a: 1, why: 'After an MI, a regular broad-complex tachycardia is VT in the vast majority of cases. Treat it as VT.' },
-    { q: 'Which finding proves VT in a broad-complex tachycardia?', c: ['Rate over 200', 'Capture or fusion beats', 'Left axis deviation', 'QRS of 130 ms'], a: 1, why: 'Capture and fusion beats show a separate sinus rhythm reaching the ventricles: the tachycardia must be ventricular.' },
-    { q: 'All chest leads show broad, entirely negative QRS complexes during a tachycardia. This is called:', c: ['Negative concordance, favouring VT', 'Poor R-wave progression', 'Typical LBBB', 'Electrical alternans'], a: 0, why: 'Concordance (all up or all down in V1–V6) cannot be produced by bundle branch block and strongly favours VT.' } ] },
+    { q: 'Which finding most specifically supports VT in a broad-complex tachycardia?', c: ['Rate over 200', 'Capture or fusion beats', 'Left axis deviation', 'QRS of 130 ms'], a: 1, why: 'Capture and fusion beats show a separate sinus rhythm reaching the ventricles: the tachycardia must be ventricular.' },
+    { q: 'All chest leads show broad, entirely negative QRS complexes during a tachycardia. This is called:', c: ['Negative concordance', 'Poor R-wave progression', 'Typical LBBB', 'Electrical alternans'], a: 0, why: 'Concordance (all up or all down in V1–V6) cannot be produced by bundle branch block and strongly favours VT.' } ] },
 
 { id: 'pmvt', t: 'Polymorphic VT and torsades de pointes', lede: 'When the QRS shape changes from beat to beat, the first question is: what was the QT before it started?',
   body: `
@@ -2158,7 +2198,8 @@ ${svtSVG()}
   quiz: [
     { q: 'Polymorphic VT with a QTc of 560 ms on the preceding sinus beats. First drug?', c: ['Amiodarone', 'IV magnesium', 'Adenosine', 'Sotalol'], a: 1, why: 'This is torsades de pointes. IV magnesium is first-line; amiodarone and sotalol prolong the QT further.' },
     { q: 'Polymorphic VT in a patient with chest pain and a normal QT before the episode suggests:', c: ['Congenital long QT', 'Acute myocardial ischaemia', 'Hypokalaemia', 'Digoxin toxicity'], a: 1, why: 'Polymorphic VT with a normal QT is most often due to acute ischaemia: treat the ischaemia urgently.' },
-    { q: 'Torsades is classically triggered by:', c: ['A short–long–short R–R sequence', 'Exercise in a normal heart', 'Atrial flutter', 'A narrow QRS'], a: 0, why: 'A pause lengthens the next QT further, and an early ectopic then lands on that long T wave: short–long–short.' } ] },
+    { q: 'Torsades is classically triggered by:', c: ['A short–long–short R–R sequence', 'Exercise in a normal heart', 'Atrial flutter', 'A narrow QRS'], a: 0, why: 'A pause lengthens the next QT further, and an early ectopic then lands on that long T wave: short–long–short.' },
+    {"q": "This rhythm follows a long QT on the sinus beats. What is it?", "c": ["Torsades de pointes", "Coarse ventricular fibrillation", "Monomorphic VT", "Pre-excited AF"], "a": 0, "why": "The QRS axis twists around the baseline in a spindle pattern on a background of a long QT: torsades de pointes. First treatment: IV magnesium.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "r": "tdp"}]}} ] },
 
 { id: 'hypertrophy', t: 'Hypertrophy and chamber enlargement', lede: 'A thicker wall generates more voltage; a bigger atrium takes longer to depolarise. Both show up on the ECG, though not reliably.',
   body: `
@@ -2218,7 +2259,8 @@ ${svtSVG()}
   quiz: [
     { q: 'S in V1 is 15 mm and R in V5 is 25 mm. By Sokolow–Lyon criteria this is:', c: ['Normal', 'Consistent with LVH', 'Consistent with RVH', 'Low voltage'], a: 1, why: '15 + 25 = 40 mm, which is over the 35 mm threshold. Interpret with age and build.' },
     { q: 'Right axis deviation with a tall R wave in V1 and T inversion in V1–V3 suggests:', c: ['LVH', 'RVH', 'LBBB', 'Anterior STEMI'], a: 1, why: 'Right axis plus a dominant R in V1 with right precordial strain is the RVH pattern.' },
-    { q: 'P waves 3.5 mm tall and pointed in lead II suggest:', c: ['Left atrial enlargement', 'Right atrial enlargement', 'Hyperkalaemia', 'First-degree AV block'], a: 1, why: 'P waves over 2.5 mm in II suggest right atrial enlargement.' } ] },
+    { q: 'P waves 3.5 mm tall and pointed in lead II suggest:', c: ['Left atrial enlargement', 'Right atrial enlargement', 'Hyperkalaemia', 'First-degree AV block'], a: 1, why: 'P waves over 2.5 mm in II suggest right atrial enlargement.' },
+    {"q": "What does this ECG show?", "c": ["LVH with strain", "Lateral ischaemia alone", "Left bundle branch block", "Right ventricular hypertrophy"], "a": 0, "why": "Very large voltages in the chest leads with lateral ST depression and T inversion: left ventricular hypertrophy with secondary (strain) changes. The QRS is not wide enough for LBBB.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "p": "lvh"}]}} ] },
 
 { id: 'ischaemia', t: 'Ischaemia and infarction', lede: 'Ischaemia changes repolarisation first (ST segment and T wave); dead muscle changes depolarisation (Q waves).',
   body: `
@@ -2246,7 +2288,8 @@ ${svtSVG()}
   quiz: [
     { q: 'What is usually the earliest ECG sign of a coronary artery occlusion?', c: ['Q waves', 'T-wave inversion', 'Hyperacute T waves', 'Left axis deviation'], a: 2, why: 'Hyperacute T waves appear within minutes, before ST elevation and long before Q waves.' },
     { q: 'ST elevation in V2 and V3 in a 55-year-old man must be at least how much to meet STEMI criteria?', c: ['0.5 mm', '1 mm', '1.5 mm', '2 mm'], a: 3, why: 'In V2–V3 the threshold is 2 mm for men aged 40 or over (2.5 mm under 40, 1.5 mm in women).' },
-    { q: 'ST depression in III and aVF in a patient with ST elevation in I and aVL is best described as:', c: ['A second, separate infarct', 'Reciprocal change', 'Normal variant', 'Digoxin effect'], a: 1, why: 'Leads on the opposite side of the heart show the mirror image of ST elevation. It supports a true lateral STEMI.' } ] },
+    { q: 'ST depression in III and aVF in a patient with ST elevation in I and aVL is best described as:', c: ['A second, separate infarct', 'Reciprocal change', 'Normal variant', 'Digoxin effect'], a: 1, why: 'Leads on the opposite side of the heart show the mirror image of ST elevation. It supports a true lateral STEMI.' },
+    {"q": "Which territory is affected, and what is the likely culprit artery?", "c": ["Inferior; right coronary", "Anterior; LAD", "High lateral; first diagonal", "Posterior; circumflex"], "a": 0, "why": "ST elevation in II, III and aVF with reciprocal depression in I and aVL: inferior STEMI, usually the right coronary artery.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "p": "stemi_inf", "stage": "acute"}]}} ] },
 
 { id: 'territories', t: 'STEMI territories', lede: 'Each group of leads looks at a wall of the left ventricle, and each wall is supplied by a predictable artery.',
   body: `
@@ -2305,8 +2348,8 @@ ${svtSVG()}
     { label: 'Normal (compare)', p: 'normal', note: 'Normal upright T waves in V2–V3 for comparison.' }] }],
   terr: true,
   quiz: [
-    { q: 'ST elevation in II, III and aVF with ST elevation in V4R. Which artery, and what should you avoid?', c: ['LAD; avoid beta-blockers', 'Proximal RCA; avoid nitrates', 'Circumflex; avoid aspirin', 'Left main; avoid heparin'], a: 1, why: 'Inferior plus right ventricular infarction means a proximal RCA occlusion. The RV needs filling pressure, so nitrates can cause severe hypotension.' },
-    { q: 'Horizontal ST depression in V1–V3 with upright T waves and growing R waves in a patient with chest pain. Next step?', c: ['Reassure: this is ischaemia, not a STEMI', 'Record posterior leads V7–V9', 'Repeat in 24 hours', 'Give adenosine'], a: 1, why: 'This is the mirror image of a posterior STEMI. V7–V9 show the ST elevation directly; it is treated as a STEMI.' },
+    { q: 'ST elevation in II, III and aVF with ST elevation in V4R. Which artery, and which treatment needs particular care?', c: ['Circumflex; IV fluids', 'Proximal RCA; nitrates', 'Proximal RCA; IV fluids', 'LAD; nitrates'], a: 1, why: 'Inferior plus right ventricular infarction means a proximal RCA occlusion. The RV needs filling pressure, so nitrates can cause severe hypotension.' },
+    { q: 'Horizontal ST depression in V1–V3 with upright T waves and growing R waves in a patient with chest pain. Next step?', c: ['Reassure: this is ischaemia, not a STEMI', 'Record posterior leads V7–V9', 'Repeat in 24 hours', 'Treat as unstable angina only'], a: 1, why: 'This is the mirror image of a posterior STEMI. V7–V9 show the ST elevation directly; it is treated as a STEMI.' },
     { q: 'ST elevation in V1–V4 points to which artery?', c: ['Right coronary', 'Circumflex', 'Left anterior descending', 'Posterior descending'], a: 2, why: 'The anterior and septal walls are LAD territory.' } ] },
 
 { id: 'misc', t: 'Electrolytes, drugs and other patterns', lede: 'Some ECG changes point away from the coronary arteries: electrolytes, drugs, pre-excitation, the pericardium and the lungs.',
@@ -2355,7 +2398,8 @@ ${svtSVG()}
   quiz: [
     { q: 'Tall peaked T waves, flat P waves and a QRS of 140 ms. What should you do first?', c: ['Give IV calcium and check potassium urgently', 'Give IV potassium', 'Arrange an echo', 'Start a beta-blocker'], a: 0, why: 'This is hyperkalaemia with QRS widening, a medical emergency. Calcium stabilises the myocardium while you lower the potassium.' },
     { q: 'A short PR interval with a slurred upstroke to the QRS is:', c: ['LBBB', 'WPW pre-excitation', 'First-degree block', 'Hypercalcaemia'], a: 1, why: 'The accessory pathway bypasses the AV node, giving a short PR and an early, slurred delta wave.' },
-    { q: 'Widespread concave ST elevation with PR depression and ST depression only in aVR suggests:', c: ['Inferior STEMI', 'Acute pericarditis', 'Hypokalaemia', 'Left main occlusion'], a: 1, why: 'Diffuse ST elevation crossing territories, PR depression and reciprocal change only in aVR favour pericarditis.' } ] },
+    { q: 'Widespread concave ST elevation with PR depression and ST depression only in aVR suggests:', c: ['Inferior STEMI', 'Acute pericarditis', 'Hypokalaemia', 'Left main occlusion'], a: 1, why: 'Diffuse ST elevation crossing territories, PR depression and reciprocal change only in aVR favour pericarditis.' },
+    {"q": "A patient on dialysis has this ECG. What is the most likely cause?", "c": ["Hyperkalaemia", "Hypercalcaemia", "Anterior STEMI", "Digoxin effect"], "a": 0, "why": "Tall, narrow, peaked T waves with flattened P waves and a widening QRS: hyperkalaemia. Give IV calcium and check potassium urgently.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "p": "hyperk", "sev": 7.5}]}} ] },
 
 { id: 'ladder', t: 'Advanced: reading ladder diagrams', lede: 'A ladder diagram is a map of where each impulse started, where it went and where it stopped. Once you can read one, complex rhythms become logical.',
   body: `
@@ -2495,7 +2539,8 @@ ${ladderSVG()}
     { q: 'A magnet placed over an ICD will:', c: ['Pace asynchronously at the magnet rate', 'Suspend tachycardia therapies while it is in place', 'Deliver a shock', 'Permanently switch the device off'], a: 1, why: 'In almost all ICDs the magnet suspends detection and shocks only; pacing is unaffected and normal function returns when it is removed.' },
     { q: 'Unexplained pauses with no pacing spikes in a pacemaker-dependent patient suggest:', c: ['Loss of capture', 'Oversensing', 'Undersensing', 'Rate hysteresis at 50 /min'], a: 1, why: 'The device is sensing something that is not a heartbeat and inhibiting its output. Hysteresis would never allow pauses beyond the hysteresis interval.' },
     { q: 'A DDD pacemaker paces the ventricle 110 ms after an atrial spike, much shorter than the programmed AV delay. This is most likely:', c: ['Loss of capture', 'Ventricular safety pacing', 'Mode switch', 'Pacemaker-mediated tachycardia'], a: 1, why: 'Something was sensed on the ventricular channel just after the atrial spike; the device paces at a short AV delay in case it was crosstalk.' },
-    { q: 'CRT is most likely to help a patient with:', c: ['LVEF 55% and RBBB', 'LVEF 30%, LBBB with QRS 160 ms, heart failure symptoms', 'LVEF 30% with a narrow QRS', 'Permanent AF with fast rates'], a: 1, why: 'CRT corrects the dyssynchrony from LBBB. The best responders have LBBB with a QRS of 150 ms or more and reduced ejection fraction.' } ] },
+    { q: 'CRT is most likely to help a patient with:', c: ['LVEF 55% and RBBB', 'LVEF 30%, LBBB with QRS 160 ms, heart failure symptoms', 'LVEF 30% with a narrow QRS', 'Permanent AF with fast rates'], a: 1, why: 'CRT corrects the dyssynchrony from LBBB. The best responders have LBBB with a QRS of 150 ms or more and reduced ejection fraction.' },
+    {"q": "A patient with a VVI pacemaker has dizzy spells. What does the strip show?", "c": ["Failure to capture", "Undersensing", "Oversensing", "Normal VVI pacing"], "a": 0, "why": "Some ventricular spikes are not followed by a QRS: failure to capture. Check the lead, threshold, potassium and battery.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "r": "chb", "set": {"rate": 75, "escape": "ventricular", "vrate": 34, "pmMode": "VVI", "pmLR": 60, "pmVCap": "intermittent"}}]}, "w": {"1": "Undersensing gives spikes too early, after native beats; here the spikes are on time but do nothing.", "2": "Oversensing gives pauses with no spikes at all."}} ] },
 
 { id: 'practice', t: 'Putting it together', lede: 'Read every ECG in the same order, every time. Then practise on unknown tracings.',
   body: `
@@ -2536,7 +2581,7 @@ function show(id, scroll){
     ph.replaceWith(w.el); inits.push(w.init);
   });
   const tp = sec.querySelector('[data-terr]'); if (tp){ const w = makeTerritories(); tp.replaceWith(w.el); inits.push(w.init); }
-  if (c.quiz && c.quiz.length) sec.appendChild(makeQuiz(c.quiz));
+  if (c.quiz && c.quiz.length) sec.appendChild(makeQuiz(c.quiz, c.id, inits));
   const nav = document.createElement('div'); nav.className = 'nav';
   const prev = CH[i-1], next = CH[i+1];
   nav.innerHTML = `<span>${prev ? `<a class="btn" href="#${prev.id}">← ${prev.t}</a>` : ''}</span><button type="button" class="btn done-btn">${state.done[c.id] ? 'Marked as done ✓' : 'Mark chapter as done'}</button><span>${next ? `<a class="btn primary" href="#${next.id}">${next.t} →</a>` : ''}</span>`;

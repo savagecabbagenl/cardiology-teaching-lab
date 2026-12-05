@@ -125,6 +125,16 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .monitor .hr{ position:absolute; right:14px; top:6px; text-align:right; font-family:var(--font-mono); color:var(--mon-trace); pointer-events:none; }
 .monitor .hr b{ font-size:32px; line-height:1; font-weight:600; display:block; font-variant-numeric:tabular-nums; }
 .monitor .hr span{ font-size:10.5px; letter-spacing:.1em; color:var(--mon-text); }
+.acts{ background:#0a1a14; }
+.acts .ab{ display:flex; flex-wrap:wrap; gap:6px; }
+.acts .ab button{ background:#143a2b; border-color:var(--mon-trace); color:#e4fff0; font-weight:600; }
+.acts .st{ flex:1 1 280px; font:500 12.5px/1.5 var(--font-mono); }
+.acts .st b{ margin:0; text-transform:none; letter-spacing:0; font-weight:700; color:var(--mon-trace); }
+.dia{ width:100%; max-width:760px; display:block; margin:14px auto 4px; font-family:var(--font-body); }
+.dia text{ font-size:12px; fill:var(--fg); } .dia text.b{ font-weight:600; } .dia text.sm{ font-size:10.5px; } .dia text.mut{ fill:var(--muted); } .dia text.apt{ fill:var(--ladder-ap); }
+.dia .box{ fill:var(--surface-2); stroke:var(--line); } .dia .node{ fill:var(--accent-soft); stroke:var(--line); } .dia .ring{ stroke:var(--muted); stroke-dasharray:3 3; opacity:.6; }
+.dia .p{ stroke:var(--fg); stroke-width:2; fill:none; stroke-linecap:round; } .dia .p.ap{ stroke:var(--ladder-ap); } .dia .p.blk{ stroke:var(--ladder-block); }
+.dia .ah{ fill:var(--fg); } .dia .ah.ap{ fill:var(--ladder-ap); } .dia .xx{ stroke:var(--ladder-block); stroke-width:3; stroke-linecap:round; } .dia .tier{ stroke:var(--muted); stroke-width:1; opacity:.5; } .dia .dot{ fill:var(--fg); }
 .heartbox{ background:var(--mon-bg); display:flex; flex-wrap:wrap; gap:6px 18px; align-items:center; padding:8px 14px 12px; border-top:1px solid #163128; }
 .heartbox canvas{ flex:1 1 300px; max-width:540px; display:block; }
 .heartbox .hcap{ flex:1 1 220px; color:var(--mon-text); font:500 12.5px/1.55 var(--font-mono); }
@@ -816,7 +826,7 @@ function makeFig(spec){
     (f.opts.length > 1 && !spec.hideOpts && !spec.matrix ? `<div class="opts" role="group" aria-label="Examples">${f.opts.map((o, i) => `<button type="button" data-i="${i}">${o.label}</button>`).join('')}</div>` : '') +
     `<div class="ctrls"></div>` + (spec.hex ? `<div class="side">${wheelSVG(spec.wheel)}<div class="axwork"></div></div>` : '') +
     `<div class="paper-wrap"><canvas role="img"></canvas></div>` +
-    (spec.live ? `<div class="mon-bar"><b>Live rhythm strip</b><label>Lead <select class="tl">${['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'].map(l => `<option${l === 'II' ? ' selected' : ''}>${l}</option>`).join('')}</select></label>${spec.heart ? `<label>Speed <select class="tsp">${[[1,'1×'],[0.5,'½×'],[0.25,'¼×'],[0.1,'⅒×']].map(([v, l]) => `<option value="${v}"${v === (spec.tspeed || 1) ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}<button type="button" class="play">Pause</button></div><div class="monitor"><canvas class="tele" role="img" aria-label="Live scrolling rhythm strip"></canvas><div class="hr"><b>—</b><span>HR /min</span></div></div><div class="monitor"><canvas class="tlad" role="img" aria-label="Live ladder diagram"></canvas></div>` : '') +
+    (spec.live ? `<div class="mon-bar"><b>Live rhythm strip</b><label>Lead <select class="tl">${['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'].map(l => `<option${l === 'II' ? ' selected' : ''}>${l}</option>`).join('')}</select></label>${spec.heart ? `<label>Speed <select class="tsp">${[[1,'1×'],[0.5,'½×'],[0.25,'¼×'],[0.1,'⅒×']].map(([v, l]) => `<option value="${v}"${v === (spec.tspeed || 1) ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}<button type="button" class="play">Pause</button></div><div class="mon-bar acts" hidden><span class="ab"></span><span class="st"></span></div><div class="monitor"><canvas class="tele" role="img" aria-label="Live scrolling rhythm strip"></canvas><div class="hr"><b>—</b><span>HR /min</span></div></div><div class="monitor"><canvas class="tlad" role="img" aria-label="Live ladder diagram"></canvas></div>` : '') +
     (spec.heart ? `<div class="heartbox"><canvas class="heart" role="img" aria-label="Animation of each impulse travelling through the conduction system, in step with the rhythm strip"></canvas><div class="hcap"></div></div>` : '') +
     (spec.qtZoom ? `<div class="mon-bar" style="background:var(--surface-2);color:var(--fg)"><b>Enlarged beat</b><label>From lead <select class="zl"><option>II</option><option>V5</option></select></label></div><div class="paper-wrap" style="margin-top:0"><canvas class="zoom" role="img" aria-label="Enlarged beat showing how the QT is measured"></canvas></div><div class="qtcalc caption" style="border-top:0"></div>` : '') +
     (spec.closeup ? `<div class="mon-bar" style="background:var(--surface-2);color:var(--fg)"><b>${spec.closeTitle || (spec.closeup === 'lvh' ? 'Close-up of the leads used in the voltage criteria (1 small square = 1 mm = 0.1 mV)' : 'P waves close up (enlarged; each small square is 1 mm and 40 ms)')}</b></div><div class="paper-wrap" style="margin-top:0;overflow-x:auto"><canvas class="close" role="img" aria-label="Close-up of the measured leads"></canvas></div><div class="crit caption" style="border-top:0"></div>` : '') +
@@ -857,9 +867,9 @@ function makeFig(spec){
     $('.play', el).addEventListener('click', (e) => { f.playing = !f.playing; e.target.textContent = f.playing ? 'Pause' : 'Play'; });
   }
   function rebuild(){
-    f.sim = new Sim(f.P, f.seed, -9); f.sim.advance(Math.max(10.6, 250/(f.speed || 25) + 0.6)); f.cal = [];
+    f.sim = hookSim(new Sim(f.P, f.seed, -9), null); f.sim.advance(Math.max(10.6, 250/(f.speed || 25) + 0.6)); f.cal = [];
     $('.cal', el).textContent = 'Click the tracing twice to measure an interval.';
-    if (spec.live){ f.simT = new Sim(f.P, f.seed + 100, -12); f.tNow = 0; f.simT.advance(1.2); }
+    if (spec.live){ f.events = []; f.annot = []; f.trig = null; f.busy = 0; f.onV = null; f.flash = -9; f.status = f.opt.status0 || ''; f.simT = hookSim(new Sim(f.P, f.seed + 100, -12), f); f.tNow = 0; f.simT.advance(1.2); }
     drawFig(f); if (!$('.meas', el).hidden) fillMeas();
   }
   function buildCtrls(){
@@ -886,6 +896,11 @@ function makeFig(spec){
     if (note){ cap.hidden = false; cap.innerHTML = note; } else cap.hidden = true;
     const a = $('.answer', el); a.hidden = true;
     buildCtrls(); rebuild();
+    if (spec.live){
+      const acts = f.opt.acts || spec.acts || [], ab = $('.acts', el);
+      ab.hidden = !acts.length; $('.ab', ab).innerHTML = acts.map((k) => `<button type="button" data-act="${k}">${ACTS[k].label}</button>`).join(' ');
+      ab.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => { if (!f.playing){ f.playing = true; $('.play', el).textContent = 'Pause'; } ACTS[b.dataset.act].fn(f); }));
+    }
     if (spec.onSelect) spec.onSelect(f, i);
   }
   f.select = select; f.rebuild = rebuild;
@@ -895,13 +910,178 @@ function makeFig(spec){
 }
 
 
+/* ---------- live-strip extras: sim hooks, timed events, action buttons, annotations ---------- */
+RHYTHMS.avrt = Object.assign({}, RHYTHMS.avnrt, { name: 'Orthodromic AVRT', preset: { vrate: 195 } });
+function hookSim(sim, f){
+  const addV0 = sim.addV, senseV0 = sim.pmSenseV, doAP0 = sim.doAP, doVP0 = sim.doVP, ac0 = sim.autoCycle;
+  sim.autoCycle = function(){ return !this.r.auto && this.p.escRate ? 60/this.p.escRate : ac0.call(this); }; // escape pacemakers suppressed too (adenosine, vagal tone)
+  sim.addV = function(v){
+    // orthodromic AVRT: down the AV node, up an accessory pathway, so the retrograde P sits well after the QRS
+    if (this.p.rhythm === 'avrt' && v.kind === 'avnrt' && !v.avrt){ v.avrt = true; if (v.retro){ v.retro.avrt = true; v.retro.t += 0.085; } }
+    addV0.call(this, v);
+    if (f && f.onV) f.onV(f, this, v);
+  };
+  sim.pmSenseV = function(v){
+    senseV0.call(this, v);
+    if (this.p.hyst && this.pmLastV === v.t){ this.vpRun = 0; if (this.pmMode() === 'VVI') this.nextVP = v.t + 60/this.p.hyst; }
+  };
+  sim.doVP = function(t){
+    doVP0.call(this, t);
+    if (this.vspAP != null && t - this.vspAP < 0.12){ const mk = this.marks[this.marks.length-1]; if (mk && mk.txt === 'VP') mk.txt = 'VSP'; this.nextAP = this.vspAP + 60/this.p.pmLR; this.vspAP = null; }
+    if (this.p.hyst){ this.vpRun = (this.vpRun || 0) + 1; if (this.vpRun % 8 === 0) this.nextVP = t + 60/this.p.hyst; } // search hysteresis
+  };
+  sim.doAP = function(t){
+    doAP0.call(this, t);
+    if (this.p.xtalk && this.pmMode() === 'DDD'){ // the atrial spike is sensed on the ventricular lead (crosstalk)
+      const ts = t + 0.03;
+      if (this.p.vsp){ this.nextVP = t + 0.11; this.vspAP = t; } // ventricular safety pacing
+      else { this.mark(ts, 'VS', true); this.nextVP = Infinity; this.pmLastV = ts; this.pmAfterV(ts); }
+    }
+  };
+  return sim;
+}
+/* AVRT on the ladder: the accessory pathway carries the impulse back up, outside the AV tier */
+const drawLadder0 = drawLadder;
+drawLadder = function(g, sim, t0, t1, xs, pxs, y0, h, col){
+  if (!sim.ven.some(v => v.avrt)) return drawLadder0(g, sim, t0, t1, xs, pxs, y0, h, col);
+  drawLadder0(g, { atr: sim.atr.filter(a => !a.avrt), ven: sim.ven.map(v => v.avrt ? Object.assign({}, v, { kind: 'cond' }) : v), segs: sim.segs, marks: sim.marks }, t0, t1, xs, pxs, y0, h, col);
+  const X = (t) => xs + (t - t0)*pxs, th = h/3, A0 = y0, A1 = y0 + th, V0 = y0 + 2*th;
+  g.save(); g.beginPath(); g.rect(xs, y0 - 8, (t1 - t0)*pxs, h + 10); g.clip();
+  g.lineWidth = Math.max(1.3, pxs/55); g.lineCap = 'round';
+  const line = (xa, ya, xb, yb, c, d) => { g.strokeStyle = c; g.setLineDash(d || []); g.beginPath(); g.moveTo(xa, ya); g.lineTo(xb, yb); g.stroke(); g.setLineDash([]); };
+  let prev = null;
+  for (const v of sim.ven){
+    if (!v.avrt || v.t < t0 - 0.8 || v.t > t1 + 0.4){ if (!v.avrt) prev = null; else prev = v; continue; }
+    const r = v.retro;
+    if (prev && prev.retro) line(X(prev.retro.t + 0.02), A1, X(v.t), V0, col.ink); // down the AV node
+    if (r){ line(X(v.t + 0.05), V0, X(r.t), A1, col.ap, [5, 3]); line(X(r.t), A1, X(r.t + 0.035), A0, col.ink); } // up the accessory pathway, then the atria
+    prev = v;
+  }
+  g.restore();
+};
+function later(f, at, fn){ f.events.push({ at, fn }); }
+function drawAnnot(g, f, X, t0, t1, H){
+  if (!f.annot || !f.annot.length) return;
+  const now = f.tNow, col = css('--mon-ap'), W = X(t1);
+  g.save(); g.font = `600 11px ${css('--font-mono')}`; g.textBaseline = 'alphabetic';
+  for (const a of f.annot){
+    if (a.t1 != null){
+      if (a.t1 > now || a.t1 < t0) continue;
+      const xa = X(a.t0), xb = X(a.t1), y = H - 20;
+      g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xa, y - 7); g.lineTo(xa, y); g.lineTo(xb, y); g.lineTo(xb, y - 7); g.stroke();
+      g.fillStyle = col; g.textAlign = 'center'; g.fillText(a.txt, (xa + xb)/2, y + 13);
+      continue;
+    }
+    if (a.t > now || a.t < t0 - 3) continue;
+    const x = X(a.t), y = H - 6 - 14*(a.row || 0);
+    if (a.shock){ g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, 6); g.lineTo(x, H - 4); g.stroke(); }
+    g.setLineDash([4, 3]); g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, 4); g.lineTo(x, y - 11); g.stroke(); g.setLineDash([]);
+    g.fillStyle = col; const right = x > W*0.62; g.textAlign = right ? 'right' : 'left'; g.fillText(a.txt, x + (right ? -5 : 5), y);
+  }
+  g.restore();
+}
+function tdpTrigger(f){
+  if (f.trig && f.trig.state !== 'done') return;
+  f.simT.setParams(Object.assign({}, f.P), f.tNow);
+  f.annot = []; f.events = [];
+  f.trig = { state: 'arm', t: f.tNow, base: Object.assign({}, f.P), n: 0 };
+  f.status = 'Waiting for the next sinus beat…';
+  f.onV = (f, sim, v) => {
+    const T = f.trig; if (!T) return;
+    const native = v.kind === 'cond' || v.kind === 'aber';
+    if (T.state === 'arm' && native && v.t > T.t){ T.s0 = v.t; sim.nextPVC = v.t + 0.46; T.state = 'p1'; }
+    else if (T.state === 'p1' && v.kind === 'pvc'){
+      T.p1 = v.t; T.state = 'pause'; sim.lastNodeExit = Math.max(sim.lastNodeExit, v.t + 0.6); // the next P falls in the PVC's refractory period
+      f.annot.push({ t0: T.s0, t1: v.t, txt: 'short' });
+      later(f, v.t, () => { f.status = '<b>Short:</b> an early ectopic beat (a PVC)…'; });
+    } else if (T.state === 'pause' && native){
+      T.s1 = v.t; T.state = 'p2'; sim.nextPVC = v.t + 0.40;
+      f.annot.push({ t0: T.p1, t1: v.t, txt: 'long' });
+      later(f, v.t, () => { f.status = '<b>Long:</b> …then a pause. The beat after a pause has an even longer QT and a bigger T wave…'; });
+    } else if (T.state === 'p2' && v.kind === 'pvc'){
+      T.state = 'tdp'; f.annot.push({ t0: T.s1, t1: v.t, txt: 'short' });
+      sim.setParams(Object.assign({}, T.base, { rhythm: 'tdp', vrate: 230 }), v.t + 0.001);
+      later(f, v.t, () => { f.status = '<b>Short:</b> …and a second ectopic lands on that long T wave (R on T). <b>Torsades starts.</b>'; });
+    } else if (T.state === 'tdp' && v.kind === 'tdp' && ++T.n >= 24){
+      T.state = 'done'; sim.setParams(T.base, v.t + 0.001); sim.nextA = v.t + 0.9;
+      later(f, v.t, () => { f.status = 'This run stopped by itself, as torsades often does, but it will keep recurring until the cause is treated: IV magnesium, potassium to 4.5–5, stop QT-prolonging drugs, and speed up the heart. Press the button to trigger it again.'; });
+    }
+  };
+}
+function intervene(f, kind){
+  if (f.busy && f.tNow < f.busy) return;
+  const sim = f.simT, cur = Object.assign({}, sim.p), r = cur.rhythm, t = f.tNow, A = kind === 'aden';
+  const at = t + (A ? 1.5 : 0.8), atr = RHYTHMS[r].atrial;
+  f.annot.push({ t, txt: A ? 'Adenosine 6 mg IV' : 'Modified Valsalva', row: 0 });
+  f.status = A ? 'Rapid bolus with a 20 ml flush. In real life it takes 10–20 s to reach the heart; here it is sped up.' : 'Strain against a closed glottis for 15 s, then lie flat with the legs raised: vagal tone rises.';
+  let eff, dur, rest, msg, after;
+  if (r === 'avnrt' || r === 'avrt'){
+    eff = Object.assign({}, cur, { rhythm: 'sinus', rate: A ? 48 : 62, avnERP: A ? 1500 : 800, escRate: 20 }); dur = A ? 3.6 : 2.6;
+    rest = Object.assign({}, cur, { rhythm: 'sinus', rate: 84, avnERP: 260 });
+    msg = `<b>The AV node blocks for a moment.</b> The node is part of the ${r === 'avnrt' ? 're-entry circuit (slow and fast pathways)' : 'circuit (down the node, up the accessory pathway)'}, so one blocked impulse breaks the loop: the tachycardia stops, usually ending with a retrograde P wave.`;
+    after = 'Sinus rhythm restored. Press <b>New strip</b> to start the tachycardia again.';
+  } else if (atr === 'flutter' || atr === 'af'){
+    eff = Object.assign({}, cur, { avnERP: A ? 1700 : 900, escRate: 20 }); dur = A ? 4 : 3; rest = cur;
+    msg = `<b>The AV node blocks for a few seconds, but the ${atr === 'af' ? 'fibrillation' : 'flutter circuit'} carries on in the atria.</b> With the QRS complexes out of the way the ${atr === 'af' ? 'f waves' : 'sawtooth flutter waves'} are easy to see: this is a diagnostic test, not a cure.`;
+    after = 'The drug has worn off (half-life under 10 seconds) and conduction is back as before.';
+  } else if (atr === 'sinus' && !RHYTHMS[r].auto){
+    eff = Object.assign({}, cur, { rate: A ? Math.round(cur.rate*0.62) : Math.round(cur.rate*0.82), avnERP: A ? 1100 : 420, escRate: 20 }); dur = 3; rest = cur;
+    msg = '<b>Sinus tachycardia slows and the AV node may briefly block</b>, then the rate creeps back up. The rhythm was never a circuit, so nothing is terminated.';
+    after = 'Effect gone; the sinus rate is back where it was. Look for the cause (pain, fever, bleeding, sepsis, PE).';
+  } else {
+    later(f, at, () => { f.status = '<b>No effect.</b> The circuit is in the ventricle, so blocking the AV node does not touch it. (A few idiopathic outflow-tract VTs do respond to adenosine; most VT does not.)'; });
+    f.busy = at + 1; return;
+  }
+  later(f, at, () => { sim.setParams(eff, f.tNow); f.annot.push({ t: f.tNow, txt: A ? 'Drug reaches AV node' : 'Vagal effect', row: 1 }); f.status = msg; });
+  later(f, at + dur, () => { sim.setParams(rest, f.tNow); f.status = after; });
+  f.busy = at + dur + 0.5;
+}
+function icdRun(f, kind){
+  if (f.busy && f.tNow < f.busy) return;
+  const sim = f.simT, base = Object.assign({}, f.P), t = f.tNow;
+  f.annot = []; f.onV = null;
+  if (kind === 'vt'){
+    const cl = 60/182, atpCl = Math.round(cl*0.88*1000)/1000;
+    sim.setParams(Object.assign({}, base, { rhythm: 'vt', vrate: 182 }), t);
+    f.annot.push({ t, txt: 'VT 182 /min' });
+    f.status = 'Monomorphic VT. The ICD measures each R–R interval and counts beats falling in its VT zone (here 150–200 /min).';
+    later(f, t + 3.2, () => {
+      f.annot.push({ t: f.tNow, txt: `Detected → ATP, 8 beats at ${Math.round(atpCl*1000)} ms`, row: 1 });
+      f.status = `<b>Anti-tachycardia pacing (ATP):</b> a painless burst of 8 paced beats slightly faster than the VT (88% of its cycle length, ${Math.round(atpCl*1000)} ms). The paced wavefronts enter the re-entry circuit and collide with it.`;
+      sim.setParams(Object.assign({}, base, { rhythm: 'vt', vrate: 182, pmMode: 'VOO', pmLR: Math.round(60/atpCl), pmSite: 'rva' }), f.tNow);
+      let n = 0;
+      f.onV = (f, s, v) => { if (v.kind !== 'vpace' || ++n < 8) return; f.onV = null; s.setParams(base, v.t + 0.001); s.nextA = v.t + 0.55;
+        later(f, v.t, () => { f.annot.push({ t: v.t + 0.2, txt: 'VT terminated', row: 0 }); f.status = '<b>VT terminated without a shock.</b> ATP stops most slower VTs (about 70–90%). If it fails, the ICD tries again or charges for a shock.'; }); };
+    });
+    f.busy = t + 7;
+  } else {
+    sim.setParams(Object.assign({}, base, { rhythm: 'vf', pmMode: 'off' }), t);
+    f.annot.push({ t, txt: 'VF' });
+    f.status = 'Ventricular fibrillation: rate far above the VF zone (here over 220 /min).';
+    later(f, t + 2.6, () => { f.annot.push({ t: f.tNow, txt: 'Detected → charging', row: 1 }); f.status = '<b>VF detected.</b> The capacitors charge (typically 5–10 s; shortened here), then the device re-checks the rhythm before shocking.'; });
+    later(f, t + 6, () => {
+      sim.pmLastV = f.tNow; sim.setParams(base, f.tNow); sim.nextA = f.tNow + 1.3; sim.lastV = f.tNow; sim.nextAuto = f.tNow + 1.6;
+      f.annot.push({ t: f.tNow, txt: 'Shock 40 J', shock: true, row: 0 }); f.flash = f.tNow;
+      f.status = '<b>Shock delivered</b> between the coil in the right ventricle and the can. After a short pause, sinus rhythm returns; the device paces if the pause is long.';
+    });
+    f.busy = t + 8;
+  }
+}
+const ACTS = {
+  tdp: { label: '▶ Trigger torsades (short–long–short)', fn: tdpTrigger },
+  aden: { label: '💉 Adenosine 6 mg IV', fn: (f) => intervene(f, 'aden') },
+  vagal: { label: 'Modified Valsalva', fn: (f) => intervene(f, 'vagal') },
+  icdVT: { label: '▶ Start VT', fn: (f) => icdRun(f, 'vt') },
+  icdVF: { label: '▶ Start VF', fn: (f) => icdRun(f, 'vf') },
+};
+
 /* live monitor under a 12-lead: same model, running in real time (adapted from the Rhythm Lab telemetry) */
 function drawTele(f){
   const cv = $('.tele', f.el), lc = $('.tlad', f.el); if (!cv) return;
   const W = Math.max(300, cv.parentElement.clientWidth);
   const pxmm = Math.max(2.4, Math.min(4.2, W/230)), pxs = pxmm*25, span = W/pxs;
   const dpr = window.devicePixelRatio || 1, H = Math.round(Math.max(130, Math.min(180, W*0.17)));
-  const LH = f.ladder ? Math.round(H*0.62) : 0;
+  const MK = f.markers ? 22 : 0, LH = f.ladder ? Math.round(H*0.62) + MK : 0;
   lc.parentElement.hidden = !f.ladder;
   for (const [c, h] of [[cv, H], [lc, LH]]){ if (!h) continue; if (c.width !== Math.round(W*dpr) || c.height !== Math.round(h*dpr)){ c.width = Math.round(W*dpr); c.height = Math.round(h*dpr); c.style.height = h + 'px'; } }
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -917,9 +1097,11 @@ function drawTele(f){
   g.beginPath(); pts.forEach(([t, v], i) => { const x = X(t), y = yb - v*gain; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); g.shadowBlur = 0;
   const last = pts[pts.length-1]; if (last){ g.fillStyle = css('--mon-trace'); g.beginPath(); g.arc(X(last[0]), yb - last[1]*gain, 3, 0, 7); g.fill(); }
   g.font = `600 12px ${css('--font-mono')}`; g.fillStyle = css('--mon-text'); g.fillText(f.teleLead + '   25 mm/s', 10, 18);
+  drawAnnot(g, f, X, t0, t1, H);
+  const stEl = $('.acts .st', f.el); if (stEl && stEl.dataset.h !== f.status){ stEl.innerHTML = f.status; stEl.dataset.h = f.status; }
   if (LH){
     const lg = lc.getContext('2d'); lg.setTransform(dpr, 0, 0, dpr, 0, 0); lg.fillStyle = css('--mon-bg'); lg.fillRect(0, 0, W, LH);
-    drawLadder(lg, sim, t0 + 26/pxs, t1, 26, pxs, 8, LH - 16, { mk: 0, ink: css('--mon-ladder'), block: css('--mon-block'), ap: css('--mon-ap'), label: css('--mon-text'), bg: css('--mon-bg'), font: css('--font-mono'), fs: 10 });
+    drawLadder(lg, sim, t0 + 26/pxs, t1, 26, pxs, 8, LH - 16 - MK, { mk: MK, ink: css('--mon-ladder'), block: css('--mon-block'), ap: css('--mon-ap'), label: css('--mon-text'), bg: css('--mon-bg'), font: css('--font-mono'), fs: 10 });
   }
   const vs = sim.ven.filter(v => v.t <= f.tNow && v.t > f.tNow - 8);
   let hr = '—';
@@ -944,41 +1126,71 @@ const HP = {
 function polyLen(pts){ let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]); return L; }
 function polyAt(pts, fr){ const L = polyLen(pts)*fr; let acc = 0; for (let i = 1; i < pts.length; i++){ const d = Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]); if (acc + d >= L){ const k = d ? (L - acc)/d : 0; return [pts[i-1][0] + (pts[i][0] - pts[i-1][0])*k, pts[i-1][1] + (pts[i][1] - pts[i-1][1])*k, i]; } acc += d; } const e = pts[pts.length-1]; return [e[0], e[1], pts.length]; }
 function heartSite(f){
-  const PA = PATHOLOGIES[f.P.pathology], cond = PA.conduction === 'rbbb' && PA.initial === 'lafb' ? 'bifasc' : PA.conduction, r = RHYTHMS[f.P.rhythm];
-  return { cond, chbV: r.his === 'complete' && f.P.escape === 'ventricular' };
+  const P = f.simT ? f.simT.p : f.P;
+  const PA = PATHOLOGIES[P.pathology], cond = PA.conduction === 'rbbb' && PA.initial === 'lafb' ? 'bifasc' : PA.conduction, r = RHYTHMS[P.rhythm];
+  return { cond, chbV: r.his === 'complete' && P.escape === 'ventricular' };
 }
+const HX = { // extra geometry for arrhythmia circuits and devices
+  fp: [[138, 62], [128, 55]], sp: [[128, 55], [113, 64], [117, 77], [133, 78], [145, 73]],
+  apA: [238, 70], apV: [238, 93], flut: [102, 49, 30, 16], scar: [197, 174], vtLoop: [197, 174, 16, 8.5],
+  leadRA: [[100, 0], [93, 14], [77, 31]], leadRV: [[100, 0], [104, 30], [118, 70], [122, 92], [124, 140], [128, 175]],
+  leadLV: [[100, 0], [104, 30], [117, 73], [150, 84], [202, 86], [234, 97], [240, 124]],
+  leadHis: [[100, 0], [104, 30], [130, 70], [146, 85]], leadLB: [[100, 0], [104, 30], [124, 76], [141, 91], [157, 101]],
+};
+const frac = (x) => x - Math.floor(x);
 function drawHeart(f){
   const cv = $('.heart', f.el); if (!cv) return;
   const W = Math.min(540, Math.max(260, cv.parentElement.clientWidth - 28)), s = W/300, H = Math.round(200*s);
   const dpr = window.devicePixelRatio || 1;
   if (cv.width !== Math.round(W*dpr) || cv.height !== Math.round(H*dpr)){ cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); cv.style.height = H + 'px'; cv.style.width = W + 'px'; }
   const g = cv.getContext('2d'); g.setTransform(dpr*s, 0, 0, dpr*s, 0, 0);
-  const bg = css('--mon-bg'), live = css('--mon-trace'), ink = css('--mon-ladder'), blk = css('--mon-block'), txt = css('--mon-text'), mono = css('--font-mono');
+  const bg = css('--mon-bg'), live = css('--mon-trace'), ink = css('--mon-ladder'), blk = css('--mon-block'), txt = css('--mon-text'), mono = css('--font-mono'), amb = css('--mon-ap');
   g.fillStyle = bg; g.fillRect(0, 0, 300, 200);
-  const now = f.tNow, sim = f.simT, FADE = 0.22, site = heartSite(f);
+  const now = f.tNow, sim = f.simT, P = sim.p, R = RHYTHMS[P.rhythm] || RHYTHMS.sinus, FADE = 0.22, site = heartSite(f);
   const path2d = {}; for (const k of ['RA', 'LA', 'RV', 'LV']) path2d[k] = new Path2D(HP[k]);
+  const atria = new Path2D(HP.RA + HP.LA), vents = new Path2D(HP.RV + HP.LV);
+  const vfOn = sim.segs.some(sg => sg.kind === 'vf' && sg.t0 <= now && sg.t1 > now);
+  const hasAP = P.pathology === 'wpw' || P.rhythm === 'avrt';
   // chamber activation glow
   const glow = {};
   const addGlow = (k, on, dur, rec) => { if (now < on || now > on + rec) return; const a = now < on + dur ? 0.42 : 0.42*(1 - (now - on - dur)/(rec - dur)); glow[k] = Math.max(glow[k] || 0, a); };
   for (const a of sim.atr){ if (a.t > now || a.t < now - 1.2 || a.kind === 'af') continue; addGlow('RA', a.t, 0.07, 0.35); addGlow('LA', a.t + 0.025, 0.07, 0.38); }
+  if (R.atrial === 'af'){ glow.RA = Math.max(glow.RA || 0, 0.1 + 0.05*Math.sin(now*23)); glow.LA = Math.max(glow.LA || 0, 0.1 + 0.05*Math.sin(now*19 + 1)); }
   for (const v of sim.ven){
     if (v.t > now || v.t < now - 1.2 || !v.m) continue;
     const D = v.m.D || 0.09, QT = v.m.QT || 0.38;
-    if (v.kind === 'escV' || v.kind === 'pvc' || v.kind === 'vt' || v.kind === 'aivr'){ addGlow('LV', v.t, D*0.55, QT); addGlow('RV', v.t + D*0.45, D*0.55, QT); }
+    if (['escV', 'pvc', 'vt', 'aivr', 'tdp'].includes(v.kind)){ addGlow('LV', v.t, D*0.55, QT); addGlow('RV', v.t + D*0.45, D*0.55, QT); }
+    else if (v.kind === 'vpace'){ addGlow('RV', v.t, D*0.5, QT); addGlow('LV', v.t + (v.site === 'biv' ? 0 : D*0.4), D*0.6, QT); }
     else if (site.cond === 'rbbb' || site.cond === 'bifasc'){ addGlow('LV', v.t, 0.08, QT); addGlow('RV', v.t + 0.05, D - 0.05, QT); }
     else if (site.cond === 'lbbb'){ addGlow('RV', v.t, 0.08, QT); addGlow('LV', v.t + 0.05, D - 0.05, QT); }
     else { addGlow('RV', v.t, D, QT); addGlow('LV', v.t, D, QT); }
   }
+  if (vfOn){ glow.RV = 0.12 + 0.08*Math.abs(Math.sin(now*17)); glow.LV = 0.12 + 0.08*Math.abs(Math.sin(now*13 + 1)); }
   g.lineWidth = 1.1;
   for (const k of ['RA', 'LA', 'RV', 'LV']){
     g.fillStyle = bg; g.fill(path2d[k]);
     if (glow[k]){ g.globalAlpha = glow[k]; g.fillStyle = live; g.fill(path2d[k]); g.globalAlpha = 1; }
     g.globalAlpha = 0.55; g.strokeStyle = ink; g.stroke(path2d[k]); g.globalAlpha = 1;
   }
-  // fibrous AV ring: the only electrical route through it is the AV node and His bundle
+  // fibrous AV ring: normally the only electrical route through it is the AV node and His bundle
   g.globalAlpha = 0.35; g.strokeStyle = ink; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(52, 81); g.lineTo(250, 81); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+  const polyl = (pts, w, col, al, dash) => { g.globalAlpha = al; g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; if (dash) g.setLineDash(dash); g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; };
+  const lab = (t, x, y, al, c) => { g.font = `500 6.6px ${mono}`; g.fillStyle = c || txt; g.textBaseline = 'middle'; g.textAlign = al || 'left'; g.fillText(t, x, y); };
+  // substrate: scar, flutter circuit, dual AV-nodal pathways, accessory pathway, device leads
+  if (P.rhythm === 'vt'){ g.fillStyle = '#7d8a86'; g.globalAlpha = 0.55; g.beginPath(); g.ellipse(HX.scar[0], HX.scar[1], 9, 4.5, 0, 0, 7); g.fill(); g.globalAlpha = 1; lab('scar', 216, 185); g.globalAlpha = 0.35; g.strokeStyle = amb; g.setLineDash([2, 2]); g.beginPath(); g.ellipse(HX.vtLoop[0], HX.vtLoop[1], HX.vtLoop[2], HX.vtLoop[3], 0, 0, 7); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
+  if (R.atrial === 'flutter'){ const [cx, cy, rx, ry] = HX.flut; g.globalAlpha = 0.4; g.strokeStyle = amb; g.setLineDash([2, 2]); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 7); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; lab('isthmus', 74, 73, 'center', amb); }
+  if (P.rhythm === 'avnrt'){ polyl(HX.fp, 1.6, amb, 0.5); polyl(HX.sp, 1.6, amb, 0.5, [2, 2]); lab('fast', 124, 51, 'right', amb); lab('slow', 110, 79, 'right', amb); }
+  if (hasAP){ polyl([HX.apA, HX.apV], 2.6, amb, 0.8); lab('accessory', 243, 66, 'left', amb); lab('pathway', 243, 74, 'left', amb); }
+  const pm = P.pmMode && P.pmMode !== 'off' ? P.pmMode : (f.icd ? 'VVI' : null);
+  if (pm){
+    const leads = [];
+    if (/^(AAI|DDD|DOO|VDD)$/.test(pm) && pm !== 'VDD') leads.push(HX.leadRA);
+    if (pm !== 'AAI') leads.push(P.pmSite === 'his_s' || P.pmSite === 'his_ns' ? HX.leadHis : P.pmSite === 'lbbap' ? HX.leadLB : HX.leadRV);
+    if (pm !== 'AAI' && P.pmSite === 'biv') leads.push(HX.leadLV);
+    for (const L of leads){ polyl(L, 1.7, '#9aa8a4', 0.75); const e = L[L.length-1]; g.fillStyle = '#c4d0cc'; g.beginPath(); g.arc(e[0], e[1], 2.2, 0, 7); g.fill(); }
+    if (f.icd) polyl([[122, 100], [123, 125], [125, 158]], 4, '#c4d0cc', 0.8);
+  }
   // resting conduction system
-  const polyl = (pts, w, col, al) => { g.globalAlpha = al; g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.globalAlpha = 1; };
   const purk = [...HP.pR, ...HP.pLa, ...HP.pLp];
   for (const pth of [HP.inter, HP.bach]) polyl(pth, 1, ink, 0.18);
   for (const pth of [HP.his, HP.rbb, HP.lbb, HP.laf, HP.lpf]) polyl(pth, 2.4, ink, 0.35);
@@ -990,15 +1202,33 @@ function drawHeart(f){
   g.textAlign = 'left'; g.fillText('His bundle', 155, 80); g.fillText('Left bundle', 166, 97); g.fillText('Anterior fascicle', 196, 124); g.fillText('Posterior fascicle', 186, 156); g.fillText('Purkinje fibres', 64, 176);
   g.font = `600 9px ${mono}`; g.globalAlpha = 0.4; g.textAlign = 'center'; g.fillText('RA', 96, 50); g.fillText('LA', 205, 50); g.fillText('RV', 86, 100); g.fillText('LV', 226, 93); g.globalAlpha = 1;
   // impulse travelling along a path between ta and tb
-  const seg = (pts, ta, tb, w) => {
+  const seg = (pts, ta, tb, w, col) => {
     if (now < ta || now > tb + FADE) return;
     const fr = Math.min(1, (now - ta)/Math.max(1e-3, tb - ta)), al = now <= tb ? 1 : 1 - (now - tb)/FADE;
     const [x, y, i] = polyAt(pts, fr);
-    polyl([...pts.slice(0, i), [x, y]], w || 2.6, live, al);
-    if (now <= tb){ g.fillStyle = live; g.shadowColor = live; g.shadowBlur = 8; g.beginPath(); g.arc(x, y, 3.2, 0, 7); g.fill(); g.shadowBlur = 0; }
+    polyl([...pts.slice(0, i), [x, y]], w || 2.6, col || live, al);
+    if (now <= tb){ g.fillStyle = col || live; g.shadowColor = col || live; g.shadowBlur = 8; g.beginPath(); g.arc(x, y, 3.2, 0, 7); g.fill(); g.shadowBlur = 0; }
   };
-  const X = (x, y, al, sz) => { sz = sz || 6; g.globalAlpha = al; g.strokeStyle = blk; g.lineWidth = 2.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - sz, y - sz); g.lineTo(x + sz, y + sz); g.moveTo(x + sz, y - sz); g.lineTo(x - sz, y + sz); g.stroke(); g.globalAlpha = 1; };
-  const burst = (x, y, ta, label) => { if (now < ta || now > ta + 0.35) return; const k = (now - ta)/0.35; g.globalAlpha = 1 - k; g.strokeStyle = live; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, 4 + 14*k, 0, 7); g.stroke(); g.fillStyle = live; g.font = `600 7px ${mono}`; g.textAlign = 'center'; g.fillText(label, x, y - 22 + (y > 150 ? 0 : 0)); g.globalAlpha = 1; };
+  const X = (x, y, al, sz) => { sz = sz || 6; g.globalAlpha = Math.max(0, al); g.strokeStyle = blk; g.lineWidth = 2.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - sz, y - sz); g.lineTo(x + sz, y + sz); g.moveTo(x + sz, y - sz); g.lineTo(x - sz, y + sz); g.stroke(); g.globalAlpha = 1; };
+  const burst = (x, y, ta, label) => { if (now < ta || now > ta + 0.35) return; const k = (now - ta)/0.35; g.globalAlpha = 1 - k; g.strokeStyle = live; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, 4 + 14*k, 0, 7); g.stroke(); g.fillStyle = live; g.font = `600 7px ${mono}`; g.textAlign = 'center'; g.fillText(label, x, y - 22); g.globalAlpha = 1; };
+  const ring = (x, y, ta, dur, label) => { // activation spreading muscle to muscle from one point
+    if (now < ta || now > ta + dur + 0.25) return;
+    const k = Math.min(1, (now - ta)/dur), al = now <= ta + dur ? 0.9 : 0.9*(1 - (now - ta - dur)/0.25);
+    g.save(); g.clip(vents); g.strokeStyle = live; g.lineWidth = 2.2; g.globalAlpha = al; g.beginPath(); g.arc(x, y, 5 + 150*k, 0, 7); g.stroke(); g.restore(); g.globalAlpha = 1;
+    if (label) burst(x, y, ta, label);
+  };
+  const wavelets = (clip, n, x0, x1, y0, y1, sp, r0) => { // chaotic fibrillation wavelets
+    g.save(); g.clip(clip); g.strokeStyle = live; g.lineWidth = 1.8; g.lineCap = 'round';
+    for (let k = 0; k < n; k++){
+      const x = x0 + (x1 - x0)*frac(k*0.618 + now*sp*(0.6 + 0.25*(k % 3))), y = y0 + (y1 - y0)*(0.5 + 0.45*Math.sin(now*1.7*sp + k*2.1));
+      const a = now*(5 + k) + k, r = r0 + 3*Math.sin(now*3 + k);
+      g.globalAlpha = 0.45 + 0.35*Math.abs(Math.sin(now*4 + k)); g.beginPath(); g.arc(x, y, r, a, a + 2.4); g.stroke();
+    }
+    g.restore(); g.globalAlpha = 1;
+  };
+  if (R.atrial === 'af' && !vfOn) wavelets(atria, 9, 64, 236, 24, 68, 0.25, 7);
+  if (vfOn) wavelets(vents, 12, 66, 238, 94, 182, 0.35, 12);
+  if (f.flash > -9 && now - f.flash >= 0 && now - f.flash < 0.3){ g.globalAlpha = 0.6*(1 - (now - f.flash)/0.3); g.fillStyle = '#ffffff'; g.fill(vents); g.fill(atria); g.globalAlpha = 1; }
   // permanent bundle-branch or fascicular block
   const XS = { rbbb: [143, 112], lbbb: [157, 99], lafb: [176, 105], lpfb: [166, 116] };
   for (const c of site.cond === 'bifasc' ? ['rbbb', 'lafb'] : [site.cond]) if (XS[c]) X(XS[c][0], XS[c][1], 0.9, 4.5);
@@ -1009,26 +1239,64 @@ function drawHeart(f){
     for (const k of ['rbb', 'lbb']) if (!skip.includes(k)) seg(HP[k], tb, k === 'lbb' ? tb + 0.006 : te);
     for (const k of ['laf', 'lpf']) if (!skip.includes(k)) seg(HP[k], tb + 0.006, te);
     for (const k of ['pR', 'pLa', 'pLp']) if (!skip.includes(k)) for (const pp of HP[k]) seg(pp, te, tH + 0.05, 1.4);
-    // a blocked branch is reached late, through the muscle
     if (skip.includes('pR')) for (const pp of HP.pR) seg(pp, tH + 0.09, tH + 0.12, 1.4);
     if (skip.includes('pLa')) for (const pp of HP.pLa) seg(pp, tH + 0.08, tH + 0.11, 1.4);
     if (skip.includes('pLp')) for (const pp of HP.pLp) seg(pp, tH + 0.08, tH + 0.11, 1.4);
   };
+  const preexc = (a) => { seg([[222, 40], HX.apA, HX.apV], a.t + 0.03, a.ap, 2.2, amb); ring(HX.apV[0], HX.apV[1] + 3, a.ap, 0.1, ''); };
   const hisBlockAt = site.cond === 'rbbb' || site.cond === 'bifasc' ? [157, 99] : [150, 92];
+  // flutter: the wave circles the right atrium; each lap sends one impulse to the AV node
+  if (R.atrial === 'flutter'){
+    let la = null; for (const a of sim.atr){ if (a.t > now) break; if (a.kind === 'flutter') la = a; }
+    if (la){
+      const cl = 60/P.rate, ph = (now - la.t)/cl, [cx, cy, rx, ry] = HX.flut, a0 = 0.55;
+      const pt = (q) => [cx + rx*Math.cos(a0 - 2*Math.PI*q), cy + ry*Math.sin(a0 - 2*Math.PI*q)];
+      const trail = []; for (let q = ph - 0.45; q <= ph; q += 0.03) trail.push(pt(q));
+      polyl(trail, 2.6, live, 0.85); const [x, y] = pt(ph); g.fillStyle = live; g.shadowColor = live; g.shadowBlur = 8; g.beginPath(); g.arc(x, y, 3.2, 0, 7); g.fill(); g.shadowBlur = 0;
+    }
+  }
+  if (P.rhythm === 'vt'){
+    let lv = null; for (const v of sim.ven){ if (v.t > now) break; if (v.kind === 'vt') lv = v; }
+    if (lv && now - lv.t < 1){
+      const cl = 60/P.vrate, ph = (now - lv.t)/cl, [cx, cy, rx, ry] = HX.vtLoop, a0 = Math.PI;
+      const pt = (q) => [cx + rx*Math.cos(a0 + 2*Math.PI*q), cy + ry*Math.sin(a0 + 2*Math.PI*q)];
+      const trail = []; for (let q = ph - 0.4; q <= ph; q += 0.03) trail.push(pt(q));
+      polyl(trail, 2.4, amb, 0.9); const [x, y] = pt(ph); g.fillStyle = amb; g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill();
+    }
+  }
   let lastA = null;
   for (const a of sim.atr){
     if (a.t > now) break;
-    if (a.t < now - 2 || a.kind === 'af' || a.kind === 'retro') continue;
+    if (a.t < now - 2) continue;
+    if (a.kind === 'retro'){ // atria activated backwards, from below
+      if (a.avrt){ seg([HX.apA, [222, 42], [178, 27], [128, 21], [80, 24]], a.t - 0.01, a.t + 0.07, 1.8); seg([HX.apA, [200, 52], [160, 52], [138, 62]], a.t - 0.01, a.t + 0.05, 1.8); }
+      else { const o = P.rhythm === 'avnrt' ? [128, 55] : [136, 63]; seg([o, [110, 46], [98, 42], [80, 24]], a.t - 0.01, a.t + 0.045, 1.8); seg([o, [150, 40], [180, 28], [222, 40]], a.t, a.t + 0.06, 1.8); }
+      continue;
+    }
     lastA = a;
-    const tin = a.t + 0.03, exit = a.tNode ? a.tNode - 0.045 : tin + Math.max(0.02, f.P.pr/1000 - 0.075);
-    burst(HP.sa[0], HP.sa[1], a.t, '');
-    seg(HP.inter, a.t, tin, 1.6); seg(HP.bach, a.t, a.t + 0.07, 1.6);
+    if (a.kind === 'af' || a.kind === 'flutter'){
+      if (a.status !== 'cond' && a.status !== 'vref'){ if (a.kind === 'flutter' && now > a.t && now < a.t + 0.25) X(141, 68, 0.5*(1 - (now - a.t)/0.25), 3.5); continue; }
+      const ent = a.kind === 'flutter' ? [[126, 61], [136, 63]] : [[96 + 30*frac(a.t*7.13), 40 + 25*frac(a.t*3.71)], [136, 63]];
+      seg(ent, a.t - 0.03, a.t + 0.005, 1.8);
+      const exit = a.tNode && a.tNode < Infinity ? a.tNode - 0.045 : a.t + 0.1;
+      if (a.tNode && a.tNode < Infinity) seg(HP.node, a.t + 0.005, exit, 3.2);
+      if (a.ap) preexc(a);
+      if (a.status === 'cond' && a.tNode && a.tNode < Infinity && (!a.ap || a.tNode - a.ap < 0.06)) infra(exit, true);
+      continue;
+    }
+    const pace = a.kind === 'apace', o = pace ? HX.leadRA[2] : HP.sa;
+    const tin = a.t + (pace ? 0.06 : 0.03), exit = a.tNode ? a.tNode - 0.045 : tin + Math.max(0.02, P.pr/1000 - 0.075);
+    burst(o[0], o[1], a.t, pace ? 'atrial pacing' : '');
+    if (pace){ seg([o, [98, 44], [122, 58], [136, 63]], a.t, tin, 1.6); seg([o, [128, 20], [178, 26], [222, 40]], a.t, a.t + 0.09, 1.6); }
+    else { seg(HP.inter, a.t, tin, 1.6); seg(HP.bach, a.t, a.t + 0.07, 1.6); }
+    if (a.ap) preexc(a);
     const nodeBlocked = a.status === 'node' || (a.status === 'chb' && !site.chbV);
     if (nodeBlocked){
       seg([HP.node[0], [141, 68]], tin, tin + 0.04, 3.2);
       if (now > tin + 0.04 && now < tin + 0.75) X(141, 68, 1 - Math.max(0, now - tin - 0.45)/0.3);
       continue;
     }
+    if (a.ap && !(a.tNode < Infinity)) continue;
     seg(HP.node, tin, exit, 3.2);
     if (a.status === 'his' || a.status === 'chb'){
       const hb = site.chbV || !['rbbb', 'bifasc'].includes(site.cond) ? HP.his : [...HP.his, ...HP.lbb.slice(1)];
@@ -1036,34 +1304,72 @@ function drawHeart(f){
       if (now > exit + 0.015 && now < exit + 0.7) X(hisBlockAt[0], hisBlockAt[1], 1 - Math.max(0, now - exit - 0.4)/0.3);
       continue;
     }
-    if (a.status === 'cond' && a.tV < Infinity) infra(a.tV - 0.045, true);
+    if (a.status === 'vref'){ seg(HP.his, exit, exit + 0.015); if (now > exit + 0.02 && now < exit + 0.6) X(150, 98, 1 - Math.max(0, now - exit - 0.3)/0.3, 4); continue; }
+    if (a.status === 'cond' && a.tV < Infinity) infra(exit, true);
   }
-  for (const v of sim.ven){
-    if (v.t > now + 0.06) break;
-    if (v.t < now - 1.2) continue;
+  let lastV = null, vtx = null;
+  sim.ven.forEach((v, i) => {
+    if (v.t > now + 0.06 || v.t < now - 1.2) return;
+    if (v.t <= now) lastV = v;
+    const D = (v.m && v.m.D) || 0.14;
     if (v.kind === 'escJ' || v.kind === 'junc'){ burst(148, 84, v.t - 0.045, 'junctional escape'); infra(v.t - 0.045, true); }
-    else if (v.kind === 'escV'){
-      burst(196, 168, v.t, 'ventricular escape');
-      if (now >= v.t && now < v.t + (v.m ? v.m.D : 0.16)){ const k = (now - v.t)/(v.m ? v.m.D : 0.16); g.save(); g.clip(new Path2D(HP.RV + HP.LV)); g.strokeStyle = live; g.lineWidth = 2.2; g.globalAlpha = 0.9; g.beginPath(); g.arc(196, 168, 6 + 150*k, 0, 7); g.stroke(); g.restore(); g.globalAlpha = 1; }
+    else if (v.kind === 'avnrt'){
+      const pv = sim.ven[i - 1], tH = v.t - 0.045;
+      if (v.avrt){ // orthodromic AVRT: AV node down, ventricles, accessory pathway up
+        if (pv && pv.avrt && pv.retro) seg(HP.node, pv.retro.t + 0.05, tH, 3.2);
+        infra(tH, true);
+        if (v.retro){ seg([[214, 118], [236, 104], HX.apV], v.t + 0.02, v.retro.t - 0.03, 2, amb); seg([HX.apV, HX.apA], v.retro.t - 0.03, v.retro.t, 2.6, amb); }
+      } else { // typical AVNRT: slow pathway down, fast pathway up, within the AV node
+        if (pv && pv.kind === 'avnrt') seg(HX.sp, pv.t + 0.035, tH, 2.4, amb);
+        infra(tH, true); seg(HX.fp, tH, v.t + 0.03, 2.4, amb);
+      }
     }
-  }
-  // caption: what the latest P wave did
+    else if (v.kind === 'escV') ring(196, 168, v.t, D, 'ventricular escape');
+    else if (v.kind === 'aivr') ring(196, 168, v.t, D, 'idioventricular focus');
+    else if (v.kind === 'vt') ring(181, 174, v.t, D, 'VT exit');
+    else if (v.kind === 'pvc'){ const o = P.pvcOrigin === 'lv' ? [222, 140] : [112, 92]; ring(o[0], o[1], v.t, D, 'PVC'); }
+    else if (v.kind === 'tdp'){ const th = v.t*2.4; ring(158 + 48*Math.cos(th), 138 + 26*Math.sin(th), v.t, D, ''); }
+    else if (v.kind === 'vpace'){
+      const st = v.site || P.pmSite;
+      if (st === 'his_s'){ burst(146, 85, v.t, 'His pacing'); infra(v.t, true); }
+      else if (st === 'his_ns'){ burst(146, 85, v.t, 'His pacing'); ring(148, 90, v.t, 0.05, ''); infra(v.t - 0.035, true); }
+      else if (st === 'lbbap'){ burst(157, 101, v.t, 'left bundle pacing'); infra(v.t - 0.022, false); }
+      else if (st === 'biv'){ ring(128, 175, v.t, D, 'BiV pacing'); ring(240, 124, v.t, D, ''); }
+      else ring(128, 175, v.t, D, 'RV pacing');
+    }
+  });
+  // caption: what the latest impulses did
   const cap = $('.hcap', f.el);
+  const VL = { vt: 'Last QRS: <b>from the VT circuit</b> around the scar; the sinus node carries on independently', cap: '<b>Capture beat:</b> a sinus impulse got through between VT beats', fus: '<b>Fusion beat:</b> sinus and VT wavefronts met in the ventricles', tdp: '<b>Torsades:</b> the ventricular wavefront keeps changing its path, so the QRS twists', pvc: 'Last QRS: <b>PVC</b>, starting in the ventricle', aivr: 'Last QRS: <b>idioventricular focus</b>', vpace: '<b>Paced beat</b>', escV: 'Last QRS: <b>ventricular escape</b>' };
+  let vline = vfOn ? '<b>VF:</b> chaotic wavelets, no organised activation, no output' : '';
+  if (!vline && lastV && now - lastV.t < 1.5){
+    if (lastV.kind === 'avnrt') vline = lastV.avrt ? '<b>AVRT:</b> down the AV node, back up the accessory pathway' : '<b>AVNRT:</b> down the slow pathway, back up the fast pathway, inside the AV node';
+    else if (VL[lastV.kind]) vline = VL[lastV.kind];
+  }
   let line = '';
-  if (lastA){
-    const st = lastA.status;
-    line = st === 'cond' ? `Last P wave: <b>conducted</b>, PR ${Math.round(lastA.pr*1000)} ms` :
-      st === 'node' ? `Last P wave: <b class="blk">blocked in the AV node</b>` :
-      st === 'his' ? `Last P wave: <b class="blk">blocked below the AV node</b>${['rbbb', 'bifasc'].includes(site.cond) ? ' (in the left bundle; the right bundle is already blocked)' : ' (His–Purkinje)'}` :
+  if (lastA && now - lastA.t < 2){
+    const st = lastA.status, nm = lastA.kind === 'af' ? 'fibrillatory impulse' : lastA.kind === 'flutter' ? 'flutter wave' : lastA.kind === 'apace' ? 'paced P wave' : 'P wave';
+    line = st === 'cond' ? (lastA.ap ? `Last ${nm}: <b>conducted down the accessory pathway</b>` : `Last ${nm}: <b>conducted</b>${lastA.kind === 'af' || lastA.kind === 'flutter' ? '' : `, PR ${Math.round(lastA.pr*1000)} ms`}`) :
+      st === 'node' ? `Last ${nm}: <b class="blk">blocked in the AV node</b>${lastA.kind === 'af' || lastA.kind === 'flutter' ? ' (still refractory)' : ''}` :
+      st === 'vref' ? (lastV && lastV.kind === 'vpace' ? `Last ${nm}: <b>sensed</b>; the device paced the ventricles before it could conduct` : `Last ${nm}: <b class="blk">reached ventricles that were still refractory</b>`) :
+      st === 'his' ? `Last ${nm}: <b class="blk">blocked below the AV node</b>${['rbbb', 'bifasc'].includes(site.cond) ? ' (in the left bundle; the right bundle is already blocked)' : ' (His–Purkinje)'}` :
       st === 'chb' ? `P waves: <b class="blk">none conduct</b>; block ${site.chbV ? 'below the His bundle' : 'in the AV node'}` : '';
   }
-  const html = `${f.opt.site ? `<p style="margin:0 0 6px">${f.opt.site}</p>` : ''}<p style="margin:0">${line}</p>`;
+  const html = `${f.opt.site ? `<p style="margin:0 0 6px">${f.opt.site}</p>` : ''}${vline ? `<p style="margin:0 0 4px">${vline}</p>` : ''}<p style="margin:0">${line}</p>`;
   if (cap.dataset.h !== html){ cap.innerHTML = html; cap.dataset.h = html; }
 }
 let lastFrame = 0;
 function frame(ts){
   const dt = lastFrame ? Math.min(0.1, (ts - lastFrame)/1000) : 0; lastFrame = ts;
-  for (const f of FIGS){ if (!f.live || !f.simT) continue; if (f.playing){ f.tNow += dt*(f.tspeed || 1); f.simT.advance(f.tNow + 1.0); } drawTele(f); if (f.heart) drawHeart(f); }
+  for (const f of FIGS){
+    if (!f.live || !f.simT) continue;
+    if (f.playing){
+      f.tNow += dt*(f.tspeed || 1);
+      if (f.events.length){ const due = f.events.filter(ev => f.tNow >= ev.at); f.events = f.events.filter(ev => f.tNow < ev.at); due.forEach(ev => ev.fn()); }
+      f.simT.advance(f.tNow + 1.0);
+    }
+    drawTele(f); if (f.heart) drawHeart(f);
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -1263,6 +1569,50 @@ function mysteryFig(){
 
 /* ---------- chapters ---------- */
 // Each chapter: id, title, lede, body (HTML with <div data-fig="n"></div> placeholders), figs [], quiz [].
+/* ---------- static teaching diagrams (SVG) ---------- */
+function arrowSVG(x1, y1, x2, y2, cls, dash){
+  const a = Math.atan2(y2 - y1, x2 - x1), L = 8, w = 4.5;
+  const bx = x2 - L*Math.cos(a), by = y2 - L*Math.sin(a);
+  const p = [[x2, y2], [bx + w*Math.sin(a), by - w*Math.cos(a)], [bx - w*Math.sin(a), by + w*Math.cos(a)]].map(q => q.map(n => n.toFixed(1)).join(',')).join(' ');
+  return `<line class="p ${cls || ''}" x1="${x1}" y1="${y1}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}"${dash ? ' stroke-dasharray="5 4"' : ''}/><polygon class="ah ${cls || ''}" points="${p}"/>`;
+}
+function svtSVG(){
+  const panel = (ox, title, sub1, sub2, inner) => `<g transform="translate(${ox},0)"><text x="105" y="16" text-anchor="middle" class="b">${title}</text>
+    <rect class="box" x="15" y="28" width="180" height="34" rx="8"/><text x="105" y="41" text-anchor="middle" class="mut">Atria</text>
+    <rect class="box" x="15" y="168" width="180" height="34" rx="8"/><text x="105" y="197" text-anchor="middle" class="mut">Ventricles</text>
+    <line x1="15" y1="115" x2="195" y2="115" class="ring"/>${inner}
+    <text x="105" y="222" text-anchor="middle" class="sm">${sub1}</text><text x="105" y="237" text-anchor="middle" class="sm">${sub2}</text></g>`;
+  const X = (x, y) => `<path class="xx" d="M${x-6} ${y-6}L${x+6} ${y+6}M${x+6} ${y-6}L${x-6} ${y+6}"/>`;
+  const avnrt = `<ellipse class="node" cx="105" cy="100" rx="44" ry="30"/><text x="105" y="104" text-anchor="middle" class="sm mut">AV node</text>
+    ${arrowSVG(85, 126, 85, 56)}${arrowSVG(85, 54, 125, 54)}${arrowSVG(125, 54, 125, 124, '', true)}${arrowSVG(125, 128, 87, 128)}${arrowSVG(105, 130, 105, 165)}
+    <text x="80" y="92" text-anchor="end" class="sm">fast</text><text x="131" y="112" class="sm">slow</text>${X(125, 84)}`;
+  const ortho = `<ellipse class="node" cx="60" cy="104" rx="16" ry="11"/><text x="60" y="135" text-anchor="middle" class="sm mut">AV node</text>
+    ${arrowSVG(60, 64, 60, 165)}${arrowSVG(66, 176, 154, 176)}${arrowSVG(160, 166, 160, 64, 'ap')}${arrowSVG(154, 52, 66, 52)}
+    <text x="152" y="104" text-anchor="end" class="sm apt">accessory</text><text x="152" y="117" text-anchor="end" class="sm apt">pathway</text>${X(60, 92)}`;
+  const anti = `<ellipse class="node" cx="60" cy="104" rx="16" ry="11"/><text x="60" y="135" text-anchor="middle" class="sm mut">AV node</text>
+    ${arrowSVG(60, 166, 60, 64)}${arrowSVG(66, 52, 154, 52)}${arrowSVG(160, 64, 160, 166, 'ap')}${arrowSVG(154, 176, 66, 176)}
+    <text x="152" y="104" text-anchor="end" class="sm apt">accessory</text><text x="152" y="117" text-anchor="end" class="sm apt">pathway</text>${X(60, 92)}`;
+  return `<svg class="dia" viewBox="0 0 660 250" role="img" aria-label="Three re-entry circuits: typical AVNRT inside the AV node, orthodromic AVRT down the AV node and up an accessory pathway, and antidromic AVRT in the opposite direction. A red cross marks the AV node in each, where adenosine and vagal manoeuvres act.">
+    ${panel(0, 'Typical AVNRT', 'Circuit inside the AV node: P hidden', 'in the QRS (pseudo-r′ in V1)', avnrt)}
+    ${panel(220, 'Orthodromic AVRT', 'Down the node, up the pathway: narrow', 'QRS, P in the ST segment', ortho)}
+    ${panel(440, 'Antidromic AVRT', 'Down the pathway: broad, fully', 'pre-excited QRS (looks like VT)', anti)}</svg>
+  <p class="caption" style="margin-top:0;text-align:center">The red ✕ marks where adenosine and vagal manoeuvres act. Every one of these circuits runs through the AV node, so one blocked impulse stops it.</p>`;
+}
+function ladderSVG(){
+  const T = [20, 60, 120, 160], ln = (x1, y1, x2, y2, c, d) => `<line class="p ${c || ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"${d ? ' stroke-dasharray="4 3"' : ''}/>`;
+  const bar = (x, y) => `<line class="p blk" x1="${x-7}" y1="${y}" x2="${x+7}" y2="${y}"/>`, dot = (x, y) => `<circle cx="${x}" cy="${y}" r="3.6" class="dot"/>`;
+  const lab = (x, n, a, b) => `<text x="${x}" y="182" text-anchor="middle" class="b sm">${n}</text><text x="${x}" y="196" text-anchor="middle" class="sm">${a}</text><text x="${x}" y="209" text-anchor="middle" class="sm">${b}</text>`;
+  let s = `<svg class="dia" viewBox="0 0 690 222" role="img" aria-label="Annotated ladder diagram with three tiers (atria, AV junction, ventricles) showing a normal beat, a long PR, a blocked P wave, a PVC, a PAC and a junctional beat.">`;
+  s += T.map(y => `<line x1="40" y1="${y}" x2="680" y2="${y}" class="tier"/>`).join('');
+  s += `<text x="30" y="44" text-anchor="end" class="b">A</text><text x="30" y="94" text-anchor="end" class="b">AV</text><text x="30" y="144" text-anchor="end" class="b">V</text>`;
+  s += ln(80, 20, 88, 60) + ln(88, 60, 110, 120) + ln(110, 120, 115, 160) + lab(97, '1 Normal beat', 'steep AV line', '= normal PR');
+  s += ln(185, 20, 193, 60) + ln(193, 60, 245, 120) + ln(245, 120, 250, 160) + lab(215, '2 Long PR', 'flatter AV line', '= slow node');
+  s += ln(300, 20, 308, 60) + ln(308, 60, 320, 86, 'blk') + bar(320, 86) + lab(312, '3 Blocked P', 'bar = where', 'it stopped');
+  s += dot(405, 145) + ln(405, 145, 400, 120) + ln(405, 145, 409, 160) + ln(400, 120, 414, 96, 'blk', true) + bar(414, 96) + lab(408, '4 PVC', 'dot = origin; dashed', '= concealed back up');
+  s += dot(495, 40) + ln(495, 40, 491, 20) + ln(495, 40, 499, 60) + ln(499, 60, 522, 120) + ln(522, 120, 527, 160) + lab(510, '5 PAC', 'starts in the', 'atria (dot)');
+  s += dot(605, 94) + ln(605, 94, 612, 60) + ln(612, 60, 620, 20) + ln(605, 94, 611, 120) + ln(611, 120, 616, 160) + lab(612, '6 Junctional', 'starts in the AV', 'tier, P goes up');
+  return s + `<text x="680" y="12" text-anchor="end" class="sm mut">time →</text></svg>`;
+}
 const CH = [
 { id: 'basics', t: 'How the heart writes an ECG', lede: 'Before reading any tracing, know what the machine is recording and why each wave has the shape it does.',
   body: `
@@ -1637,13 +1987,13 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <li>With 2:1 block one flutter wave hides in the QRS or T wave. <b>A regular narrow-complex tachycardia at 150 /min is flutter until proven otherwise.</b> Turn the ECG upside down to see the sawtooth, or slow the AV node (vagal manoeuvre or adenosine, under monitoring) to reveal it.</li>
 <li><b>1:1 flutter</b> (about 300 /min, often with a wide QRS) is rare and dangerous; class Ic drugs such as flecainide can cause it by slowing the flutter rate, which is why they are given with an AV-node blocker.</li></ul>
 <div data-fig="0"></div>
-<div class="tip"><b>Use the ladder.</b> In AF the atrial tier is a jumble and only some impulses cross the AV tier, at random. In flutter the atrial lines are perfectly regular and every second (or third, or fourth) one gets through.</div>`,
-  figs: [{ type: '12', live: true, ladder: true, title: 'Atrial fibrillation and flutter', opts: [
-    { label: 'AF, rate controlled', r: 'af', set: { avnERP: 500 }, note: 'Irregularly irregular narrow QRS around 80 /min with fine f waves and no P waves.' },
+<div class="tip"><b>Watch the heart diagram and the ladder.</b> Slow the speed to ¼× to follow single impulses. Press <b>Adenosine</b> or <b>Modified Valsalva</b> on any flutter example: the AV node blocks for a few seconds and the sawtooth is laid bare, but the flutter carries on. In AF the atrial tier is a jumble and only some impulses cross the AV tier, at random. In flutter the atrial lines are perfectly regular and every second (or third, or fourth) one gets through.</div>`,
+  figs: [{ type: '12', live: true, ladder: true, heart: true, acts: ['vagal', 'aden'], title: 'Atrial fibrillation and flutter', opts: [
+    { label: 'AF, rate controlled', r: 'af', set: { avnERP: 500 }, site: 'Many wavelets wander through both atria at once. Each bombards the AV node; most arrive while it is still refractory and stop there, so the ones that get through do so at random.', note: 'Irregularly irregular narrow QRS around 80 /min with fine f waves and no P waves.' },
     { label: 'AF, fast response', r: 'af', set: { avnERP: 220 }, note: 'Same rhythm at about 130 /min: irregularity is harder to see when fast, so measure several R–R intervals.' },
     { label: 'AF, slow response', r: 'af_slow', note: 'Slow, very irregular ventricular rate, with occasional junctional escape beats in the longest pauses.' },
-    { label: 'AF + WPW (pre-excited)', r: 'af', p: 'wpw', set: { avnERP: 320 }, note: 'Fast, irregular broad complexes of varying width: AF conducting down an accessory pathway. Do not give AV-node blockers.' },
-    { label: 'Flutter 2:1', r: 'flutter', note: 'Regular at 150 /min. One flutter wave sits just after each QRS and another is hidden in the T wave: look at II, III and aVF.' },
+    { label: 'AF + WPW (pre-excited)', r: 'af', p: 'wpw', set: { avnERP: 320 }, acts: [], site: 'The accessory pathway (amber) has no protective delay, so fibrillatory impulses reach the ventricles far faster than through the AV node. Never give AV-node blockers here.', note: 'Fast, irregular broad complexes of varying width: AF conducting down an accessory pathway. Do not give AV-node blockers.' },
+    { label: 'Flutter 2:1', r: 'flutter', site: 'One wave circles the right atrium around the tricuspid valve, about 300 times a minute, passing through the isthmus at the bottom. Each lap sends an impulse to the AV node; every second one gets through.', note: 'Regular at 150 /min. One flutter wave sits just after each QRS and another is hidden in the T wave: look at II, III and aVF.' },
     { label: 'Flutter 3:1', r: 'flutter', set: { avnERP: 400 }, note: 'Regular at about 100 /min; three flutter waves for every QRS.' },
     { label: 'Flutter 4:1', r: 'flutter4', note: 'Regular at 75 /min; the sawtooth is easy to see because there is room between the complexes.' },
     { label: 'Flutter, variable block', r: 'flutter', set: { avnERP: 470 }, note: 'Ratios changing between 3:1 and 4:1, so the rhythm is irregular, but the sawtooth is constant: this is flutter, not AF.' }] }],
@@ -1651,6 +2001,53 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { q: 'Regular narrow-complex tachycardia at exactly 150 /min, no obvious P waves. Most likely?', c: ['Sinus tachycardia', 'Atrial flutter with 2:1 block', 'Atrial fibrillation', 'Ventricular tachycardia'], a: 1, why: 'Flutter at about 300 /min with 2:1 block gives a ventricular rate near 150. Look for a hidden flutter wave in the T wave.' },
     { q: 'An irregular broad-complex tachycardia at 230 /min with varying QRS width in a young patient. Which drug should you avoid?', c: ['Procainamide', 'Verapamil', 'Ibutilide', 'Heparin'], a: 1, why: 'This is pre-excited AF. AV-node blockers such as verapamil, adenosine or digoxin can speed conduction down the accessory pathway and cause VF.' },
     { q: 'A patient with known AF now has a regular rhythm at 38 /min with narrow QRS. What has happened?', c: ['Spontaneous return to sinus rhythm', 'Complete heart block with a junctional escape', 'Atrial flutter 4:1', 'Normal rate control'], a: 1, why: 'AF with a slow regular ventricular rate means none of the fibrillatory impulses are conducting: complete AV block with an escape rhythm (check digoxin levels).' } ] },
+
+{ id: 'svt', t: 'SVT: AVNRT and AVRT', lede: 'A regular narrow-complex tachycardia in a young, otherwise well person is usually a re-entry circuit that uses the AV node. That is why vagal manoeuvres and adenosine work.',
+  body: `
+<h3>What "SVT" means</h3>
+<p>Strictly, any tachycardia that needs tissue above the ventricles is supraventricular. In everyday use "SVT" means the paroxysmal re-entry tachycardias: sudden onset and offset, regular, usually 140–250 /min, often in young people with structurally normal hearts. The two big ones both use the AV node as part of their circuit:</p>
+${svtSVG()}
+<h3>AVNRT: AV-nodal re-entry (about 60%)</h3>
+<p>Some people have two routes into the AV node: a <b>fast pathway</b> that conducts quickly but takes a long time to recover, and a <b>slow pathway</b> that conducts slowly but recovers quickly. Normally sinus impulses go down the fast one.</p>
+<ul><li>An early ectopic beat (usually a PAC) arrives while the fast pathway is still refractory. It goes down the slow pathway instead.</li>
+<li>By the time it reaches the bottom, the fast pathway has recovered, so the impulse goes back up it to the atria, then down the slow pathway again: a tiny loop inside the AV node, repeating 150–250 times a minute.</li>
+<li>Each lap sends one impulse down to the ventricles and one up to the atria <b>at the same time</b>, so the retrograde P wave hides in or just after the QRS: a small <b>pseudo-r′ in V1</b> and a <b>pseudo-S wave in II, III and aVF</b>. Often no P wave is visible at all.</li>
+<li>Commoner in women; often first appears in young adults. Patients may feel pounding in the neck (atria contracting against closed valves) and pass a lot of urine afterwards.</li></ul>
+<h3>AVRT: AV re-entry using an accessory pathway (about 30%)</h3>
+<p>An <b>accessory pathway</b> is an extra strand of muscle crossing the insulating AV ring. It conducts fast and has no decremental delay.</p>
+<ul><li>If it also conducts forwards in sinus rhythm, the ventricles are activated early through it: a <b>short PR and a delta wave</b>. That is the WPW pattern (Wolff–Parkinson–White syndrome once there are arrhythmias). If it only conducts backwards it is <b>concealed</b> and the resting ECG is normal.</li>
+<li><b>Orthodromic AVRT</b> (about 95%): down the AV node, through the ventricles, back up the accessory pathway. The QRS is narrow, and because the impulse has to travel through the ventricles before reaching the atria, the retrograde P wave sits clearly <b>in the ST segment</b> (RP over 70 ms). The delta wave disappears during the tachycardia.</li>
+<li><b>Antidromic AVRT</b>: down the pathway, back up the node. The QRS is broad and fully pre-excited; it looks like VT and should be treated as such if in doubt.</li></ul>
+<div class="tbl"><table><tr><th></th><th>AVNRT</th><th>Orthodromic AVRT</th></tr>
+<tr><td>Circuit</td><td>Slow and fast pathways inside the AV node</td><td>AV node down, accessory pathway up</td></tr>
+<tr><td>Retrograde P</td><td>Hidden in the QRS or just after it (pseudo-r′ in V1)</td><td>In the ST segment, separate from the QRS</td></tr>
+<tr><td>Resting ECG</td><td>Normal</td><td>Delta wave and short PR if the pathway is manifest; normal if concealed</td></tr>
+<tr><td>Cure</td><td colspan="2">Catheter ablation (slow pathway, or the accessory pathway): about 95% success</td></tr></table></div>
+<p>Other narrow-complex tachycardias do not need the AV node: <b>atrial flutter</b>, <b>atrial fibrillation</b>, <b>focal atrial tachycardia</b> (abnormal P waves before each QRS), and of course <b>sinus tachycardia</b>. That difference is what the treatments exploit.</p>
+<h3>How vagal manoeuvres and adenosine work</h3>
+<p>Both act on the AV node. The vagus nerve releases acetylcholine onto the sinus and AV nodes; adenosine acts on A1 receptors there. Both open the same potassium channel (I<sub>K,ACh/Ado</sub>), which makes the nodal cells harder to excite and slows conduction. For a few seconds, impulses cannot get through the AV node.</p>
+<ul><li><b>If the circuit includes the AV node</b> (AVNRT, AVRT), one blocked impulse breaks the loop and the tachycardia stops, often ending with a retrograde P wave, followed by a brief pause before sinus rhythm returns.</li>
+<li><b>If the circuit is in the atria</b> (flutter, AF, most atrial tachycardias), the atria carry on. The ventricular rate drops for a few seconds and the flutter or f waves appear. This is a diagnostic test, not a treatment.</li>
+<li><b>Sinus tachycardia</b> slows briefly and then speeds up again.</li>
+<li><b>VT</b> usually does not change, because the circuit is in the ventricle.</li></ul>
+<div class="key"><b>Doing it</b><b>Modified Valsalva</b> (REVERT trial): sitting up, blow into a 10 ml syringe hard enough to move the plunger (about 40 mmHg) for 15 seconds, then lie flat immediately and have someone raise the legs to 45° for 15 seconds. It stops about 4 in 10 episodes, versus about 1 in 6 with a standard Valsalva. Carotid sinus massage is an alternative (not with a carotid bruit or previous stroke).<br><b>Adenosine</b>: 6 mg as a rapid IV bolus into a large proximal vein, immediately flushed with 20 ml saline, on a monitor with a running rhythm strip; then 12 mg, then 18 mg if needed. Its half-life is under 10 seconds. Warn the patient: a few seconds of flushing, chest tightness and a sense of doom.</div>
+<ul><li><b>Cautions:</b> asthma or severe COPD (bronchospasm), heart transplant, a central line, dipyridamole or carbamazepine (exaggerated effect: start at 3 mg), theophylline or lots of caffeine (blunted effect).</li>
+<li><b>Never</b> give adenosine (or other AV-node blockers) for <b>irregular broad-complex tachycardia</b> that could be pre-excited AF: blocking the node pushes more impulses down the accessory pathway.</li>
+<li>If adenosine fails or is unsuitable: IV verapamil or diltiazem (not with a broad QRS or poor ventricular function), or a beta-blocker. Synchronised cardioversion if the patient is unstable.</li></ul>
+<div data-fig="0"></div>
+<div class="tip"><b>Try it.</b> Pick AVNRT or AVRT and press <b>Modified Valsalva</b> or <b>Adenosine</b>. Watch the AV node in the heart diagram and the ladder: the tachycardia stops at the node. Then try the same on flutter, AF, sinus tachycardia and (in the VT chapter) on VT.</div>`,
+  figs: [{ type: '12', live: true, ladder: true, heart: true, tspeed: 0.5, acts: ['vagal', 'aden'], title: 'Narrow-complex tachycardias: what the AV node does', opts: [
+    { label: 'AVNRT', r: 'avnrt', note: 'Regular narrow complexes at 180 /min. No P wave before the QRS: the retrograde P is hidden at the end of it (small r′ in V1, small S in II, III, aVF).', site: 'Slow pathway down (amber dashed), fast pathway back up, all inside the AV node.' },
+    { label: 'Orthodromic AVRT', r: 'avrt', note: 'Regular narrow complexes at 195 /min with an inverted P wave in the ST segment of II, III and aVF, clearly separate from the QRS.', site: 'Down the AV node, through the ventricles, back up the accessory pathway on the left side of the AV ring.' },
+    { label: 'WPW in sinus rhythm', r: 'sinus', p: 'wpw', acts: [], note: 'The same patient between attacks if the pathway conducts forwards: short PR, delta wave (slurred QRS upstroke) and a broad QRS. Ladder: the amber dashed line is the accessory pathway.', site: 'Each sinus impulse reaches the ventricles early through the accessory pathway, then also through the AV node: the QRS is a fusion of the two.' },
+    { label: 'Sinus tachycardia', r: 'sinus', set: { rate: 135 }, note: 'Regular, with a normal P wave before every QRS. Rate usually under 150 and changes gradually, not abruptly.' },
+    { label: 'Flutter 2:1', r: 'flutter', note: 'Regular at 150 /min: can look like AVNRT. Give adenosine and watch the sawtooth appear while the node is blocked.', site: 'The flutter wave circles the right atrium. The AV node only lets every second one through.' },
+    { label: 'AF, fast', r: 'af', set: { avnERP: 220 }, note: 'Irregularly irregular. Adenosine slows it briefly and shows the f waves; it does not convert AF.' }] }],
+  quiz: [
+    { q: 'Regular narrow-complex tachycardia at 190 /min; a small r′ in V1 that is absent in sinus rhythm. Most likely?', c: ['Sinus tachycardia', 'Typical AVNRT', 'Atrial flutter 2:1', 'Orthodromic AVRT'], a: 1, why: 'In typical AVNRT the retrograde P occurs at the same time as the end of the QRS, creating a pseudo-r′ in V1.' },
+    { q: 'After 12 mg adenosine the ventricular rate drops for 5 seconds, showing regular sawtooth waves at 300 /min, then returns to 150 /min. Diagnosis?', c: ['AVNRT', 'Atrial flutter with 2:1 block', 'VT', 'AVRT'], a: 1, why: 'Adenosine blocked the AV node but the atrial circuit carried on, revealing the flutter waves. An AV-node-dependent tachycardia would have stopped.' },
+    { q: 'Why does adenosine stop orthodromic AVRT?', c: ['It blocks the accessory pathway', 'It blocks the AV node, which is part of the circuit', 'It suppresses the sinus node', 'It prolongs the ventricular refractory period'], a: 1, why: 'Adenosine acts on the AV node. The circuit uses the node to go down, so one blocked impulse breaks it. Accessory pathways are generally not affected.' },
+    { q: 'Irregular broad-complex tachycardia at 240 /min with varying QRS width in a young man. Which is contraindicated?', c: ['Synchronised cardioversion', 'Procainamide', 'Adenosine', 'Expert help'], a: 2, why: 'This is probably pre-excited AF. Blocking the AV node with adenosine can increase conduction down the accessory pathway and trigger VF.' } ] },
 
 { id: 'vt', t: 'Monomorphic ventricular tachycardia', lede: 'A regular broad-complex tachycardia in which every QRS looks the same: one focus or one circuit in the ventricles, firing fast.',
   body: `
@@ -1674,11 +2071,11 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <p>A history of myocardial infarction, heart failure or cardiomyopathy makes VT much more likely, whatever the ECG.</p>
 <div class="key"><b>Management in one line</b>Pulseless: defibrillate (ALS algorithm). Pulse with adverse features (shock, syncope, ischaemia, heart failure): synchronised cardioversion. Stable: get expert help, give amiodarone (or procainamide), and record a 12-lead first.</div>
 <div data-fig="0"></div>
-<div class="tip"><b>Watch the ladder.</b> In VT the atrial lines keep their own regular rhythm, the ventricular beats start on their own (dots), and now and then a sinus impulse gets through between VT beats: that is a capture beat (C) on the ladder and a narrow beat on the strip.</div>`,
-  figs: [{ type: '12', live: true, ladder: true, title: 'Broad-complex tachycardias', opts: [
-    { label: 'Monomorphic VT', r: 'vt', note: 'Regular broad complexes at about 170 /min, right bundle-like with an extreme axis. P waves march through independently; watch for the occasional narrow capture beat.' },
+<div class="tip"><b>Watch the heart and the ladder.</b> Press <b>Adenosine</b> during VT: nothing happens, because the circuit does not involve the AV node. In VT the atrial lines keep their own regular rhythm, the ventricular beats start on their own (dots), and now and then a sinus impulse gets through between VT beats: that is a capture beat (C) on the ladder and a narrow beat on the strip.</div>`,
+  figs: [{ type: '12', live: true, ladder: true, heart: true, acts: ['aden'], title: 'Broad-complex tachycardias', opts: [
+    { label: 'Monomorphic VT', r: 'vt', site: 'A re-entry circuit around scar in the left ventricle (amber loop). Each lap exits the scar and spreads slowly through muscle: a broad QRS. The sinus node carries on at its own rate; its impulses mostly stop in the AV node, made refractory by the VT.', note: 'Regular broad complexes at about 170 /min, right bundle-like with an extreme axis. P waves march through independently; watch for the occasional narrow capture beat.' },
     { label: 'Slower VT (130 /min)', r: 'vt', set: { vrate: 130 }, note: 'At slower rates there is more time between beats, so dissociated P waves and capture beats are easier to see.' },
-    { label: 'SVT with LBBB (compare)', r: 'avnrt', p: 'lbbb', set: { vrate: 170 }, note: 'A supraventricular tachycardia conducted with left bundle branch block: broad and regular, but with a typical LBBB shape, a normal-looking axis and no AV dissociation. Even so, when in doubt treat as VT.' },
+    { label: 'SVT with LBBB (compare)', r: 'avnrt', p: 'lbbb', set: { vrate: 170 }, note: 'A supraventricular tachycardia conducted with left bundle branch block: broad and regular, but with a typical LBBB shape, a normal-looking axis and no AV dissociation. Even so, when in doubt treat as VT. Try adenosine here and on the VT: only this one stops.' },
     { label: 'AIVR (slow VT)', r: 'aivr', note: 'Accelerated idioventricular rhythm: a ventricular rhythm at 50–110 /min, often after reperfusion. Usually benign; not true VT.' }] }],
   quiz: [
     { q: 'A regular broad-complex tachycardia at 180 /min in a man with a previous MI. The most likely diagnosis is:', c: ['SVT with aberration', 'Ventricular tachycardia', 'Sinus tachycardia with BBB', 'Atrial flutter 2:1'], a: 1, why: 'After an MI, a regular broad-complex tachycardia is VT in the vast majority of cases. Treat it as VT.' },
@@ -1701,9 +2098,9 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <li>Several "small" risks add up: an older woman with a low potassium on two QT-prolonging drugs and a slow heart rate is the classic patient.</li>
 <li>In congenital long QT (especially type 1), isoprenaline is harmful; beta-blockers are the treatment.</li></ul>
 <div data-fig="0"></div>
-<div class="tip"><b>Look at the sinus beats.</b> On a monitor strip of polymorphic VT, scroll back to the beats before it started and measure the QT. That one measurement decides between magnesium and the cath lab.</div>`,
-  figs: [{ type: '12', live: true, title: 'Polymorphic ventricular arrhythmias', opts: [
-    { label: 'Sinus rhythm, long QT (before)', r: 'sinus_brady', p: 'lqts', note: 'The sinus beats between episodes: slow rate and a QTc around 540 ms. This is the substrate for torsades.' },
+<div class="tip"><b>Trigger it yourself.</b> In the first example press <b>Trigger torsades</b> and watch the short–long–short sequence (try ½× speed). <b>Look at the sinus beats.</b> On a monitor strip of polymorphic VT, scroll back to the beats before it started and measure the QT. That one measurement decides between magnesium and the cath lab.</div>`,
+  figs: [{ type: '12', live: true, heart: true, title: 'Polymorphic ventricular arrhythmias', opts: [
+    { label: 'Long QT: trigger torsades', r: 'sinus', p: 'lqts', set: { rate: 62 }, acts: ['tdp'], status0: 'Sinus rhythm with a QTc around 540 ms. Press the button to watch how torsades usually starts.', note: 'Sinus rhythm at 62 with a long QT (QTc about 540 ms): the substrate for torsades. Press <b>Trigger torsades</b>: an early PVC (short), a compensatory pause (long), then a second PVC landing on the even longer T wave of the post-pause beat (short) sets it off. The brackets above the strip mark each interval.' },
     { label: 'Torsades de pointes', r: 'tdp', note: 'Fast polymorphic VT whose QRS axis twists around the baseline, giving a spindle-shaped envelope.' },
     { label: 'Polymorphic VT, normal QT', r: 'tdp', set: { qtc: 420 }, note: 'During the arrhythmia it can look the same: the difference is the normal QT on the sinus beats before it. Think acute ischaemia.' },
     { label: 'Ventricular fibrillation', r: 'vf', note: 'No organised QRS at all: chaotic, irregular deflections. Cardiac arrest; defibrillate.' },
@@ -1883,6 +2280,144 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { q: 'Tall peaked T waves, flat P waves and a QRS of 140 ms. What should you do first?', c: ['Give IV calcium and check potassium urgently', 'Give IV potassium', 'Arrange an echo', 'Start a beta-blocker'], a: 0, why: 'This is hyperkalaemia with QRS widening, a medical emergency. Calcium stabilises the myocardium while you lower the potassium.' },
     { q: 'A short PR interval with a slurred upstroke to the QRS is:', c: ['LBBB', 'WPW pre-excitation', 'First-degree block', 'Hypercalcaemia'], a: 1, why: 'The accessory pathway bypasses the AV node, giving a short PR and an early, slurred delta wave.' },
     { q: 'Widespread concave ST elevation with PR depression and ST depression only in aVR suggests:', c: ['Inferior STEMI', 'Acute pericarditis', 'Hypokalaemia', 'Left main occlusion'], a: 1, why: 'Diffuse ST elevation crossing territories, PR depression and reciprocal change only in aVR favour pericarditis.' } ] },
+
+{ id: 'ladder', t: 'Advanced: reading ladder diagrams', lede: 'A ladder diagram is a map of where each impulse started, where it went and where it stopped. Once you can read one, complex rhythms become logical.',
+  body: `
+<h3>The idea</h3>
+<p>The surface ECG shows when the atria and ventricles depolarise, but not what happens in between: the AV node and His bundle are too small to register. A ladder diagram, drawn under the strip on the same time scale, fills in the missing part. It was popularised by Sir Thomas Lewis in the 1920s and is still the clearest way to explain an arrhythmia.</p>
+<ul><li><b>Three tiers</b>: <b>A</b> (atria), <b>AV</b> (AV node and His bundle) and <b>V</b> (ventricles). Time runs left to right, exactly lined up with the ECG above.</li>
+<li><b>Each impulse is a line.</b> In A it starts at the onset of the P wave; in V it starts at the onset of the QRS. The line in the AV tier joins them.</li>
+<li><b>The slope is the speed.</b> A nearly vertical line means fast conduction; a flatter line means slow conduction. In the AV tier, the horizontal distance is the PR interval, so first-degree block is a flatter line and Wenckebach is a line getting flatter beat by beat.</li>
+<li><b>A short bar across the end of a line</b> means the impulse was blocked there. Where the bar sits tells you the level of the block: high in the AV tier for the AV node, low for the His–Purkinje system.</li>
+<li><b>A dot</b> marks where an impulse started if it was not the sinus node: in A for a PAC, in AV for a junctional beat, in V for a PVC or VT. Lines run away from the dot in both directions.</li>
+<li><b>Lines going up</b> (from V towards A) show retrograde conduction. A <b>dashed line that ends in a bar</b> is concealed conduction: the impulse got partway into the AV node, made it refractory, but did not reach the other side. You only know it happened from its effect on the next beat.</li></ul>
+${ladderSVG()}
+<h3>How to draw one yourself</h3>
+<ol class="steps">
+<li>Mark every P wave you can find in the A tier (march them out with calipers; look for hidden ones in T waves).</li>
+<li>Mark every QRS in the V tier. Use a dot for any QRS that looks different from the conducted ones.</li>
+<li>Join each P to the QRS it caused, if any. A constant short PR suggests conduction; a PR that changes randomly means the two are unrelated.</li>
+<li>For each P that did not conduct, draw a short line into the AV tier ending in a bar.</li>
+<li>Check that the result obeys the physiology: no tissue conducts twice within its refractory period, and every impulse has one origin.</li></ol>
+<p>In this course, every live strip can show its ladder (tick <b>Ladder diagram</b>), drawn from the same model that makes the ECG. Abbreviations on the ladder: <b>C</b> capture beat, <b>F</b> fusion beat, <b>ab</b> aberrant conduction; amber lines are accessory pathways or pacing.</p>
+<div data-fig="0"></div>
+<div class="tip"><b>Read each one before looking at the explanation.</b> Cover the strip, look only at the ladder, and say what the rhythm is. Then do the reverse: look at the strip and predict the ladder.</div>`,
+  figs: [{ type: '12', live: true, ladder: true, heart: true, tspeed: 0.5, title: 'Ladder diagrams, worked examples', opts: [
+    { label: 'Sinus rhythm', r: 'sinus', note: 'Every A line is followed by a steep AV line and a V line: one impulse, same path, every beat.' },
+    { label: '1st-degree block', r: 'avb1', note: 'The AV line is flatter: slow conduction through the node, but every impulse gets through. The number next to it is the PR in ms.' },
+    { label: 'Wenckebach', r: 'mobitz1', note: 'The AV line gets flatter with each beat until one ends in a bar high in the AV tier (block in the AV node). After the pause the first AV line is steep again.' },
+    { label: 'Mobitz II', r: 'mobitz2', note: 'All AV lines have the same slope. Then one P is blocked with no warning, and the bar sits low in the AV tier: block below the node.' },
+    { label: 'Complete block', r: 'chb', note: 'Every A line ends in a bar. The V tier has its own regular lines starting from dots in the junction: the escape rhythm. Atria and ventricles are dissociated.' },
+    { label: 'PACs', r: 'sinus_pac', note: 'Watch for a dot in the A tier: an early atrial beat. A very early one ends in a bar (non-conducted PAC) or conducts aberrantly (ab).' },
+    { label: 'PVC bigeminy', r: 'sinus_pvc', note: 'Dots in the V tier: each PVC starts in the ventricle. The dashed line going up ends in a bar: concealed retrograde conduction into the node, which is why the next sinus P is blocked and the pause is compensatory.' },
+    { label: 'Junctional rhythm', r: 'junctional', note: 'Dots in the AV tier: the impulse starts in the junction and goes both ways at once: down to the ventricles and up to the atria (a retrograde, inverted P).' },
+    { label: 'AVNRT', r: 'avnrt', note: 'A loop drawn entirely in the AV tier: a dashed line down (slow pathway) and a solid line up (fast pathway), with the atria and ventricles activated almost together.' },
+    { label: 'VT with captures', r: 'vt', set: { vrate: 130 }, note: 'Regular dots in the V tier (VT) while the A lines march on independently and mostly stop in the AV tier. Occasionally one gets through between VT beats: a capture beat (C).' },
+    { label: 'WPW', r: 'sinus', p: 'wpw', note: 'Two routes from A to V: the normal AV line and an amber dashed line for the accessory pathway, which arrives first. The QRS is a fusion of both.' }] }],
+  quiz: [
+    { q: 'On a ladder diagram, an AV-tier line that gets progressively flatter and then ends in a bar shows:', c: ['Mobitz II', 'Wenckebach (Mobitz I)', 'Complete heart block', 'A PVC'], a: 1, why: 'A flatter line means slower conduction: the PR lengthens until one impulse is blocked in the node.' },
+    { q: 'A dot in the V tier with a dashed line going up into the AV tier ending in a bar means:', c: ['A PAC with aberration', 'A PVC with concealed retrograde conduction', 'A junctional escape', 'A capture beat'], a: 1, why: 'The dot marks a ventricular origin. The impulse entered the AV node backwards but did not reach the atria (concealed conduction).' },
+    { q: 'Where is the block if the bar is low in the AV tier with constant PR intervals before it?', c: ['AV node', 'His–Purkinje system', 'Sinus node', 'Atria'], a: 1, why: 'A low bar means block below the node, typical of Mobitz II, which carries a risk of sudden complete block.' } ] },
+
+{ id: 'pacing', t: 'Pacemakers and defibrillators', lede: 'A pacemaker is a timer that watches the heart and fills in missing beats. Understand the timers and every paced ECG makes sense.',
+  body: `
+<h3>The parts</h3>
+<p>A pulse generator (battery and circuitry, usually under the left collarbone) connects to one or more leads, each sensing the local electrical activity and pacing when needed. A <b>pacing spike</b> is a very short vertical line on the ECG: tall with unipolar pacing, tiny (sometimes invisible) with bipolar leads. A spike followed straight away by a P wave or QRS shows <b>capture</b>.</p>
+<ul><li><b>Single-chamber</b>: one lead, in the right atrium (rare now) or the right ventricle.</li>
+<li><b>Dual-chamber</b>: right atrium and right ventricle, so that the ventricles follow the atria (AV synchrony).</li>
+<li><b>Biventricular (CRT)</b>: an extra lead through the coronary sinus onto the left ventricle's lateral wall.</li>
+<li><b>Conduction-system pacing</b>: the ventricular lead screwed into the His bundle or the left bundle area, so the ventricles are activated through their own wiring and the QRS stays narrow.</li>
+<li><b>Leadless pacemakers</b>: a capsule implanted inside the right ventricle (and now also the atrium) through the femoral vein, with no pocket and no leads.</li></ul>
+<h3>The code</h3>
+<div class="tbl"><table><tr><th>Letter</th><th>Meaning</th><th>Options</th></tr>
+<tr><td>1st</td><td>Chamber <b>paced</b></td><td>A, V, D (dual), O (none)</td></tr>
+<tr><td>2nd</td><td>Chamber <b>sensed</b></td><td>A, V, D, O</td></tr>
+<tr><td>3rd</td><td><b>Response</b> to sensing</td><td>I (inhibit), T (trigger), D (both), O (none)</td></tr>
+<tr><td>4th</td><td><b>Rate response</b></td><td>R: a sensor (accelerometer, breathing) speeds up pacing with exercise</td></tr>
+<tr><td>5th</td><td>Multisite pacing</td><td>A, V, D, O</td></tr></table></div>
+<div class="tbl"><table><tr><th>Mode</th><th>What it does</th><th>Used for</th></tr>
+<tr><td><b>AAI</b></td><td>Paces the atrium if no P wave is sensed within the lower-rate interval</td><td>Sinus node disease with normal AV conduction</td></tr>
+<tr><td><b>VVI</b></td><td>Paces the ventricle if no QRS is sensed within the lower-rate interval; no link to the atria</td><td>Permanent AF with slow ventricular rates; backup pacing</td></tr>
+<tr><td><b>DDD</b></td><td>Senses and paces both chambers. A sensed P starts the AV delay and the ventricle is paced at its end unless a QRS comes first (<b>tracking</b>). If no P comes, it paces the atrium, then the ventricle</td><td>AV block, often with sinus node disease</td></tr>
+<tr><td><b>VDD</b></td><td>Like DDD but cannot pace the atrium</td><td>AV block with a normal sinus node (single-lead systems)</td></tr>
+<tr><td><b>DOO / VOO</b></td><td>Asynchronous: paces at a fixed rate and ignores everything</td><td>Magnet, surgery with diathermy (programmed), noise reversion</td></tr>
+<tr><td><b>DDI</b></td><td>Paces both chambers but does not track the atrium</td><td>Mode switch during atrial arrhythmias</td></tr></table></div>
+<h3>The timers (settings)</h3>
+<ul><li><b>Lower rate</b> (often 50–70 /min): the slowest the heart may go before the device paces. Its interval is the lower-rate interval (60 /min = 1000 ms).</li>
+<li><b>Upper tracking rate</b> (often 120–130 /min): the fastest the ventricle will follow the atria. Above it the device behaves like Wenckebach, then 2:1 block.</li>
+<li><b>AV delay</b>: the programmed PR. Usually longer after a paced P (paced AV delay, about 180–200 ms) than a sensed one (sensed AV delay, about 120–150 ms), because a paced P takes longer to spread across the atria.</li>
+<li><b>Refractory periods and blanking</b>: windows when a channel ignores signals so the device does not react to its own spikes or to the T wave. The most important is <b>PVARP</b> (post-ventricular atrial refractory period, about 250 ms): stops the atrial lead from tracking retrograde P waves after a ventricular beat.</li>
+<li><b>Output and sensitivity</b>: voltage and pulse width of each spike (set with a safety margin above the capture threshold), and how big a signal must be to count as sensed.</li></ul>
+<div data-fig="0"></div>
+<h3>Where the ventricular lead sits</h3>
+<p>Pacing the right ventricular apex activates the ventricles muscle to muscle: a broad, LBBB-like QRS with left axis deviation. Over years, a high burden of RV pacing causes dyssynchrony and heart failure in 10–20% of people. Hence:</p>
+<ul><li><b>Cardiac resynchronisation therapy (CRT)</b>: pacing both ventricles together to correct the delay from LBBB. Indicated for heart failure with LVEF 35% or less despite medicines, in sinus rhythm with LBBB and QRS 150 ms or more (also considered with QRS 130–149 ms). It improves symptoms and survival only if pacing happens nearly all the time (aim for over 98% biventricular pacing), so AV delays are programmed short. ECG: dominant R in V1, Q or QS in lead I, right or northwest axis, QRS narrower than with RV pacing. Losing the R in V1 or a positive lead I suggests the LV lead has stopped capturing. CRT-P is a pacemaker; CRT-D adds a defibrillator.</li>
+<li><b>His bundle pacing</b>: selective capture gives a spike, an isoelectric gap and then a normal QRS; non-selective capture fuses local septal muscle with His capture (a pseudo-delta wave).</li>
+<li><b>Left bundle branch area pacing (LBBAP)</b>: the lead is screwed deep into the septum. The QRS has an RBBB-like pattern in V1 because the right bundle is reached late, but is narrow.</li></ul>
+<div data-fig="1"></div>
+<h3>Special features ("proprietary" algorithms)</h3>
+<p>Each manufacturer has its own names, but the ideas are shared:</p>
+<div class="tbl"><table><tr><th>Feature</th><th>What it does</th><th>What it looks like on the ECG</th></tr>
+<tr><td><b>Rate hysteresis</b></td><td>After a sensed beat, the device waits for a <i>lower</i> hysteresis rate (say 50) before pacing; once pacing it runs at the lower rate (say 60). Search hysteresis periodically pauses pacing to look for the patient's own rhythm.</td><td>Pauses longer than the programmed lower rate. Not a malfunction.</td></tr>
+<tr><td><b>AV search / minimising ventricular pacing</b></td><td>Lengthens the AV delay, or runs in AAI and switches to DDD only if beats are dropped (Medtronic MVP, Abbott VIP, Boston RYTHMIQ, Biotronik IRSplus), to let the patient's own conduction through.</td><td>Very long PR intervals, or an occasional dropped beat followed by a paced one. Normal behaviour.</td></tr>
+<tr><td><b>Ventricular safety pacing</b></td><td>If the ventricular lead senses something just after an atrial spike (in the first ~110 ms), it might be <b>crosstalk</b>: the atrial spike seen by the ventricular channel. Inhibiting would leave a pacing-dependent patient with no beat, so the device paces the ventricle anyway at a short AV delay (~100–120 ms).</td><td>AP then VP at an unusually short AV delay, often after a PVC.</td></tr>
+<tr><td><b>Mode switch</b></td><td>When the atrial rate is very fast (AF, flutter: above ~170–180 /min), stops tracking and switches to a non-tracking mode (DDI or VVI).</td><td>Ventricular pacing at the lower rate, not at the upper rate, during AF.</td></tr>
+<tr><td><b>Rate response</b></td><td>A sensor raises the pacing rate with movement or breathing.</td><td>Paced rate above the lower rate during exercise.</td></tr>
+<tr><td><b>PMT intervention</b></td><td>Pacemaker-mediated tachycardia: a retrograde P after a ventricular beat is tracked, paced, conducts back again, and so on, at the upper rate. The device recognises the pattern and extends PVARP for one beat to break it. PVARP is also extended after a PVC.</td><td>Ventricular pacing at the upper rate, broken by a single long cycle.</td></tr>
+<tr><td><b>Capture management</b></td><td>Measures the capture threshold automatically and adjusts output; may deliver a backup spike after a missed capture.</td><td>Occasional double spikes or varying output.</td></tr>
+<tr><td><b>Sleep / rest rate, rate-drop response, noise reversion</b></td><td>Lower rate at night; fast pacing for sudden drops in rate (vasovagal syncope); asynchronous pacing during continuous electrical noise.</td><td>Variable lower rate; bursts of faster pacing.</td></tr></table></div>
+<h3>Troubleshooting</h3>
+<ul><li><b>Failure to capture</b>: spikes with no P or QRS after them. Lead displacement or fracture, rising threshold (early after implant, hyperkalaemia, drugs, ischaemia), battery depletion.</li>
+<li><b>Undersensing</b>: the device misses the patient's own beats and paces when it should not: spikes inside or just after native QRS complexes, or on T waves.</li>
+<li><b>Oversensing</b>: the device "sees" signals that are not heartbeats (muscle activity, electromagnetic interference, lead fracture, T waves) and withholds pacing: unexplained pauses. Dangerous in pacing-dependent patients. A magnet removes sensing and proves it.</li></ul>
+<div data-fig="2"></div>
+<h3>Implantable cardioverter-defibrillators (ICDs)</h3>
+<p>An ICD is a pacemaker with a <b>shock coil</b> on the right ventricular lead (a thicker segment on the X-ray) and a large capacitor. It continuously measures the R–R interval and sorts each beat into programmed rate <b>zones</b>:</p>
+<ul><li><b>VT zone</b> (for example 170–200 /min): first <b>anti-tachycardia pacing (ATP)</b>, a burst of about 8 beats slightly faster than the VT that terminates most slower VTs without pain; then shocks if needed.</li>
+<li><b>VF zone</b> (for example over 200–220 /min): <b>shock</b> (up to about 35–41 J), sometimes with one ATP attempt while charging.</li>
+<li><b>Discriminators</b> (sudden onset, stability, morphology, AV relationship) try to avoid shocking sinus tachycardia or AF. Inappropriate shocks for AF or lead noise still happen.</li>
+<li><b>Primary prevention</b> ICD: high risk but no event yet (for example ischaemic cardiomyopathy with LVEF 35% or less despite treatment). <b>Secondary prevention</b>: survived VF or haemodynamically significant VT without a reversible cause.</li>
+<li><b>Subcutaneous ICD (S-ICD)</b>: a lead under the skin beside the sternum, nothing in the heart. It cannot pace (except briefly after a shock) and cannot deliver ATP.</li></ul>
+<div data-fig="3"></div>
+<h3>What a magnet does</h3>
+<div class="tbl"><table><tr><th></th><th>Pacemaker</th><th>ICD</th></tr>
+<tr><td><b>Effect while the magnet is on</b></td><td>Switches off sensing: <b>asynchronous pacing</b> (DOO or VOO) at the magnet rate</td><td><b>Suspends tachycardia detection and shocks.</b> Pacing is <b>not</b> changed (it stays in its normal sensing mode)</td></tr>
+<tr><td><b>When to use it</b></td><td>Oversensing causing pauses; diathermy in a pacing-dependent patient; pacemaker-mediated tachycardia</td><td>Inappropriate shocks (AF, lead noise); surgery with diathermy; end-of-life care</td></tr>
+<tr><td><b>Magnet rate</b></td><td>Depends on manufacturer and battery: for example Medtronic 85 /min (65 at elective replacement), Abbott about 100 (about 85 near replacement), Boston Scientific 100 (85), Biotronik 90 (80). A low magnet rate means a depleted battery</td><td>None; some devices beep (tones depend on manufacturer)</td></tr>
+<tr><td><b>Removing it</b></td><td colspan="2">Normal function resumes as soon as the magnet is removed in almost all modern devices. Some devices can be programmed to ignore the magnet, so if in doubt, call the device clinic.</td></tr></table></div>
+<p>Asynchronous pacing at a fixed rate can compete with the patient's own rhythm: spikes land in native QRS complexes and occasionally on T waves. The risk of inducing VT is very low, but it is why magnets are used under monitoring.</p>
+<div class="key"><b>Remember</b>A magnet on a pacemaker makes it pace (asynchronous). A magnet on an ICD stops it shocking but does not make it pace asynchronously. A pacing-dependent patient with an ICD having surgery may need the device reprogrammed, not just a magnet.</div>`,
+  figs: [
+    { type: '12', live: true, ladder: true, heart: true, markers: true, title: 'Pacing modes', note: 'The marker channel under the ladder shows what the device did: AS/VS = sensed atrial/ventricular event, AP/VP = paced, AR = sensed in PVARP and ignored. Red = an event that should not have happened.', opts: [
+      { label: 'AAI', r: 'sinus_brady', set: { pmMode: 'AAI', pmLR: 70 }, note: 'Sinus rate 42 /min. Each atrial spike is followed by a P wave (atrial capture), then normal conduction and a narrow QRS.', site: 'Atrial lead in the right atrial appendage. The rest of the conduction system works normally.' },
+      { label: 'VVI', r: 'af_slow', set: { pmMode: 'VVI', pmLR: 60 }, note: 'Slow AF. The device paces the ventricle whenever the R–R interval would exceed 1000 ms (60 /min), and stays quiet after a native beat.', site: 'Single lead at the right ventricular apex: paced beats spread muscle to muscle, so they are broad.' },
+      { label: 'DDD: tracking', r: 'chb', set: { rate: 75, pmMode: 'DDD', pmLR: 60, pmSAV: 150, pmPAV: 200 }, note: 'Complete heart block, sinus 75. Every P wave is sensed (AS) and the ventricle is paced 150 ms later (VP): normal AV synchrony restored.' },
+      { label: 'DDD: AP–VP', r: 'chb', set: { rate: 45, pmMode: 'DDD', pmLR: 60, pmSAV: 150, pmPAV: 200 }, note: 'Sinus rate 45 and complete block: the device paces the atrium at 60, then the ventricle after the paced AV delay (200 ms). Two spikes per beat.' },
+      { label: 'Upper-rate behaviour', r: 'chb', set: { rate: 135, pmMode: 'DDD', pmLR: 60, pmUR: 120, pmSAV: 150, pmPVARP: 250 }, note: 'Sinus 135, above the upper tracking rate of 120. The AS–VP interval stretches until a P falls in PVARP (AR) and is not tracked: pacemaker Wenckebach.' },
+      { label: 'Mode switch (AF)', r: 'af', set: { avnERP: 750, pmMode: 'DDD', pmLR: 60 }, note: 'A DDD device in AF does not try to track 400 f waves a minute: it switches to non-tracking VVI pacing and fills the pauses at the lower rate.' },
+      { label: 'Magnet (DOO)', r: 'sinus', set: { rate: 94, pmMode: 'DOO', pmLR: 85, pmPAV: 120 }, note: 'Magnet on a Medtronic pacemaker: asynchronous pacing at 85 /min. The sinus rate is 94, so spikes march through regardless: some capture, some fall in native beats (functional non-capture).' }] },
+    { type: '12', live: true, ladder: true, heart: true, markers: true, title: 'Where the ventricular lead sits', opts: [
+      { label: 'RV apex', r: 'chb', set: { rate: 75, pmMode: 'DDD', pmSite: 'rva', pmSAV: 150 }, note: 'Broad LBBB-like paced QRS with left axis deviation (negative in II, III, aVF): the impulse starts at the apex and spreads slowly through muscle.' },
+      { label: 'CRT (BiV)', r: 'sinus', p: 'lbbb', set: { pmMode: 'DDD', pmSite: 'biv', pmLR: 60, pmSAV: 100, pmPAV: 130 }, note: 'Short sensed AV delay so every beat is biventricularly paced. Dominant R in V1, QS in lead I, narrower than RV pacing.', site: 'Leads in the right ventricle and, through the coronary sinus, on the left ventricular lateral wall. Both ventricles start together.' },
+      { label: 'His (selective)', r: 'avb21', set: { pmMode: 'DDD', pmSite: 'his_s', pmLR: 60, pmSAV: 120 }, note: 'Spike, then a flat gap (the normal His-to-ventricle time), then a QRS identical to the patient\'s own.', site: 'The lead captures the His bundle itself: the ventricles are activated through their own bundles and Purkinje fibres.' },
+      { label: 'His (non-selective)', r: 'avb21', set: { pmMode: 'DDD', pmSite: 'his_ns', pmLR: 60, pmSAV: 120 }, note: 'No gap: local septal muscle is captured as well, giving a pseudo-delta wave merging into a near-normal QRS.' },
+      { label: 'Left bundle area', r: 'chb', set: { pmMode: 'DDD', pmSite: 'lbbap', pmLR: 60, pmSAV: 120 }, note: 'Narrow paced QRS with an RBBB-like pattern in V1: the left bundle is captured directly and the right ventricle is activated a little later.' }] },
+    { type: '12', live: true, ladder: true, heart: true, markers: true, title: 'Special features and troubleshooting', opts: [
+      { label: 'Rate hysteresis', r: 'sinus_arr', set: { rate: 55, rsa: 16, pmMode: 'VVI', pmLR: 60, hyst: 50 }, note: 'VVI 60 with hysteresis 50. The patient\'s own rhythm (55 /min, varying with breathing) is allowed to continue. Only when a cycle exceeds 1200 ms (50 /min) does pacing start at 60; every 8 paced beats the device pauses to look for the native rhythm again.' },
+      { label: 'No hysteresis', r: 'sinus_arr', set: { rate: 55, rsa: 16, pmMode: 'VVI', pmLR: 60 }, note: 'Same patient without hysteresis: once the device paces at 60 it stays ahead of the native rhythm of 55, so the patient is paced almost all the time.' },
+      { label: 'Safety pacing', r: 'chb', set: { rate: 45, escape: 'ventricular', vrate: 32, pmMode: 'DDD', pmLR: 60, pmPAV: 200, xtalk: true, vsp: true }, note: 'Each atrial spike is seen by the ventricular lead (crosstalk, red VS). Instead of being inhibited, the device paces the ventricle anyway at a short AV delay of 110 ms: ventricular safety pacing.' },
+      { label: 'Crosstalk, no safety pacing', r: 'chb', set: { rate: 45, escape: 'ventricular', vrate: 32, pmMode: 'DDD', pmLR: 60, pmPAV: 200, xtalk: true }, note: 'The same crosstalk with safety pacing off: the ventricular output is inhibited after every atrial spike, and this pacing-dependent patient is left with a slow ventricular escape rhythm. That is why safety pacing exists.' },
+      { label: 'Loss of capture', r: 'chb', set: { rate: 75, escape: 'ventricular', vrate: 34, pmMode: 'VVI', pmLR: 60, pmVCap: 'intermittent' }, note: 'Some ventricular spikes are not followed by a QRS (red VP on the marker): failure to capture. Check the lead position, threshold, potassium and battery.' },
+      { label: 'Undersensing', r: 'sinus', set: { rate: 72, pmMode: 'VVI', pmLR: 60, pmVSense: 'under' }, note: 'Native rhythm 72 should keep a VVI 60 device quiet. Some native QRS complexes are not sensed, so spikes appear soon after them, on the ST segment or T wave.' },
+      { label: 'Oversensing', r: 'chb', set: { rate: 75, escape: 'ventricular', vrate: 34, pmMode: 'VVI', pmLR: 60, pmVSense: 'over' }, note: 'The device senses noise (red VS on the marker) and withholds pacing: unexplained pauses in a pacing-dependent patient. A magnet would restore pacing.' }] },
+    { type: '12', live: true, ladder: false, heart: true, markers: true, icd: true, acts: ['icdVT', 'icdVF'], title: 'ICD therapies', opts: [
+      { label: 'ICD', r: 'sinus', set: { rate: 72, pmMode: 'VVI', pmLR: 40 }, note: 'Sinus rhythm; the ICD is in VVI 40 as backup. Press <b>Start VT</b> to see detection and anti-tachycardia pacing, or <b>Start VF</b> to see a shock. (Detection and charging are much faster here than in real life.)', site: 'Right ventricular lead with a shock coil (the thick segment). The shock passes from the coil to the device can.' }] }],
+  quiz: [
+    { q: 'In DDD mode with a sinus rate of 80 and complete heart block, you expect:', c: ['Atrial and ventricular spikes on every beat', 'Ventricular pacing tracking each P wave', 'No pacing', 'Asynchronous pacing'], a: 1, why: 'The sinus rate is above the lower rate, so the atrium is sensed, not paced, and each sensed P triggers a ventricular paced beat after the AV delay.' },
+    { q: 'A magnet placed over an ICD will:', c: ['Pace asynchronously at the magnet rate', 'Suspend tachycardia therapies while it is in place', 'Deliver a shock', 'Permanently switch the device off'], a: 1, why: 'In almost all ICDs the magnet suspends detection and shocks only; pacing is unaffected and normal function returns when it is removed.' },
+    { q: 'Unexplained pauses with no pacing spikes in a pacemaker-dependent patient suggest:', c: ['Loss of capture', 'Oversensing', 'Undersensing', 'Rate hysteresis at 50 /min'], a: 1, why: 'The device is sensing something that is not a heartbeat and inhibiting its output. Hysteresis would never allow pauses beyond the hysteresis interval.' },
+    { q: 'A DDD pacemaker paces the ventricle 110 ms after an atrial spike, much shorter than the programmed AV delay. This is most likely:', c: ['Loss of capture', 'Ventricular safety pacing', 'Mode switch', 'Pacemaker-mediated tachycardia'], a: 1, why: 'Something was sensed on the ventricular channel just after the atrial spike; the device paces at a short AV delay in case it was crosstalk.' },
+    { q: 'CRT is most likely to help a patient with:', c: ['LVEF 55% and RBBB', 'LVEF 30%, LBBB with QRS 160 ms, heart failure symptoms', 'LVEF 30% with a narrow QRS', 'Permanent AF with fast rates'], a: 1, why: 'CRT corrects the dyssynchrony from LBBB. The best responders have LBBB with a QRS of 150 ms or more and reduced ejection fraction.' } ] },
 
 { id: 'practice', t: 'Putting it together', lede: 'Read every ECG in the same order, every time. Then practise on unknown tracings.',
   body: `

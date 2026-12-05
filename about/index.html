@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>About, disclaimer and privacy · Cardiology Teaching Lab</title>
+<meta name="description" content="Who makes the Cardiology Teaching Lab, how it is made, the educational disclaimer, licences and privacy notice.">
+<meta name="theme-color" content="#14202b">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+:root{ --bg:#f6f7f8; --panel:#fff; --fg:#14202b; --muted:#5a6772; --line:#d9dfe4; --accent:#b3261e; --link:#1f5f9e;
+  --body:"IBM Plex Sans",system-ui,sans-serif; --display:"Fraunces",Georgia,serif; --mono:"IBM Plex Mono",ui-monospace,monospace; color-scheme:light; }
+@media (prefers-color-scheme:dark){ :root{ --bg:#0d1419; --panel:#141e25; --fg:#e6edf2; --muted:#93a2ad; --line:#26343e; --accent:#ff7a6e; --link:#7db8f0; color-scheme:dark; } }
+*{ box-sizing:border-box; }
+body{ margin:0; background:var(--bg); color:var(--fg); font-family:var(--body); font-size:16px; line-height:1.6; }
+.ctl-home{ display:block; font:500 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif; padding:9px max(16px,env(safe-area-inset-left,0px)); background:#14202b; color:#e6edf2; text-decoration:none; }
+.ctl-home:hover,.ctl-home:focus-visible{ background:#22323f; text-decoration:underline; }
+main{ max-width:760px; margin:0 auto; padding:36px max(18px,env(safe-area-inset-left,0px)) 60px; }
+h1{ font-family:var(--display); font-weight:600; font-size:clamp(30px,5vw,42px); line-height:1.1; margin:0 0 8px; }
+h2{ font-family:var(--display); font-weight:600; font-size:23px; margin:34px 0 8px; padding-top:14px; border-top:1px solid var(--line); }
+.eyebrow{ font-family:var(--mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.lede{ color:var(--muted); font-size:17px; }
+a{ color:var(--link); }
+table{ border-collapse:collapse; width:100%; font-size:14.5px; }
+th,td{ text-align:left; vertical-align:top; padding:7px 10px; border-bottom:1px solid var(--line); }
+th{ font-weight:600; }
+code{ font-family:var(--mono); font-size:13.5px; }
+.box{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:6px; padding:12px 16px; margin:16px 0; }
+.muted{ color:var(--muted); font-size:14px; }
+</style>
+</head>
+<body>
+<a class="ctl-home" href="../">← Cardiology Teaching Lab</a>
+<main>
+<div class="eyebrow">About this site</div>
+<h1>About, disclaimer and privacy</h1>
+<p class="lede">The Cardiology Teaching Lab is a free collection of interactive cardiology teaching tools, made for medical students, residents and the teams who teach them.</p>
+<p class="muted">Last reviewed: December 2026.</p>
+
+<h2>Who makes it</h2>
+<p>The site is written and maintained by <b>Paul Boland</b>, who takes editorial responsibility for its content. The tools and teaching text were drafted with the help of AI (Anthropic's Claude) and then reviewed, edited and selected by him. Parts of the content were also checked by an AI-assisted review panel against current guidelines.</p>
+<p>To report a mistake or get in touch, use the <b>Report a mistake</b> button at the bottom of every page.</p>
+<p>The site carries no advertising and receives no funding or sponsorship.</p>
+
+<h2>Educational use only</h2>
+<div class="box">
+<p><b>This site is for education only.</b> It is not medical advice, it is not a diagnostic tool, and it must not be used to make decisions about the care of an individual patient. Always follow your local guidelines, protocols and senior advice.</p>
+</div>
+<ul>
+<li>The simulated ECGs, haemodynamics and sounds are teaching models. They are simplified and do not reproduce every feature of real recordings.</li>
+<li>Drug doses are adult doses given for teaching, with their source where possible. Check your local formulary (for example the BNF, a national formulary or the prescribing information) before giving any drug.</li>
+<li>If you are a patient or a member of the public: this site does not replace advice from your own doctor, and using it does not create a doctor–patient relationship.</li>
+<li>The site is a work in progress and may contain mistakes. It is provided "as is", without any warranty that it is complete, accurate or up to date.</li>
+</ul>
+
+<h2>Licences and reuse</h2>
+<table>
+<tr><th>What</th><th>Licence</th></tr>
+<tr><td>Teaching content: text, quiz questions, generated tracings and figures</td><td><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">Creative Commons Attribution-NonCommercial-ShareAlike 4.0</a> (CC BY-NC-SA 4.0). You may copy and adapt it for non-commercial teaching, for example on the ward, in lectures or on a university learning platform, if you credit the source and share adaptations under the same licence.</td></tr>
+<tr><td>Code (HTML, CSS and JavaScript)</td><td><a href="https://opensource.org/license/mit">MIT licence</a></td></tr>
+<tr><td>ECG Basics drawings adapted from Wikimedia Commons: the coronary artery drawing (from <a href="https://commons.wikimedia.org/wiki/File:Coronary_arteries.svg">Coronary arteries</a>, Patrick J. Lynch and contributors) and the conduction-system heart (from <a href="https://commons.wikimedia.org/wiki/File:Conductionsystemoftheheart.svg">Conduction system of the heart</a>, Madhero88)</td><td><a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, as the originals. The adapted files (<code>ecg-basics/img/coronary-arteries.svg</code> and <code>ecg-basics/heart-art.js</code>) may be reused under that licence, including commercially, with the same credit.</td></tr>
+<tr><td>Fonts (IBM Plex, Fraunces, Barlow)</td><td>SIL Open Font License 1.1, see <a href="../fonts/OFL.txt">OFL.txt</a></td></tr>
+</table>
+<p>Suggested credit: <i>"Cardiology Teaching Lab, Paul Boland (savagecabbagenl.github.io/cardiology-teaching-lab), CC BY-NC-SA 4.0."</i> The full licence texts are in the <a href="https://github.com/savagecabbagenl/cardiology-teaching-lab">source repository</a>.</p>
+<p>Where a figure is adapted from someone else's openly licensed illustration, the original author and licence are credited next to it.</p>
+
+<h2>Trademarks</h2>
+<p>Product and company names mentioned on this site, including pacemaker and defibrillator manufacturers and their device features, are trademarks of their owners. They are mentioned for teaching only; there is no affiliation or endorsement. Device values vary by model, generation and programming: check the manufacturer's manual or your device clinic.</p>
+
+<h2>Privacy notice</h2>
+<p>The site has no accounts, no advertising, no analytics and no cookies.</p>
+<table>
+<tr><th>What happens</th><th>Data involved</th><th>Why</th></tr>
+<tr><td><b>Hosting</b> by GitHub Pages</td><td>Like any web server, GitHub receives your IP address and browser details when you load a page, and may keep them in server logs for security. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>.</td><td>To deliver the pages</td></tr>
+<tr><td><b>Fonts</b></td><td>Served from this site itself. Nothing is sent to Google or any other font service.</td><td>–</td></tr>
+<tr><td><b>Saved progress</b> in your browser's local storage</td><td>Kept only on your device: <code>ctl-ack</code> (you have read the opening notice), <code>ecgb-done</code> (chapters marked done), <code>ecgb-quiz</code> (your quiz answers), <code>ecgb-ladder</code> (ladder diagram setting). Clear your browser's site data to delete them.</td><td>To remember what you asked the site to remember</td></tr>
+<tr><td><b>Offline copy</b> (service worker)</td><td>A copy of the pages is stored on your device so the tools work without a connection. No personal data.</td><td>Offline use</td></tr>
+<tr><td><b>Report a mistake</b> form (Google Forms)</td><td>Only what you type in, plus the page name and any text you highlighted. Google processes the form and may receive your IP address and set cookies on its own site, under the <a href="https://policies.google.com/privacy">Google privacy policy</a>; data may be stored outside your country. Reports are read only to correct the site.</td><td>To fix mistakes you report</td></tr>
+</table>
+<div class="box"><p><b>Never include patient-identifiable information</b> (names, dates of birth, hospital numbers or real patient ECGs) in a report.</p></div>
+<p>To ask about or delete a report you sent, use the form to contact us and say which report it was.</p>
+
+<h2>How the content is checked</h2>
+<p>Clinical statements are written against current guidelines (for example from the ESC, AHA/ACC/HRS, the Resuscitation Council UK and ERC, and the Fourth Universal Definition of Myocardial Infarction) and corrected when readers report mistakes. The course follows the conventional systematic order for reading an ECG used in most textbooks; all text, figures and tracings are original.</p>
+<p class="muted">Further reading: Dale Dubin, <i>Rapid Interpretation of EKG's</i>; John Hampton, <i>The ECG Made Easy</i>; Life in the Fast Lane ECG Library (litfl.com).</p>
+</main>
+<script src="../ctl-notice.js" defer></script>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{}))}</script>
+</body>
+</html>

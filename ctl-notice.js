@@ -11,7 +11,10 @@
 (function () {
   'use strict';
 
-  var ACK_VERSION = '1';
+  var ACK_VERSION = '2';
+  // Site root, worked out from where this script was loaded, so links work from any page.
+  var ROOT = (function () { try { return new URL('.', document.currentScript.src).href; } catch (e) { return '/'; } })();
+  var REVIEWED = 'December 2026';
   // Google Form (no account needed). Prefills "Page or tool" and, if text is highlighted, "What is wrong?".
   var REPORT_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdx6cWCKfRk5Uy2Vif-_KspEx9TZGSYG72BqPGz2VLKuXKPJw/viewform' +
     '?usp=pp_url&entry.1343790078={where}&entry.183730696={selected}';
@@ -22,8 +25,9 @@
     title: 'Before you start',
     paragraphs: [
       'This site is a <strong>work in progress</strong>. Its simulators and teaching sessions were created with the help of AI, so they <strong>may contain mistakes</strong>.',
-      'It is for <strong>education only</strong>. Do not use it to make clinical decisions. Always check local guidelines and senior advice.',
-      'If you spot something wrong, please tell us with the <strong>Report a mistake</strong> button at the bottom of every page.'
+      'It is for <strong>education only</strong>. Do not use it to make clinical decisions. Always check local guidelines, your formulary and senior advice. It is not a substitute for advice from your own doctor.',
+      'If you spot something wrong, please tell us with the <strong>Report a mistake</strong> button at the bottom of every page. Never include patient-identifiable information.',
+      'More in <a href="' + ROOT + 'about/" style="color:inherit">About, disclaimer and privacy</a>.'
     ],
     button: 'I understand'
   };
@@ -50,6 +54,12 @@
     '.ctl-box button{margin-top:8px;width:100%;padding:11px 16px;border:0;border-radius:10px;background:#b4232f;color:#fff;font:600 15px/1.2 inherit;font-family:inherit;cursor:pointer}',
     '.ctl-box button:hover{background:#951b26}.ctl-box button:focus-visible{outline:3px solid #f0a5ab;outline-offset:2px}',
     '@media (prefers-color-scheme:dark){.ctl-box{background:#1b1e23;color:#eef0f3}.ctl-box h2{color:#eef0f3}.ctl-box h2 svg{color:#ff5d68}}',
+    // keep the floating button from covering the end of the page, and shrink it to an icon on phones
+    'body{padding-bottom:52px}',
+    '.ctl-foot{clear:both;max-width:1100px;margin:28px auto 0;padding:12px max(16px,env(safe-area-inset-left,0px));font:400 12.5px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#5a6772;text-align:center}',
+    '.ctl-foot a{color:inherit}',
+    '@media (prefers-color-scheme:dark){.ctl-foot{color:#93a2ad}}',
+    '@media (max-width:640px){.ctl-report span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.ctl-report{padding:10px;bottom:10px}.ctl-report svg{width:18px;height:18px}}',
     '@media print{.ctl-report,.ctl-veil{display:none!important}}'
   ].join('');
 
@@ -160,6 +170,7 @@
     a.target = '_blank';
     a.rel = 'noopener';
     a.innerHTML = FLAG + '<span>Report a mistake</span>';
+    a.setAttribute('aria-label', 'Report a mistake');
     a.title = 'Tell us about a mistake on this page. Tip: highlight the wrong text first and it will be included.';
     // Build the link at the moment of use so it carries the current slide and any selected text.
     function refresh() { a.href = reportHref(); }
@@ -168,6 +179,14 @@
     a.addEventListener('focus', refresh);
     a.addEventListener('click', refresh);
     doc.body.appendChild(a);
+    // A short notice that stays on every page after the pop-up has been dismissed.
+    if (!/\/about\/?$/.test(location.pathname)) {
+      var ft = doc.createElement('footer');
+      ft.className = 'ctl-foot';
+      ft.innerHTML = 'Education only, not for clinical decisions · Made with AI assistance; editorial responsibility Paul Boland · Last reviewed ' + REVIEWED +
+        ' · <a href="' + ROOT + 'about/">About, disclaimer and privacy</a>';
+      doc.body.appendChild(ft);
+    }
     placeButton(a);
     window.addEventListener('resize', function () { placeButton(a); });
     setTimeout(function () { placeButton(a); }, 600);

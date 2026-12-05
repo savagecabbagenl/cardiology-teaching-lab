@@ -15,6 +15,10 @@
   // Site root, worked out from where this script was loaded, so links work from any page.
   var ROOT = (function () { try { return new URL('.', document.currentScript.src).href; } catch (e) { return '/'; } })();
   var REVIEWED = 'December 2026';
+  // Anonymous, cookie-free page counts (GoatCounter). Dashboard: https://cardiology-teaching-lab.goatcounter.com
+  // To stop counting your own visits on a device, open any page once with #toggle-goatcounter
+  // at the end of the address (do it again to undo). Set to '' to switch counting off.
+  var GOATCOUNTER = 'cardiology-teaching-lab';
   // Google Form (no account needed). Prefills "Page or tool" and, if text is highlighted, "What is wrong?".
   var REPORT_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdx6cWCKfRk5Uy2Vif-_KspEx9TZGSYG72BqPGz2VLKuXKPJw/viewform' +
     '?usp=pp_url&entry.1343790078={where}&entry.183730696={selected}';
@@ -192,6 +196,21 @@
     setTimeout(function () { placeButton(a); }, 600);
 
     if (stored() !== ACK_VERSION) showNotice();
+    countVisit();
+  }
+
+  function countVisit() {
+    if (!GOATCOUNTER || window.goatcounter && window.goatcounter.count) return;
+    var base = new URL(ROOT).pathname;   // e.g. /cardiology-teaching-lab/
+    window.goatcounter = {
+      // Record "ecg-basics/" rather than "/cardiology-teaching-lab/ecg-basics/".
+      path: function (p) { return '/' + (p.indexOf(base) === 0 ? p.slice(base.length) : p.replace(/^\//, '')); }
+    };
+    var sc = doc.createElement('script');
+    sc.async = true;
+    sc.src = ROOT + 'vendor/goatcounter-count.js';   // self-hosted copy (ISC licence)
+    sc.setAttribute('data-goatcounter', 'https://' + GOATCOUNTER + '.goatcounter.com/count');
+    doc.head.appendChild(sc);
   }
 
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init);

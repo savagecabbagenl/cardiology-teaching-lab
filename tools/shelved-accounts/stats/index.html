@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Usage statistics · Cardiology Teaching Lab</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14202b">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+:root{ --bg:#f6f7f8; --panel:#fff; --fg:#14202b; --muted:#5a6772; --line:#d9dfe4; --accent:#b3261e; --link:#1f5f9e; --bar:#2f6f9f;
+  --body:"IBM Plex Sans",system-ui,sans-serif; --display:"Fraunces",Georgia,serif; --mono:"IBM Plex Mono",ui-monospace,monospace; color-scheme:light; }
+@media (prefers-color-scheme:dark){ :root{ --bg:#0d1419; --panel:#141e25; --fg:#e6edf2; --muted:#93a2ad; --line:#26343e; --accent:#ff7a6e; --link:#7db8f0; --bar:#6ea8d6; color-scheme:dark; } }
+*{ box-sizing:border-box; }
+body{ margin:0; background:var(--bg); color:var(--fg); font-family:var(--body); font-size:15px; line-height:1.5; }
+.ctl-home{ display:block; font:500 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif; padding:9px 16px; background:#14202b; color:#e6edf2; text-decoration:none; }
+main{ max-width:960px; margin:0 auto; padding:28px 18px 80px; }
+h1{ font-family:var(--display); font-weight:600; font-size:32px; margin:0 0 4px; }
+h2{ font-family:var(--display); font-weight:600; font-size:19px; margin:0 0 10px; }
+a{ color:var(--link); }
+.muted{ color:var(--muted); font-size:13.5px; }
+.tiles{ display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin:20px 0; }
+.tile{ background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+.tile .n{ font:600 30px/1.1 var(--body); font-variant-numeric:tabular-nums; }
+.tile .l{ color:var(--muted); font-size:13px; }
+.grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); gap:14px; }
+.card{ background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; }
+table{ border-collapse:collapse; width:100%; font-size:14px; }
+th,td{ text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); vertical-align:middle; }
+th{ font-weight:600; color:var(--muted); font-size:12.5px; }
+td.num,th.num{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.barcell{ width:40%; }
+.bar{ height:10px; border-radius:2px; background:var(--bar); min-width:2px; }
+.spark{ display:flex; align-items:flex-end; gap:2px; height:90px; margin-top:6px; }
+.spark div{ flex:1; background:var(--bar); border-radius:2px 2px 0 0; min-height:1px; }
+.err{ color:var(--accent); }
+</style>
+</head>
+<body>
+<a class="ctl-home" href="../">← Cardiology Teaching Lab</a>
+<main>
+<h1>Usage statistics</h1>
+<p class="muted" id="sub">Signed-in users only. Your own account is left out if it is marked "exclude from stats". Anonymous visitors are counted separately in <a id="gc" href="#">GoatCounter</a>.</p>
+<div id="status">Loading…</div>
+<div id="out" hidden>
+  <div class="tiles">
+    <div class="tile"><div class="n" id="t-acc"></div><div class="l">accounts</div></div>
+    <div class="tile"><div class="n" id="t-7"></div><div class="l">active in last 7 days</div></div>
+    <div class="tile"><div class="n" id="t-30"></div><div class="l">active in last 30 days</div></div>
+    <div class="tile"><div class="n" id="t-v"></div><div class="l">page views, last 30 days</div></div>
+  </div>
+  <div class="grid">
+    <div class="card"><h2>Accounts by role</h2><table id="roles"></table><div id="others"></div></div>
+    <div class="card"><h2>Tools used, last 30 days</h2><table id="tools"></table></div>
+    <div class="card"><h2>Daily views, last 30 days</h2><div class="spark" id="days"></div><p class="muted" id="days-lab"></p></div>
+    <div class="card"><h2>New accounts by week</h2><table id="weeks"></table></div>
+    <div class="card" style="grid-column:1/-1"><h2>Who uses which tool (people, last 30 days)</h2><div style="overflow:auto"><table id="matrix"></table></div></div>
+    <div class="card" style="grid-column:1/-1"><h2>Top pages, last 30 days</h2><table id="pages"></table></div>
+  </div>
+  <p class="muted" id="gen"></p>
+</div>
+</main>
+<script src="../ctl-account.js"></script>
+<script>
+(function () {
+  'use strict';
+  var A = window.CTLAccount, $ = function (id) { return document.getElementById(id); };
+  var ROLE = {}; A.roles.forEach(function (r) { ROLE[r[0]] = r[1]; });
+  var TOOL = { 'home': 'Home page', 'ecg-basics': 'ECG Basics', 'ecg-simulator': 'ECG Rhythm Lab', 'rhc-simulator': 'RHC simulator',
+    'pv-loop-simulator': 'PV Loop Simulator', 'heart-sounds': 'Heart Sounds', 'ticker-talks': 'Ticker Talks', 'about': 'About', 'index.html': 'Home page' };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function bars(rows, label, val, extra) {
+    var max = Math.max.apply(null, rows.map(val).concat([1]));
+    return rows.map(function (r) {
+      return '<tr><td>' + esc(label(r)) + '</td><td class="barcell"><div class="bar" style="width:' + (100 * val(r) / max) + '%"></div></td>' +
+        '<td class="num">' + val(r) + '</td>' + (extra ? '<td class="num muted">' + esc(extra(r)) + '</td>' : '') + '</tr>';
+    }).join('') || '<tr><td class="muted">No data yet</td></tr>';
+  }
+  if (A.config.GOATCOUNTER) $('gc').href = 'https://' + A.config.GOATCOUNTER + '.goatcounter.com/';
+  if (!A.enabled) { $('status').textContent = 'Accounts are not switched on yet (see tools/ACCOUNTS-SETUP.md).'; return; }
+
+  A.session().then(function (s) {
+    if (!s) { $('status').innerHTML = 'Please <a href="../account/?next=' + encodeURIComponent(location.pathname) + '">sign in</a> with your admin account.'; return; }
+    return A.stats().then(function (d) {
+      $('status').hidden = true; $('out').hidden = false;
+      $('t-acc').textContent = d.accounts; $('t-7').textContent = d.active_7d; $('t-30').textContent = d.active_30d; $('t-v').textContent = d.views_30d;
+      $('roles').innerHTML = bars(d.by_role, function (r) { return ROLE[r.role] || r.role; }, function (r) { return r.n; });
+      $('others').innerHTML = d.other_roles.length ? '<p class="muted" style="margin:10px 0 0">"Other" said: ' +
+        d.other_roles.map(function (o) { return esc(o.what) + (o.n > 1 ? ' (' + o.n + ')' : ''); }).join(', ') + '</p>' : '';
+      $('tools').innerHTML = '<tr><th>Tool</th><th></th><th class="num">views</th><th class="num">people</th></tr>' +
+        bars(d.by_tool_30d, function (r) { return TOOL[r.tool] || r.tool; }, function (r) { return r.views; }, function (r) { return r.people; });
+      var days = d.views_by_day_30d, mx = Math.max.apply(null, days.map(function (x) { return x.views; }).concat([1]));
+      $('days').innerHTML = days.map(function (x) { return '<div title="' + x.day + ': ' + x.views + ' views, ' + x.people + ' people" style="height:' + (100 * x.views / mx) + '%"></div>'; }).join('');
+      $('days-lab').textContent = days.length ? days[0].day + ' to ' + days[days.length - 1].day + ' (days with no views are skipped; hover for numbers)' : 'No views yet';
+      $('weeks').innerHTML = bars(d.signups_by_week.slice(-12).reverse(), function (r) { return 'Week of ' + r.week; }, function (r) { return r.n; });
+      var tools = {}, roles = {};
+      d.by_tool_role_30d.forEach(function (x) { tools[x.tool] = 1; roles[x.role] = 1; });
+      var rl = Object.keys(ROLE).filter(function (r) { return roles[r]; });
+      var cell = function (t, r) { var f = d.by_tool_role_30d.filter(function (x) { return x.tool === t && x.role === r; })[0]; return f ? f.people : ''; };
+      $('matrix').innerHTML = rl.length ? '<tr><th>Tool</th>' + rl.map(function (r) { return '<th class="num">' + esc(ROLE[r]) + '</th>'; }).join('') + '</tr>' +
+        Object.keys(tools).map(function (t) { return '<tr><td>' + esc(TOOL[t] || t) + '</td>' + rl.map(function (r) { return '<td class="num">' + cell(t, r) + '</td>'; }).join('') + '</tr>'; }).join('')
+        : '<tr><td class="muted">No data yet</td></tr>';
+      $('pages').innerHTML = '<tr><th>Page</th><th></th><th class="num">views</th><th class="num">people</th></tr>' +
+        bars(d.top_pages_30d, function (r) { return r.path; }, function (r) { return r.views; }, function (r) { return r.people; });
+      $('gen').textContent = 'Generated ' + new Date(d.generated_at).toLocaleString();
+    });
+  }).catch(function (e) {
+    $('status').innerHTML = '<span class="err">' + (/not allowed/.test(e.message) ? 'This account is not an admin. Run step 7 of tools/supabase-setup.sql for it.' : esc(e.message)) + '</span>';
+  });
+})();
+</script>
+</body>
+</html>

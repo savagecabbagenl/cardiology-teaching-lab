@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your account · Cardiology Teaching Lab</title>
+<meta name="description" content="Sign up or sign in to the Cardiology Teaching Lab.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14202b">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+:root{ --bg:#f6f7f8; --panel:#fff; --fg:#14202b; --muted:#5a6772; --line:#d9dfe4; --accent:#b3261e; --link:#1f5f9e; --ok:#1d6b3a;
+  --body:"IBM Plex Sans",system-ui,sans-serif; --display:"Fraunces",Georgia,serif; --mono:"IBM Plex Mono",ui-monospace,monospace; color-scheme:light; }
+@media (prefers-color-scheme:dark){ :root{ --bg:#0d1419; --panel:#141e25; --fg:#e6edf2; --muted:#93a2ad; --line:#26343e; --accent:#ff7a6e; --link:#7db8f0; --ok:#6fd39a; color-scheme:dark; } }
+*{ box-sizing:border-box; }
+body{ margin:0; background:var(--bg); color:var(--fg); font-family:var(--body); font-size:16px; line-height:1.55; }
+.ctl-home{ display:block; font:500 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif; padding:9px max(16px,env(safe-area-inset-left,0px)); background:#14202b; color:#e6edf2; text-decoration:none; }
+.ctl-home:hover,.ctl-home:focus-visible{ background:#22323f; text-decoration:underline; }
+main{ max-width:480px; margin:0 auto; padding:32px max(18px,env(safe-area-inset-left,0px)) 80px; }
+h1{ font-family:var(--display); font-weight:600; font-size:clamp(28px,5vw,36px); line-height:1.1; margin:0 0 6px; }
+h2{ font-family:var(--display); font-weight:600; font-size:20px; margin:26px 0 8px; }
+a{ color:var(--link); }
+.muted{ color:var(--muted); font-size:14px; }
+.card{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; margin-top:16px; }
+.tabs{ display:flex; gap:6px; margin:18px 0 0; }
+.tabs button{ flex:1; padding:10px; border:1px solid var(--line); background:transparent; color:var(--fg); border-radius:10px 10px 0 0; font:600 15px/1 var(--body); cursor:pointer; }
+.tabs button[aria-selected="true"]{ background:var(--panel); border-bottom-color:var(--panel); }
+.tabs + .card{ margin-top:-1px; border-top-left-radius:0; border-top-right-radius:0; }
+label{ display:block; font-weight:600; font-size:14px; margin:12px 0 4px; }
+input[type=email],input[type=password],input[type=text],select{ width:100%; padding:10px 11px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--fg); font:16px var(--body); }
+input:focus-visible,select:focus-visible,button:focus-visible{ outline:3px solid #f0a5ab; outline-offset:1px; }
+.btn{ display:block; width:100%; margin-top:16px; padding:11px; border:0; border-radius:10px; background:var(--accent); color:#fff; font:600 15px/1.2 var(--body); cursor:pointer; text-align:center; text-decoration:none; }
+.btn.ghost{ background:transparent; color:var(--fg); border:1px solid var(--line); }
+.btn.danger{ background:transparent; color:var(--accent); border:1px solid var(--accent); }
+.btn:disabled{ opacity:.6; cursor:default; }
+.check{ display:flex; gap:8px; align-items:flex-start; font-weight:400; font-size:14px; }
+.check input{ margin-top:4px; }
+.msg{ margin-top:12px; padding:10px 12px; border-radius:8px; font-size:14.5px; display:none; }
+.msg.err{ display:block; background:rgba(179,38,30,.1); color:var(--accent); }
+.msg.ok{ display:block; background:rgba(29,107,58,.1); color:var(--ok); }
+.linkbtn{ background:none; border:0; padding:0; color:var(--link); text-decoration:underline; font:inherit; cursor:pointer; }
+[hidden]{ display:none!important; }
+</style>
+</head>
+<body>
+<a class="ctl-home" href="../">← Cardiology Teaching Lab</a>
+<main>
+<h1 id="title">Your account</h1>
+<p class="muted" id="lede">A free account tells us who uses the site (students, residents, nurses, physicians) so we know what to improve. We store your email, your role and which pages you open while signed in, nothing else. <a href="../about/#privacy">Privacy notice</a>.</p>
+
+<div id="off" class="card" hidden><p>Accounts are not switched on yet. Everything on the site works without one.</p><a class="btn ghost" href="../">Back to the tools</a></div>
+
+<!-- Signed out -->
+<section id="out" hidden>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" id="tab-up" aria-selected="true" aria-controls="form-up">Sign up</button>
+    <button type="button" role="tab" id="tab-in" aria-selected="false" aria-controls="form-in">Sign in</button>
+  </div>
+  <div class="card">
+    <form id="form-up" novalidate>
+      <label for="up-email">Email</label>
+      <input id="up-email" type="email" autocomplete="email" required>
+      <label for="up-pass">Password <span class="muted">(at least 8 characters)</span></label>
+      <input id="up-pass" type="password" autocomplete="new-password" minlength="8" required>
+      <label for="up-role">I am a</label>
+      <select id="up-role" required><option value="">Choose…</option></select>
+      <div id="up-other-wrap" hidden>
+        <label for="up-other">Please say what (optional)</label>
+        <input id="up-other" type="text" maxlength="100" placeholder="e.g. physician associate, cardiac physiologist">
+      </div>
+      <label class="check"><input id="up-agree" type="checkbox" required> <span>I have read the <a href="../about/#privacy" target="_blank">privacy notice</a> and agree that my email, role and page use are stored to understand who uses the site.</span></label>
+      <button class="btn" type="submit">Create account</button>
+      <div class="msg" id="up-msg" role="status"></div>
+    </form>
+    <form id="form-in" novalidate hidden>
+      <label for="in-email">Email</label>
+      <input id="in-email" type="email" autocomplete="email" required>
+      <label for="in-pass">Password</label>
+      <input id="in-pass" type="password" autocomplete="current-password" required>
+      <button class="btn" type="submit">Sign in</button>
+      <p class="muted" style="margin:12px 0 0"><button type="button" class="linkbtn" id="forgot">Forgot your password?</button></p>
+      <div class="msg" id="in-msg" role="status"></div>
+    </form>
+  </div>
+</section>
+
+<!-- Signed in -->
+<section id="in" hidden>
+  <div class="card">
+    <p style="margin:0">Signed in as <b id="me-email"></b></p>
+    <p class="muted" style="margin:4px 0 0" id="me-since"></p>
+    <a class="btn" id="continue" href="../">Continue to the tools</a>
+    <button class="btn ghost" type="button" id="signout">Sign out</button>
+  </div>
+
+  <h2>Your role</h2>
+  <form class="card" id="form-role">
+    <label for="me-role" style="margin-top:0">I am a</label>
+    <select id="me-role"></select>
+    <div id="me-other-wrap" hidden>
+      <label for="me-other">Please say what (optional)</label>
+      <input id="me-other" type="text" maxlength="100">
+    </div>
+    <button class="btn ghost" type="submit">Save role</button>
+    <div class="msg" id="role-msg" role="status"></div>
+  </form>
+
+  <h2 id="pw-h">Change password</h2>
+  <form class="card" id="form-pw">
+    <label for="new-pass" style="margin-top:0">New password <span class="muted">(at least 8 characters)</span></label>
+    <input id="new-pass" type="password" autocomplete="new-password" minlength="8" required>
+    <button class="btn ghost" type="submit">Change password</button>
+    <div class="msg" id="pw-msg" role="status"></div>
+  </form>
+
+  <h2>Delete account</h2>
+  <div class="card">
+    <p style="margin:0">This deletes your account, your role and your page history straight away. It cannot be undone.</p>
+    <button class="btn danger" type="button" id="delete">Delete my account</button>
+    <div class="msg" id="del-msg" role="status"></div>
+  </div>
+  <p class="muted" id="admin-link" hidden style="margin-top:20px"><a href="../stats/">Site usage statistics</a></p>
+</section>
+</main>
+
+<script src="../ctl-account.js"></script>
+<script>
+(function () {
+  'use strict';
+  var A = window.CTLAccount;
+  var $ = function (id) { return document.getElementById(id); };
+  var params = new URLSearchParams(location.search);
+  var next = params.get('next');
+  // Only allow going back to a page on this site.
+  if (next && !/^\/[^\/\\]/.test(next)) next = null;
+  if (next) $('continue').href = next;
+
+  function msg(id, text, ok) { var m = $(id); m.textContent = text || ''; m.className = 'msg' + (text ? (ok ? ' ok' : ' err') : ''); }
+  function busy(form, on) { Array.prototype.forEach.call(form.querySelectorAll('button,input,select'), function (el) { el.disabled = on; }); }
+  function friendly(e) {
+    var t = (e && e.message) || 'Something went wrong.';
+    if (/invalid login credentials/i.test(t)) return 'That email and password do not match.';
+    if (/email not confirmed/i.test(t)) return 'Please confirm your email first: use the link we sent you.';
+    if (/already registered|already exists/i.test(t)) return 'There is already an account with that email. Try signing in.';
+    if (/rate limit/i.test(t)) return 'Too many attempts. Please wait a while and try again.';
+    if (/failed to fetch|network/i.test(t)) return 'You seem to be offline. Please try again when connected.';
+    return t;
+  }
+
+  function fillRoles(sel) {
+    A.roles.forEach(function (r) { var o = document.createElement('option'); o.value = r[0]; o.textContent = r[1]; sel.appendChild(o); });
+  }
+  fillRoles($('up-role')); fillRoles($('me-role'));
+  function otherToggle(sel, wrap) { sel.addEventListener('change', function () { $(wrap).hidden = sel.value !== 'other'; }); }
+  otherToggle($('up-role'), 'up-other-wrap'); otherToggle($('me-role'), 'me-other-wrap');
+
+  function tab(which) {
+    $('tab-up').setAttribute('aria-selected', which === 'up');
+    $('tab-in').setAttribute('aria-selected', which === 'in');
+    $('form-up').hidden = which !== 'up';
+    $('form-in').hidden = which !== 'in';
+  }
+  $('tab-up').onclick = function () { tab('up'); };
+  $('tab-in').onclick = function () { tab('in'); };
+
+  function showOut() { $('in').hidden = true; $('out').hidden = false; $('title').textContent = 'Sign up or sign in'; }
+  function showIn(s) {
+    $('out').hidden = true; $('in').hidden = false; $('title').textContent = 'Your account';
+    $('me-email').textContent = (s.user && s.user.email) || '';
+    A.getProfile().then(function (p) {
+      if (!p) return;
+      $('me-role').value = p.role; $('me-other').value = p.role_other || '';
+      $('me-other-wrap').hidden = p.role !== 'other';
+      if (p.created_at) $('me-since').textContent = 'Member since ' + new Date(p.created_at).toLocaleDateString();
+      $('admin-link').hidden = !p.is_admin;
+    }).catch(function () {});
+  }
+
+  if (!A.enabled) { $('off').hidden = false; $('lede').hidden = true; return; }
+
+  var fromLink = A.takeSessionFromUrl();
+  A.session().then(function (s) {
+    if (s) {
+      showIn(s);
+      if (fromLink && fromLink.type === 'recovery') { msg('pw-msg', 'Choose a new password below.', true); $('new-pass').focus(); }
+      else if (fromLink && fromLink.type === 'signup') msg('role-msg', 'Your email is confirmed. Welcome!', true);
+    } else showOut();
+  });
+
+  $('form-up').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target, email = $('up-email').value.trim(), pass = $('up-pass').value, role = $('up-role').value;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return msg('up-msg', 'Please enter a valid email address.');
+    if (pass.length < 8) return msg('up-msg', 'Please choose a password of at least 8 characters.');
+    if (!role) return msg('up-msg', 'Please choose your role.');
+    if (!$('up-agree').checked) return msg('up-msg', 'Please tick the box to agree to the privacy notice.');
+    busy(f, true); msg('up-msg', '');
+    A.signUp(email, pass, role, $('up-other').value.trim()).then(function (r) {
+      busy(f, false);
+      if (r.session) { if (next) location.href = next; else showIn(r.session); }
+      else msg('up-msg', 'Nearly done: we have sent a link to ' + email + '. Open it to confirm your email, then sign in.', true);
+    }).catch(function (err) { busy(f, false); msg('up-msg', friendly(err)); });
+  });
+
+  $('form-in').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target;
+    busy(f, true); msg('in-msg', '');
+    A.signIn($('in-email').value.trim(), $('in-pass').value).then(function (s) {
+      busy(f, false);
+      if (next) location.href = next; else showIn(s);
+    }).catch(function (err) { busy(f, false); msg('in-msg', friendly(err)); });
+  });
+
+  $('forgot').addEventListener('click', function () {
+    var email = $('in-email').value.trim();
+    if (!email) { msg('in-msg', 'Type your email above first, then press "Forgot your password?" again.'); $('in-email').focus(); return; }
+    A.resetPassword(email).then(function () {
+      msg('in-msg', 'If there is an account for ' + email + ', we have sent it a link to reset the password.', true);
+    }).catch(function (err) { msg('in-msg', friendly(err)); });
+  });
+
+  $('signout').addEventListener('click', function () { A.signOut().then(showOut); });
+
+  $('form-role').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target;
+    busy(f, true);
+    A.updateProfile($('me-role').value, $('me-other').value.trim())
+      .then(function () { busy(f, false); msg('role-msg', 'Saved.', true); })
+      .catch(function (err) { busy(f, false); msg('role-msg', friendly(err)); });
+  });
+
+  $('form-pw').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target, p = $('new-pass').value;
+    if (p.length < 8) return msg('pw-msg', 'Please choose a password of at least 8 characters.');
+    busy(f, true);
+    A.changePassword(p)
+      .then(function () { busy(f, false); $('new-pass').value = ''; msg('pw-msg', 'Password changed.', true); })
+      .catch(function (err) { busy(f, false); msg('pw-msg', friendly(err)); });
+  });
+
+  $('delete').addEventListener('click', function () {
+    var b = this;
+    if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Press again to delete for good'; return; }
+    b.disabled = true;
+    A.deleteAccount().then(function () {
+      showOut(); msg('up-msg', 'Your account and its data have been deleted.', true);
+    }).catch(function (err) { b.disabled = false; msg('del-msg', friendly(err)); });
+  });
+})();
+</script>
+<script src="../ctl-notice.js" defer></script>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{}))}</script>
+</body>
+</html>

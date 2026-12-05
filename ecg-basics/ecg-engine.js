@@ -293,7 +293,7 @@ const PATHOLOGIES = {
   bifasc: { group: 'Conduction', name: 'Bifascicular block (RBBB + LAFB)', conduction: 'rbbb', initial: 'lafb', preset: { axis: -60, qrs: 140 }, features: [
       'RBBB morphology in V1 plus left axis deviation from LAFB.',
       'With a long PR this is often called "trifascicular", a misnomer: the PR delay is usually in the AV node.',
-      'Risk of progression to complete heart block. With unexplained syncope, an EP study or prolonged monitoring is recommended (ESC 2021).'] },
+      'Risk of progression to complete heart block. With unexplained syncope, an EP study should be considered, or prolonged monitoring (ESC 2021, class IIa).'] },
   wpw: { group: 'Conduction', name: 'WPW pre-excitation', ap: true, stages: [['ll','Left lateral pathway (type A)'], ['ps','Posteroseptal pathway'], ['rf','Right free-wall pathway (type B)']],
     features: [
       'Short PR (< 120 ms) with a slurred QRS upstroke (delta wave) and QRS > 110 ms.',

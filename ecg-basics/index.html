@@ -961,7 +961,7 @@ function makeFig(spec){
   el.innerHTML = `<div class="fig-head"><h4>${spec.title}</h4>${paper}<label><input type="checkbox" class="lad"> Ladder diagram</label></div>` +
     (spec.matrix ? spec.matrix.map((m, gi) => `<div class="opts" role="group" aria-label="${m[0]}"><b style="font-size:13px;align-self:center;margin-right:4px">${m[0]}</b>${m[1].map((l, i) => `<button type="button" data-g="${gi}" data-v="${i}">${l}</button>`).join('')}</div>`).join('') : '') +
     (f.opts.length > 1 && !spec.hideOpts && !spec.matrix ? `<div class="opts" role="group" aria-label="Examples">${f.opts.map((o, i) => `<button type="button" data-i="${i}">${o.label}</button>`).join('')}</div>` : '') +
-    `<div class="ctrls"></div>` + (spec.hex ? `<div class="side">${spec.wheel ? `<p class="whint"><span aria-hidden="true">↻</span> <b>Grab the red line</b> and drag it round the wheel to set the axis yourself. The ECG redraws as you turn it.</p>` : ''}${wheelSVG(spec.wheel)}<div class="axwork"></div></div>` : '') +
+    `<div class="ctrls"></div>` + (spec.hex ? `<div class="side">${wheelSVG(spec.wheel)}<div class="axwork"></div></div>` : '') +
     `<div class="paper-wrap"><canvas role="img"></canvas></div>` +
     (spec.live ? `<div class="mon-bar"><b>Live rhythm strip</b><label>Lead <select class="tl">${['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'].map(l => `<option${l === 'II' ? ' selected' : ''}>${l}</option>`).join('')}</select></label><button type="button" class="play">Pause</button></div>${spec.heart ? `<div class="mon-bar slowbar"><label class="slow"><span>Slow time</span><input type="range" class="tsr" min="0" max="100" step="1" value="${Math.round(Math.log(1/(spec.tspeed || 1))/Math.log(20)*100)}" aria-label="Slow time: slows the clock, not the heart rate"><output class="tso"></output></label><span class="slowhint">Slows the clock, not the heart: the rate stays the same, but every event happens in slow motion.</span></div>` : ''}<div class="mon-bar acts" hidden><span class="ab"></span><span class="st" role="status" aria-live="polite"></span></div><div class="monitor"><canvas class="tele" role="img" aria-label="Live scrolling rhythm strip"></canvas><div class="hr"><b>—</b><span>HR /min</span></div></div><div class="monitor"><canvas class="tlad" role="img" aria-label="Live ladder diagram"></canvas></div>` : '') +
     (spec.heart ? `<div class="heartbox"><canvas class="heart" role="img" aria-label="Animation of each impulse travelling through the conduction system, in step with the rhythm strip"></canvas><div class="hcap"></div><p class="credit">Heart drawing adapted from <a href="https://commons.wikimedia.org/wiki/File:Conductionsystemoftheheart.svg" target="_blank" rel="noopener">Conduction system of the heart</a> by Madhero88, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.</p></div>` : '') +
@@ -1111,7 +1111,12 @@ function rateQuizSetup(f){
 /* ---------- live-strip extras: sim hooks, timed events, action buttons, annotations ---------- */
 RHYTHMS.avrt = Object.assign({}, RHYTHMS.avnrt, { name: 'Orthodromic AVRT', preset: { vrate: 195 } });
 function hookSim(sim, f){
-  const addV0 = sim.addV, senseV0 = sim.pmSenseV, doAP0 = sim.doAP, doVP0 = sim.doVP, ac0 = sim.autoCycle;
+  const addV0 = sim.addV, senseV0 = sim.pmSenseV, doAP0 = sim.doAP, doVP0 = sim.doVP, ac0 = sim.autoCycle, doA0 = sim.doAtrial;
+  sim.saBlk = [];
+  sim.doAtrial = function(tA, forced){ // SA exit block: the node fires on time but the impulse does not leave it; remember when
+    doA0.call(this, tA, forced);
+    if (!forced && this.p.sexit > 0 && this.r.atrial === 'sinus' && this.nextA - tA > 1.6*60/this.e.rate) this.saBlk.push(tA + (this.nextA - tA)/2);
+  };
   sim.autoCycle = function(){ return !this.r.auto && this.p.escRate ? 60/this.p.escRate : ac0.call(this); }; // escape pacemakers suppressed too (adenosine, vagal tone)
   sim.addV = function(v){
     // orthodromic AVRT: down the AV node, up an accessory pathway, so the retrograde P sits well after the QRS
@@ -1343,7 +1348,7 @@ function heartSite(f){
   return { cond, chbV: r.his === 'complete' && P.escape === 'ventricular' };
 }
 const HX = { // extra geometry for arrhythmia circuits and devices
-  fp: [[119, 116], [123, 124]], sp: [[112, 121], [106, 128], [110, 135], [120, 135], [127, 131]],
+  fp: [[127, 131], [128, 121], [124, 113], [117, 110]], sp: [[117, 110], [110, 117], [107, 127], [112, 134], [121, 134], [127, 131]],
   apA: [204, 117], apV: [211, 128], flut: [99, 118, 16, 12], scar: [206, 196], vtLoop: [206, 196, 14, 7.5],
   leadRA: [[103, 30], [100, 70], [87, 92]], leadRV: [[103, 30], [102, 62], [107, 88], [118, 110], [126, 140], [142, 175], [162, 205]],
   leadLV: [[103, 30], [102, 62], [108, 90], [124, 122], [150, 129], [185, 123], [206, 130], [220, 155]],
@@ -1390,7 +1395,7 @@ function drawHeart(f){
   // substrate: scar, flutter circuit, dual AV-nodal pathways, accessory pathway, device leads
   if (P.rhythm === 'vt'){ g.fillStyle = '#7d8a86'; g.globalAlpha = 0.55; g.beginPath(); g.ellipse(HX.scar[0], HX.scar[1], 9, 4.5, 0, 0, 7); g.fill(); g.globalAlpha = 1; lab('scar', 222, 206); g.globalAlpha = 0.35; g.strokeStyle = amb; g.setLineDash([2, 2]); g.beginPath(); g.ellipse(HX.vtLoop[0], HX.vtLoop[1], HX.vtLoop[2], HX.vtLoop[3], 0, 0, 7); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
   if (R.atrial === 'flutter'){ const [cx, cy, rx, ry] = HX.flut; g.globalAlpha = 0.4; g.strokeStyle = amb; g.setLineDash([2, 2]); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 7); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; lab('isthmus', 99, 137, 'center', amb); }
-  if (P.rhythm === 'avnrt'){ polyl(HX.fp, 1.6, amb, 0.5); polyl(HX.sp, 1.6, amb, 0.5, [2, 2]); lab('fast', 116, 111, 'right', amb); lab('slow', 104, 139, 'right', amb); }
+  if (P.rhythm === 'avnrt'){ polyl(HX.fp, 2, amb, 0.7); polyl(HX.sp, 2, amb, 0.7, [3, 2]); lab('fast pathway', 131, 113, 'left', amb); lab('slow pathway', 104, 139, 'right', amb); }
   if (hasAP){ polyl([HX.apA, HX.apV], 2.6, amb, 0.8); lab('accessory', 201, 106, 'right', amb); lab('pathway', 201, 113, 'right', amb); }
   const pm = P.pmMode && P.pmMode !== 'off' ? P.pmMode : (f.icd ? 'VVI' : null);
   if (pm){
@@ -1473,13 +1478,18 @@ function drawHeart(f){
       polyl(trail, 2.4, amb, 0.9); const [x, y] = pt(ph); g.fillStyle = amb; g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill();
     }
   }
+  for (const tb of sim.saBlk || []){ // SA node fires, impulse trapped
+    if (now < tb || now > tb + 0.7) continue;
+    burst(HP.sa[0], HP.sa[1], tb, 'SA node fires…');
+    if (now > tb + 0.04) X(HP.sa[0] + 9, HP.sa[1] - 5, 1 - Math.max(0, now - tb - 0.4)/0.3, 4);
+  }
   let lastA = null;
   for (const a of sim.atr){
     if (a.t > now) break;
     if (a.t < now - 2) continue;
     if (a.kind === 'retro'){ // atria activated backwards, from below
       if (a.avrt){ seg([HX.apA, [190, 108], [166, 89], [120, 81], [100, 87], [92, 97]], a.t - 0.01, a.t + 0.07, 1.8); seg([HX.apA, [185, 118], [150, 124], [127, 131]], a.t - 0.01, a.t + 0.05, 1.8); }
-      else { const o = P.rhythm === 'avnrt' ? [119, 116] : [121, 123]; seg([o, [118, 100], [112, 88], [100, 87], [92, 97]], a.t - 0.01, a.t + 0.045, 1.8); seg([o, [130, 100], [150, 86], [166, 89], [180, 101]], a.t, a.t + 0.06, 1.8); }
+      else { const o = P.rhythm === 'avnrt' ? [117, 110] : [121, 123]; seg([o, [118, 100], [112, 88], [100, 87], [92, 97]], a.t - 0.01, a.t + 0.045, 1.8); seg([o, [130, 100], [150, 86], [166, 89], [180, 101]], a.t, a.t + 0.06, 1.8); }
       continue;
     }
     lastA = a;
@@ -1529,8 +1539,8 @@ function drawHeart(f){
         infra(tH, true);
         if (v.retro){ seg([[196, 133], [204, 129], HX.apV], v.t + 0.02, v.retro.t - 0.03, 2, amb); seg([HX.apV, HX.apA], v.retro.t - 0.03, v.retro.t, 2.6, amb); }
       } else { // typical AVNRT: slow pathway down, fast pathway up, within the AV node
-        if (pv && pv.kind === 'avnrt') seg(HX.sp, pv.t + 0.035, tH, 2.4, amb);
-        infra(tH, true); seg(HX.fp, tH, v.t + 0.03, 2.4, amb);
+        if (pv && pv.kind === 'avnrt') seg(HX.sp, pv.t + 0.035, tH, 3, amb); // down the slow pathway
+        infra(tH, true); seg(HX.fp, tH, v.t + 0.035, 3, amb); // back up the fast pathway, then out to the atria
       }
     }
     else if (v.kind === 'escV') ring(196, 190, v.t, D, 'ventricular escape');
@@ -1556,6 +1566,8 @@ function drawHeart(f){
     else if (VL[lastV.kind]) vline = VL[lastV.kind];
   }
   let line = '';
+  const blkNow = (sim.saBlk || []).some(tb => now >= tb && now < tb + 1.2);
+  if (blkNow) vline = '<b class="blk">SA exit block:</b> the SA node fired on time, but the impulse did not get out into the atria, so there is no P wave and no QRS';
   if (lastA && now - lastA.t < 2){
     const st = lastA.status, nm = lastA.kind === 'af' ? 'fibrillatory impulse' : lastA.kind === 'flutter' ? 'flutter wave' : lastA.kind === 'apace' ? 'paced P wave' : 'P wave';
     line = st === 'cond' ? (lastA.ap ? `Last ${nm}: <b>conducted down the accessory pathway</b>` : `Last ${nm}: <b>conducted</b>${lastA.kind === 'af' || lastA.kind === 'flutter' ? '' : `, PR ${Math.round(lastA.pr*1000)} ms`}`) :

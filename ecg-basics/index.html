@@ -128,6 +128,11 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .monitor .hr b{ font-size:32px; line-height:1; font-weight:600; display:block; font-variant-numeric:tabular-nums; }
 .monitor .hr span{ font-size:10.5px; letter-spacing:.1em; color:var(--mon-text); }
 .acts{ background:#0a1a14; }
+.slowbar{ background:#0a1a14; border-top:1px solid #163128; }
+.slowbar .slow{ display:flex; align-items:center; gap:10px; flex:1 1 320px; font-weight:600; color:var(--mon-trace); }
+.slowbar .slow input{ flex:1; min-width:120px; accent-color:var(--mon-trace); height:24px; }
+.slowbar output{ min-width:96px; font-weight:600; color:#e4fff0; }
+.slowbar .slowhint{ flex:1 1 240px; opacity:.8; }
 .acts .ab{ display:flex; flex-wrap:wrap; gap:6px; }
 .acts .ab button{ background:#143a2b; border-color:var(--mon-trace); color:#e4fff0; font-weight:600; }
 .acts .st{ flex:1 1 280px; font:500 12.5px/1.5 var(--font-mono); }
@@ -954,7 +959,7 @@ function makeFig(spec){
     (f.opts.length > 1 && !spec.hideOpts && !spec.matrix ? `<div class="opts" role="group" aria-label="Examples">${f.opts.map((o, i) => `<button type="button" data-i="${i}">${o.label}</button>`).join('')}</div>` : '') +
     `<div class="ctrls"></div>` + (spec.hex ? `<div class="side">${wheelSVG(spec.wheel)}<div class="axwork"></div></div>` : '') +
     `<div class="paper-wrap"><canvas role="img"></canvas></div>` +
-    (spec.live ? `<div class="mon-bar"><b>Live rhythm strip</b><label>Lead <select class="tl">${['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'].map(l => `<option${l === 'II' ? ' selected' : ''}>${l}</option>`).join('')}</select></label>${spec.heart ? `<label>Speed <select class="tsp">${[[1,'1×'],[0.5,'½×'],[0.25,'¼×'],[0.1,'⅒×']].map(([v, l]) => `<option value="${v}"${v === (spec.tspeed || 1) ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}<button type="button" class="play">Pause</button></div><div class="mon-bar acts" hidden><span class="ab"></span><span class="st" role="status" aria-live="polite"></span></div><div class="monitor"><canvas class="tele" role="img" aria-label="Live scrolling rhythm strip"></canvas><div class="hr"><b>—</b><span>HR /min</span></div></div><div class="monitor"><canvas class="tlad" role="img" aria-label="Live ladder diagram"></canvas></div>` : '') +
+    (spec.live ? `<div class="mon-bar"><b>Live rhythm strip</b><label>Lead <select class="tl">${['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'].map(l => `<option${l === 'II' ? ' selected' : ''}>${l}</option>`).join('')}</select></label><button type="button" class="play">Pause</button></div>${spec.heart ? `<div class="mon-bar slowbar"><label class="slow"><span>Slow time</span><input type="range" class="tsr" min="0" max="100" step="1" value="${Math.round(Math.log(1/(spec.tspeed || 1))/Math.log(20)*100)}" aria-label="Slow time: slows the clock, not the heart rate"><output class="tso"></output></label><span class="slowhint">Slows the clock, not the heart: the rate stays the same, but every event happens in slow motion.</span></div>` : ''}<div class="mon-bar acts" hidden><span class="ab"></span><span class="st" role="status" aria-live="polite"></span></div><div class="monitor"><canvas class="tele" role="img" aria-label="Live scrolling rhythm strip"></canvas><div class="hr"><b>—</b><span>HR /min</span></div></div><div class="monitor"><canvas class="tlad" role="img" aria-label="Live ladder diagram"></canvas></div>` : '') +
     (spec.heart ? `<div class="heartbox"><canvas class="heart" role="img" aria-label="Animation of each impulse travelling through the conduction system, in step with the rhythm strip"></canvas><div class="hcap"></div><p class="credit">Heart drawing adapted from <a href="https://commons.wikimedia.org/wiki/File:Conductionsystemoftheheart.svg" target="_blank" rel="noopener">Conduction system of the heart</a> by Madhero88, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.</p></div>` : '') +
     (spec.qtZoom ? `<div class="mon-bar" style="background:var(--surface-2);color:var(--fg)"><b>Enlarged beat</b><label>From lead <select class="zl"><option>II</option><option>V5</option></select></label></div><div class="paper-wrap" style="margin-top:0"><canvas class="zoom" role="img" aria-label="Enlarged beat showing how the QT is measured"></canvas></div><div class="qtcalc caption" style="border-top:0"></div>` : '') +
     (spec.closeup ? `<div class="mon-bar" style="background:var(--surface-2);color:var(--fg)"><b>${spec.closeTitle || (spec.closeup === 'lvh' ? 'Close-up of the leads used in the voltage criteria (1 small square = 1 mm = 0.1 mV)' : 'P waves close up (enlarged; each small square is 1 mm and 40 ms)')}</b></div><div class="paper-wrap" style="margin-top:0;overflow-x:auto"><canvas class="close" role="img" aria-label="Close-up of the measured leads"></canvas></div><div class="crit caption" style="border-top:0"></div>` : '') +
@@ -1006,7 +1011,11 @@ function makeFig(spec){
     $('.play', el).textContent = f.playing ? 'Pause' : 'Play';
     $('.tl', el).addEventListener('change', (e) => { f.teleLead = e.target.value; });
     f.tspeed = spec.tspeed || 1;
-    if (spec.heart) $('.tsp', el).addEventListener('change', (e) => { f.tspeed = +e.target.value; });
+    if (spec.heart){
+      const r = $('.tsr', el), o = $('.tso', el);
+      const upd = () => { f.tspeed = Math.pow(20, -(+r.value)/100); const k = 1/f.tspeed; o.textContent = k < 1.05 ? 'real time' : `${k < 9.95 ? k.toFixed(1) : Math.round(k)}× slower`; };
+      r.addEventListener('input', upd); upd();
+    }
     $('.play', el).addEventListener('click', (e) => { f.playing = !f.playing; e.target.textContent = f.playing ? 'Pause' : 'Play'; });
   }
   function rebuild(){

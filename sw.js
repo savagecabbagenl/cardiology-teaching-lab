@@ -1,5 +1,5 @@
 // Offline support: every page is cached on first visit, pages refresh from the network when online.
-const VERSION = 'ctl-v25';
+const VERSION = 'ctl-v26';
 const PRECACHE = [
   "./",
   "index.html",
@@ -14,6 +14,8 @@ const PRECACHE = [
   "ecg-simulator/",
   "ecg-basics/",
   "ecg-basics/ecg-engine.js",
+  "ecg-basics/heart-art.js",
+  "ecg-basics/img/coronary-arteries.svg",
   "pv-loop-simulator/",
   "heart-sounds/",
   "ticker-talks/",

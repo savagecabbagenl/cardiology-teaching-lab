@@ -179,30 +179,28 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .legend i{ font-style:normal; display:inline-flex; align-items:center; gap:5px; }
 .legend i::before{ content:""; width:12px; height:12px; border-radius:3px; background:var(--c); border:1px solid var(--b, transparent); }
 .cor{ width:100%; max-width:380px; height:auto; display:block; margin:0 auto; touch-action:manipulation; }
-.cor .v{ fill:none; stroke:var(--muted); stroke-width:3.4; stroke-linecap:round; transition:stroke .15s; }
-.cor .v.back{ stroke-dasharray:5 4; stroke-width:2.8; }
+.cor .bg{ fill:#fbf6f0; }
+.cor .v{ fill:none; stroke:transparent; stroke-width:2.4; stroke-linecap:round; transition:stroke .15s; }
+.cor .v.back{ stroke:#6b4a44; stroke-opacity:.55; stroke-width:1; stroke-dasharray:2.2 1.6; }
 .cor .v.off, .cor .site.off{ display:none; }
-.cor .v.isch{ stroke:#e03131; }
-.cor .pa{ fill:var(--surface-2); stroke:var(--muted); stroke-width:1; opacity:.9; }
-.cor .groove{ fill:none; stroke:var(--line); stroke-width:1; }
-.cor .ch{ font-size:13px; fill:var(--muted); opacity:.65; font-weight:600; }
-.cor .sm{ font-size:8.5px; font-weight:600; }
+.cor .v.isch{ stroke:#16246b; stroke-opacity:.92; }
+.cor .v.back.isch{ stroke-width:1.9; }
+.cor .lbl{ font-size:5.2px; font-weight:700; fill:#5c0f0f; paint-order:stroke; stroke:#fbf6f0; stroke-width:1.4px; stroke-linejoin:round; text-anchor:middle; }
+.cor text.ch{ font-size:6px; font-weight:600; fill:#7a4f45; opacity:.8; text-anchor:middle; }
 .cor .site{ cursor:pointer; outline:none; }
-.cor .site circle{ fill:var(--surface); stroke:var(--fg); stroke-width:1.4; }
+.cor .site circle{ fill:#fff; stroke:#222; stroke-width:.8; }
 .cor .site circle.hit{ fill:transparent; stroke:none; }
-.cor .site text{ text-anchor:middle; font-size:8.5px; font-weight:700; pointer-events:none; }
-.cor .site:hover circle:not(.hit), .cor .site:focus-visible circle:not(.hit){ stroke:#e03131; stroke-width:2.4; }
-.cor .site.on circle:not(.hit){ fill:#e03131; stroke:#e03131; }
+.cor .site text{ text-anchor:middle; font-size:5.2px; font-weight:700; fill:#222; pointer-events:none; }
+.cor .site:hover circle:not(.hit), .cor .site:focus-visible circle:not(.hit){ stroke:#16246b; stroke-width:1.4; }
+.cor .site.on circle:not(.hit){ fill:#16246b; stroke:#16246b; }
 .cor .site.on text{ fill:#fff; }
+.credit{ font-size:11.5px; color:var(--muted); margin:0 0 10px; }
+.credit a{ color:inherit; }
 .dots{ display:inline-flex; gap:2px; vertical-align:middle; }
 .dots i{ display:inline-block; width:10px; height:10px; border-radius:50%; border:1px solid rgba(0,0,0,.15); }
 .terrbtns button{ display:inline-flex; align-items:center; gap:6px; }
 .tchip{ display:inline-block; padding:1px 8px; border-radius:10px; color:#fff; font-weight:600; font-size:12.5px; }
-.cor .art{ fill:none; stroke:var(--muted); stroke-width:3.2; stroke-linecap:round; opacity:.55; transition:stroke .15s, opacity .15s; }
-.cor .art.on{ stroke:var(--accent); opacity:1; stroke-width:4.2; }
 .cor text{ font-family:var(--font-mono); font-size:9.5px; fill:var(--fg); }
-.cor .heart{ fill:var(--accent-soft); stroke:var(--line); stroke-width:1.2; }
-.cor .ao{ fill:var(--surface-2); stroke:var(--muted); stroke-width:1.2; }
 
 
 /* course structure */
@@ -275,6 +273,7 @@ details.deeper > summary{ cursor:pointer; font-family:var(--font-head); font-wei
 </div>
 
 <script src="ecg-engine.js"></script>
+<script src="heart-art.js"></script>
 <script>
 'use strict';
 (function(){
@@ -900,7 +899,7 @@ function makeFig(spec){
     `<div class="ctrls"></div>` + (spec.hex ? `<div class="side">${wheelSVG(spec.wheel)}<div class="axwork"></div></div>` : '') +
     `<div class="paper-wrap"><canvas role="img"></canvas></div>` +
     (spec.live ? `<div class="mon-bar"><b>Live rhythm strip</b><label>Lead <select class="tl">${['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'].map(l => `<option${l === 'II' ? ' selected' : ''}>${l}</option>`).join('')}</select></label>${spec.heart ? `<label>Speed <select class="tsp">${[[1,'1×'],[0.5,'½×'],[0.25,'¼×'],[0.1,'⅒×']].map(([v, l]) => `<option value="${v}"${v === (spec.tspeed || 1) ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}<button type="button" class="play">Pause</button></div><div class="mon-bar acts" hidden><span class="ab"></span><span class="st" role="status" aria-live="polite"></span></div><div class="monitor"><canvas class="tele" role="img" aria-label="Live scrolling rhythm strip"></canvas><div class="hr"><b>—</b><span>HR /min</span></div></div><div class="monitor"><canvas class="tlad" role="img" aria-label="Live ladder diagram"></canvas></div>` : '') +
-    (spec.heart ? `<div class="heartbox"><canvas class="heart" role="img" aria-label="Animation of each impulse travelling through the conduction system, in step with the rhythm strip"></canvas><div class="hcap"></div></div>` : '') +
+    (spec.heart ? `<div class="heartbox"><canvas class="heart" role="img" aria-label="Animation of each impulse travelling through the conduction system, in step with the rhythm strip"></canvas><div class="hcap"></div><p class="credit">Heart drawing adapted from <a href="https://commons.wikimedia.org/wiki/File:Conductionsystemoftheheart.svg" target="_blank" rel="noopener">Conduction system of the heart</a> by Madhero88, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.</p></div>` : '') +
     (spec.qtZoom ? `<div class="mon-bar" style="background:var(--surface-2);color:var(--fg)"><b>Enlarged beat</b><label>From lead <select class="zl"><option>II</option><option>V5</option></select></label></div><div class="paper-wrap" style="margin-top:0"><canvas class="zoom" role="img" aria-label="Enlarged beat showing how the QT is measured"></canvas></div><div class="qtcalc caption" style="border-top:0"></div>` : '') +
     (spec.closeup ? `<div class="mon-bar" style="background:var(--surface-2);color:var(--fg)"><b>${spec.closeTitle || (spec.closeup === 'lvh' ? 'Close-up of the leads used in the voltage criteria (1 small square = 1 mm = 0.1 mV)' : 'P waves close up (enlarged; each small square is 1 mm and 40 ms)')}</b></div><div class="paper-wrap" style="margin-top:0;overflow-x:auto"><canvas class="close" role="img" aria-label="Close-up of the measured leads"></canvas></div><div class="crit caption" style="border-top:0"></div>` : '') +
     `<div class="meas" hidden></div><div class="answer" hidden></div>` +
@@ -1199,18 +1198,19 @@ function drawTele(f){
   $('.monitor .hr b', f.el).textContent = f.hideHR && $('.meas', f.el).hidden ? '?' : hr;
 }
 /* conduction-system animation: each impulse from the live model drawn travelling SA node → atria → AV node → His → bundles → Purkinje → ventricles */
-const HP = {
-  sa: [80, 24], node: [[136, 63], [146, 73]], his: [[146, 73], [150, 95]],
-  inter: [[80, 24], [98, 42], [122, 58], [136, 63]], bach: [[80, 24], [128, 20], [178, 26], [222, 40]],
-  rbb: [[150, 95], [141, 118], [133, 148], [138, 170]], lbb: [[150, 95], [163, 103]],
-  laf: [[163, 103], [190, 108], [214, 118]], lpf: [[163, 103], [171, 134], [181, 163]],
-  pR: [[[138, 170], [104, 162], [82, 128]], [[138, 170], [122, 184]]],
-  pLa: [[[214, 118], [234, 106]], [[214, 118], [228, 148]]], pLp: [[[181, 163], [206, 176]], [[181, 163], [168, 188]]],
-  RA: 'M62 52 C60 26 88 14 112 18 C136 22 150 40 146 62 C140 78 82 80 62 52 Z',
-  LA: 'M150 34 C166 18 214 16 232 34 C246 50 228 70 200 72 C176 74 152 62 150 34 Z',
-  RV: 'M58 86 L150 86 L165 193 C112 180 60 140 58 86 Z',
-  LV: 'M150 86 L244 86 C250 136 214 182 165 193 Z',
+const HP = { // 300 x 240 drawing space, aligned with the traced heart in heart-art.js
+  sa: [92, 97], node: [[121, 123], [127, 131]], his: [[127, 131], [136, 138]],
+  inter: [[92, 97], [100, 87], [110, 85], [117, 94], [119, 108], [121, 123]], bach: [[92, 97], [100, 87], [120, 81], [150, 84], [166, 89], [180, 101]],
+  rbb: [[136, 138], [136, 152], [141, 164], [150, 175], [163, 186], [168, 193]], lbb: [[136, 138], [141, 146]],
+  laf: [[141, 146], [147, 163], [158, 176], [170, 180], [185, 163], [198, 148]], lpf: [[141, 146], [149, 168], [164, 181], [185, 195], [205, 207], [218, 211], [223, 200]],
+  pR: [[[168, 193], [150, 203], [128, 208], [105, 199]], [[168, 193], [186, 207], [205, 224]]],
+  pLa: [[[198, 148], [206, 132]], [[198, 148], [212, 160]]], pLp: [[[223, 200], [221, 175], [214, 150], [206, 131]], [[205, 207], [192, 190]]],
+  RA: 'M78 105 C82 90 98 80 112 86 C122 96 124 112 124 124 C118 136 100 144 84 150 C72 146 70 125 78 105 Z',
+  LA: 'M136 92 C150 78 172 74 180 86 C184 100 178 116 166 128 C155 127 144 126 136 118 C133 108 133 99 136 92 Z',
+  RV: 'M84 152 C100 142 116 134 130 133 C138 140 142 160 155 178 C164 190 172 205 166 222 C140 214 110 208 92 196 C84 184 82 168 84 152 Z',
+  LV: 'M140 138 C160 130 190 122 204 121 C216 132 226 155 230 185 C233 210 225 230 205 234 C188 232 176 222 168 206 C160 186 145 165 140 138 Z',
 };
+let HART = null; // Path2D objects for the traced drawing, built on first use
 function polyLen(pts){ let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]); return L; }
 function polyAt(pts, fr){ const L = polyLen(pts)*fr; let acc = 0; for (let i = 1; i < pts.length; i++){ const d = Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]); if (acc + d >= L){ const k = d ? (L - acc)/d : 0; return [pts[i-1][0] + (pts[i][0] - pts[i-1][0])*k, pts[i-1][1] + (pts[i][1] - pts[i-1][1])*k, i]; } acc += d; } const e = pts[pts.length-1]; return [e[0], e[1], pts.length]; }
 function heartSite(f){
@@ -1219,21 +1219,22 @@ function heartSite(f){
   return { cond, chbV: r.his === 'complete' && P.escape === 'ventricular' };
 }
 const HX = { // extra geometry for arrhythmia circuits and devices
-  fp: [[138, 62], [128, 55]], sp: [[128, 55], [113, 64], [117, 77], [133, 78], [145, 73]],
-  apA: [238, 70], apV: [238, 93], flut: [102, 49, 30, 16], scar: [197, 174], vtLoop: [197, 174, 16, 8.5],
-  leadRA: [[100, 0], [93, 14], [77, 31]], leadRV: [[100, 0], [104, 30], [118, 70], [122, 92], [124, 140], [128, 175]],
-  leadLV: [[100, 0], [104, 30], [117, 73], [150, 84], [202, 86], [234, 97], [240, 124]],
-  leadHis: [[100, 0], [104, 30], [130, 70], [146, 85]], leadLB: [[100, 0], [104, 30], [124, 76], [141, 91], [157, 101]],
+  fp: [[119, 116], [123, 124]], sp: [[112, 121], [106, 128], [110, 135], [120, 135], [127, 131]],
+  apA: [204, 117], apV: [211, 128], flut: [99, 118, 16, 12], scar: [206, 196], vtLoop: [206, 196, 14, 7.5],
+  leadRA: [[103, 30], [100, 70], [87, 92]], leadRV: [[103, 30], [102, 62], [107, 88], [118, 110], [126, 140], [142, 175], [162, 205]],
+  leadLV: [[103, 30], [102, 62], [108, 90], [124, 122], [150, 129], [185, 123], [206, 130], [220, 155]],
+  leadHis: [[103, 30], [102, 62], [110, 95], [124, 122], [133, 135]], leadLB: [[103, 30], [102, 62], [110, 95], [124, 122], [135, 139], [141, 146]],
 };
 const frac = (x) => x - Math.floor(x);
 function drawHeart(f){
   const cv = $('.heart', f.el); if (!cv) return;
-  const W = Math.min(540, Math.max(260, cv.parentElement.clientWidth - 28)), s = W/300, H = Math.round(200*s);
+  const W = Math.min(540, Math.max(260, cv.parentElement.clientWidth - 28)), s = W/300, H = Math.round(240*s);
   const dpr = window.devicePixelRatio || 1;
   if (cv.width !== Math.round(W*dpr) || cv.height !== Math.round(H*dpr)){ cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); cv.style.height = H + 'px'; cv.style.width = W + 'px'; }
   const g = cv.getContext('2d'); g.setTransform(dpr*s, 0, 0, dpr*s, 0, 0);
   const bg = css('--mon-bg'), live = css('--mon-trace'), ink = css('--mon-ladder'), blk = css('--mon-block'), txt = css('--mon-text'), mono = css('--font-mono'), amb = css('--mon-ap');
-  g.fillStyle = bg; g.fillRect(0, 0, 300, 200);
+  g.fillStyle = bg; g.fillRect(0, 0, 300, 240);
+  if (!HART && window.HEART_ART){ const A = window.HEART_ART; HART = { o: new Path2D(A.o), i: A.i.map(d => new Path2D(d)), s: new Path2D(A.s), y: new Path2D(A.y) }; }
   const now = f.tNow, sim = f.simT, P = sim.p, R = RHYTHMS[P.rhythm] || RHYTHMS.sinus, FADE = 0.22, site = heartSite(f);
   const path2d = {}; for (const k of ['RA', 'LA', 'RV', 'LV']) path2d[k] = new Path2D(HP[k]);
   const atria = new Path2D(HP.RA + HP.LA), vents = new Path2D(HP.RV + HP.LV);
@@ -1255,20 +1256,18 @@ function drawHeart(f){
   }
   if (vfOn){ glow.RV = 0.12 + 0.08*Math.abs(Math.sin(now*17)); glow.LV = 0.12 + 0.08*Math.abs(Math.sin(now*13 + 1)); }
   g.lineWidth = 1.1;
-  for (const k of ['RA', 'LA', 'RV', 'LV']){
-    g.fillStyle = bg; g.fill(path2d[k]);
-    if (glow[k]){ g.globalAlpha = glow[k]; g.fillStyle = live; g.fill(path2d[k]); g.globalAlpha = 1; }
-    g.globalAlpha = 0.55; g.strokeStyle = ink; g.stroke(path2d[k]); g.globalAlpha = 1;
-  }
+  if (HART){ g.globalAlpha = 0.07; g.fillStyle = ink; g.fill(HART.o); g.globalAlpha = 1; }
+  for (const k of ['RA', 'LA', 'RV', 'LV']) if (glow[k]){ g.globalAlpha = glow[k]; g.fillStyle = live; g.fill(path2d[k]); g.globalAlpha = 1; }
+  if (HART){ g.lineJoin = 'round'; g.strokeStyle = ink; g.globalAlpha = 0.75; g.lineWidth = 0.9; g.stroke(HART.o); g.globalAlpha = 0.45; g.lineWidth = 0.7; HART.i.forEach(q => g.stroke(q)); g.stroke(HART.s); g.globalAlpha = 1; }
   // fibrous AV ring: normally the only electrical route through it is the AV node and His bundle
-  g.globalAlpha = 0.35; g.strokeStyle = ink; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(52, 81); g.lineTo(250, 81); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+  g.globalAlpha = 0.35; g.strokeStyle = ink; g.lineWidth = 1.1; g.setLineDash([3, 3]); g.beginPath(); [[78, 152], [110, 138], [128, 132], [150, 128], [175, 128], [205, 119]].forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
   const polyl = (pts, w, col, al, dash) => { g.globalAlpha = al; g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; if (dash) g.setLineDash(dash); g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; };
   const lab = (t, x, y, al, c) => { g.font = `500 6.6px ${mono}`; g.fillStyle = c || txt; g.textBaseline = 'middle'; g.textAlign = al || 'left'; g.fillText(t, x, y); };
   // substrate: scar, flutter circuit, dual AV-nodal pathways, accessory pathway, device leads
-  if (P.rhythm === 'vt'){ g.fillStyle = '#7d8a86'; g.globalAlpha = 0.55; g.beginPath(); g.ellipse(HX.scar[0], HX.scar[1], 9, 4.5, 0, 0, 7); g.fill(); g.globalAlpha = 1; lab('scar', 216, 185); g.globalAlpha = 0.35; g.strokeStyle = amb; g.setLineDash([2, 2]); g.beginPath(); g.ellipse(HX.vtLoop[0], HX.vtLoop[1], HX.vtLoop[2], HX.vtLoop[3], 0, 0, 7); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
-  if (R.atrial === 'flutter'){ const [cx, cy, rx, ry] = HX.flut; g.globalAlpha = 0.4; g.strokeStyle = amb; g.setLineDash([2, 2]); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 7); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; lab('isthmus', 74, 73, 'center', amb); }
-  if (P.rhythm === 'avnrt'){ polyl(HX.fp, 1.6, amb, 0.5); polyl(HX.sp, 1.6, amb, 0.5, [2, 2]); lab('fast', 124, 51, 'right', amb); lab('slow', 110, 79, 'right', amb); }
-  if (hasAP){ polyl([HX.apA, HX.apV], 2.6, amb, 0.8); lab('accessory', 243, 66, 'left', amb); lab('pathway', 243, 74, 'left', amb); }
+  if (P.rhythm === 'vt'){ g.fillStyle = '#7d8a86'; g.globalAlpha = 0.55; g.beginPath(); g.ellipse(HX.scar[0], HX.scar[1], 9, 4.5, 0, 0, 7); g.fill(); g.globalAlpha = 1; lab('scar', 222, 206); g.globalAlpha = 0.35; g.strokeStyle = amb; g.setLineDash([2, 2]); g.beginPath(); g.ellipse(HX.vtLoop[0], HX.vtLoop[1], HX.vtLoop[2], HX.vtLoop[3], 0, 0, 7); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
+  if (R.atrial === 'flutter'){ const [cx, cy, rx, ry] = HX.flut; g.globalAlpha = 0.4; g.strokeStyle = amb; g.setLineDash([2, 2]); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 7); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; lab('isthmus', 99, 137, 'center', amb); }
+  if (P.rhythm === 'avnrt'){ polyl(HX.fp, 1.6, amb, 0.5); polyl(HX.sp, 1.6, amb, 0.5, [2, 2]); lab('fast', 116, 111, 'right', amb); lab('slow', 104, 139, 'right', amb); }
+  if (hasAP){ polyl([HX.apA, HX.apV], 2.6, amb, 0.8); lab('accessory', 201, 106, 'right', amb); lab('pathway', 201, 113, 'right', amb); }
   const pm = P.pmMode && P.pmMode !== 'off' ? P.pmMode : (f.icd ? 'VVI' : null);
   if (pm){
     const leads = [];
@@ -1276,19 +1275,15 @@ function drawHeart(f){
     if (pm !== 'AAI') leads.push(P.pmSite === 'his_s' || P.pmSite === 'his_ns' ? HX.leadHis : P.pmSite === 'lbbap' ? HX.leadLB : HX.leadRV);
     if (pm !== 'AAI' && P.pmSite === 'biv') leads.push(HX.leadLV);
     for (const L of leads){ polyl(L, 1.7, '#9aa8a4', 0.75); const e = L[L.length-1]; g.fillStyle = '#c4d0cc'; g.beginPath(); g.arc(e[0], e[1], 2.2, 0, 7); g.fill(); }
-    if (f.icd) polyl([[122, 100], [123, 125], [125, 158]], 4, '#c4d0cc', 0.8);
+    if (f.icd) polyl([[118, 110], [126, 140], [142, 175]], 4, '#c4d0cc', 0.8);
   }
-  // resting conduction system
-  const purk = [...HP.pR, ...HP.pLa, ...HP.pLp];
-  for (const pth of [HP.inter, HP.bach]) polyl(pth, 1, ink, 0.18);
-  for (const pth of [HP.his, HP.rbb, HP.lbb, HP.laf, HP.lpf]) polyl(pth, 2.4, ink, 0.35);
-  for (const pth of purk) polyl(pth, 1, ink, 0.25);
-  g.fillStyle = ink; g.globalAlpha = 0.5; g.beginPath(); g.arc(HP.sa[0], HP.sa[1], 4, 0, 7); g.fill(); g.beginPath(); g.ellipse(141, 68, 7, 4.2, 0.8, 0, 7); g.fill(); g.globalAlpha = 1;
-  // labels
-  g.font = `500 6.6px ${mono}`; g.fillStyle = txt; g.textBaseline = 'middle';
-  g.textAlign = 'right'; g.fillText('SA node', 73, 22); g.fillText('AV node', 131, 72); g.fillText('Right bundle', 135, 116);
-  g.textAlign = 'left'; g.fillText('His bundle', 155, 80); g.fillText('Left bundle', 166, 97); g.fillText('Anterior fascicle', 196, 124); g.fillText('Posterior fascicle', 186, 156); g.fillText('Purkinje fibres', 64, 176);
-  g.font = `600 9px ${mono}`; g.globalAlpha = 0.4; g.textAlign = 'center'; g.fillText('RA', 96, 50); g.fillText('LA', 205, 50); g.fillText('RV', 86, 100); g.fillText('LV', 226, 93); g.globalAlpha = 1;
+  // resting conduction system (traced drawing)
+  if (HART){ g.globalAlpha = 0.42; g.fillStyle = ink; g.fill(HART.y); g.globalAlpha = 1; }
+  // labels with leader lines, outside the heart
+  const tag = (t, x, y, al, to) => { g.globalAlpha = 0.35; g.strokeStyle = txt; g.lineWidth = 0.5; g.beginPath(); g.moveTo(al === 'right' ? x + 1.5 : x - 1.5, y); g.lineTo(to[0], to[1]); g.stroke(); g.globalAlpha = 1; t.split('|').forEach((ln, i, arr) => lab(ln, x, y + (i - (arr.length - 1)/2)*7.4, al)); };
+  tag('SA node', 60, 97, 'right', [86, 98]); tag('AV node', 60, 122, 'right', [118, 126]); tag('Right bundle', 60, 176, 'right', [146, 170]); tag('Purkinje fibres', 60, 205, 'right', [104, 200]);
+  tag("Bachmann's|bundle", 240, 80, 'left', [176, 97]); tag('His bundle', 240, 102, 'left', [135, 137]); tag('Left bundle', 240, 124, 'left', [141, 145]); tag('Anterior|fascicle', 240, 150, 'left', [199, 149]); tag('Posterior|fascicle', 240, 214, 'left', [218, 211]);
+  g.font = `600 9px ${mono}`; g.fillStyle = txt; g.globalAlpha = 0.4; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('RA', 97, 136); g.fillText('LA', 157, 106); g.fillText('RV', 112, 182); g.fillText('LV', 170, 145); g.globalAlpha = 1;
   // impulse travelling along a path between ta and tb
   const seg = (pts, ta, tb, w, col) => {
     if (now < ta || now > tb + FADE) return;
@@ -1314,11 +1309,11 @@ function drawHeart(f){
     }
     g.restore(); g.globalAlpha = 1;
   };
-  if (R.atrial === 'af' && !vfOn) wavelets(atria, 9, 64, 236, 24, 68, 0.25, 7);
-  if (vfOn) wavelets(vents, 12, 66, 238, 94, 182, 0.35, 12);
+  if (R.atrial === 'af' && !vfOn) wavelets(atria, 9, 74, 182, 80, 145, 0.25, 7);
+  if (vfOn) wavelets(vents, 12, 86, 230, 130, 232, 0.35, 12);
   if (f.flash > -9 && now - f.flash >= 0 && now - f.flash < 0.3){ g.globalAlpha = 0.6*(1 - (now - f.flash)/0.3); g.fillStyle = '#ffffff'; g.fill(vents); g.fill(atria); g.globalAlpha = 1; }
   // permanent bundle-branch or fascicular block
-  const XS = { rbbb: [143, 112], lbbb: [157, 99], lafb: [176, 105], lpfb: [166, 116] };
+  const XS = { rbbb: [137, 152], lbbb: [139, 142], lafb: [178, 172], lpfb: [176, 188] };
   for (const c of site.cond === 'bifasc' ? ['rbbb', 'lafb'] : [site.cond]) if (XS[c]) X(XS[c][0], XS[c][1], 0.9, 4.5);
   const skip = { rbbb: ['rbb', 'pR'], lbbb: ['lbb', 'laf', 'lpf', 'pLa', 'pLp'], lafb: ['laf', 'pLa'], lpfb: ['lpf', 'pLp'], bifasc: ['rbb', 'pR', 'laf', 'pLa'] }[site.cond] || [];
   const infra = (tH, viaHis) => { // His–Purkinje spread, His exit at tH; ventricles depolarise at tH + 0.045
@@ -1331,8 +1326,8 @@ function drawHeart(f){
     if (skip.includes('pLa')) for (const pp of HP.pLa) seg(pp, tH + 0.08, tH + 0.11, 1.4);
     if (skip.includes('pLp')) for (const pp of HP.pLp) seg(pp, tH + 0.08, tH + 0.11, 1.4);
   };
-  const preexc = (a) => { seg([[222, 40], HX.apA, HX.apV], a.t + 0.03, a.ap, 2.2, amb); ring(HX.apV[0], HX.apV[1] + 3, a.ap, 0.1, ''); };
-  const hisBlockAt = site.cond === 'rbbb' || site.cond === 'bifasc' ? [157, 99] : [150, 92];
+  const preexc = (a) => { seg([HP.bach[HP.bach.length - 1], HX.apA, HX.apV], a.t + 0.03, a.ap, 2.2, amb); ring(HX.apV[0], HX.apV[1] + 3, a.ap, 0.1, ''); };
+  const hisBlockAt = site.cond === 'rbbb' || site.cond === 'bifasc' ? [139, 142] : [132, 135];
   // flutter: the wave circles the right atrium; each lap sends one impulse to the AV node
   if (R.atrial === 'flutter'){
     let la = null; for (const a of sim.atr){ if (a.t > now) break; if (a.kind === 'flutter') la = a; }
@@ -1357,14 +1352,14 @@ function drawHeart(f){
     if (a.t > now) break;
     if (a.t < now - 2) continue;
     if (a.kind === 'retro'){ // atria activated backwards, from below
-      if (a.avrt){ seg([HX.apA, [222, 42], [178, 27], [128, 21], [80, 24]], a.t - 0.01, a.t + 0.07, 1.8); seg([HX.apA, [200, 52], [160, 52], [138, 62]], a.t - 0.01, a.t + 0.05, 1.8); }
-      else { const o = P.rhythm === 'avnrt' ? [128, 55] : [136, 63]; seg([o, [110, 46], [98, 42], [80, 24]], a.t - 0.01, a.t + 0.045, 1.8); seg([o, [150, 40], [180, 28], [222, 40]], a.t, a.t + 0.06, 1.8); }
+      if (a.avrt){ seg([HX.apA, [190, 108], [166, 89], [120, 81], [100, 87], [92, 97]], a.t - 0.01, a.t + 0.07, 1.8); seg([HX.apA, [185, 118], [150, 124], [127, 131]], a.t - 0.01, a.t + 0.05, 1.8); }
+      else { const o = P.rhythm === 'avnrt' ? [119, 116] : [121, 123]; seg([o, [118, 100], [112, 88], [100, 87], [92, 97]], a.t - 0.01, a.t + 0.045, 1.8); seg([o, [130, 100], [150, 86], [166, 89], [180, 101]], a.t, a.t + 0.06, 1.8); }
       continue;
     }
     lastA = a;
     if (a.kind === 'af' || a.kind === 'flutter'){
-      if (a.status !== 'cond' && a.status !== 'vref'){ if (a.kind === 'flutter' && now > a.t && now < a.t + 0.25) X(141, 68, 0.5*(1 - (now - a.t)/0.25), 3.5); continue; }
-      const ent = a.kind === 'flutter' ? [[126, 61], [136, 63]] : [[96 + 30*frac(a.t*7.13), 40 + 25*frac(a.t*3.71)], [136, 63]];
+      if (a.status !== 'cond' && a.status !== 'vref'){ if (a.kind === 'flutter' && now > a.t && now < a.t + 0.25) X(124, 127, 0.5*(1 - (now - a.t)/0.25), 3.5); continue; }
+      const ent = a.kind === 'flutter' ? [[112, 122], [121, 123]] : [[85 + 40*frac(a.t*7.13), 92 + 40*frac(a.t*3.71)], [121, 123]];
       seg(ent, a.t - 0.03, a.t + 0.005, 1.8);
       const exit = a.tNode && a.tNode < Infinity ? a.tNode - 0.045 : a.t + 0.1;
       if (a.tNode && a.tNode < Infinity) seg(HP.node, a.t + 0.005, exit, 3.2);
@@ -1375,13 +1370,13 @@ function drawHeart(f){
     const pace = a.kind === 'apace', o = pace ? HX.leadRA[2] : HP.sa;
     const tin = a.t + (pace ? 0.06 : 0.03), exit = a.tNode ? a.tNode - 0.045 : tin + Math.max(0.02, P.pr/1000 - 0.075);
     burst(o[0], o[1], a.t, pace ? 'atrial pacing' : '');
-    if (pace){ seg([o, [98, 44], [122, 58], [136, 63]], a.t, tin, 1.6); seg([o, [128, 20], [178, 26], [222, 40]], a.t, a.t + 0.09, 1.6); }
+    if (pace){ seg([o, [100, 87], [110, 85], [117, 94], [119, 108], [121, 123]], a.t, tin, 1.6); seg([o, [100, 87], [120, 81], [150, 84], [166, 89], [180, 101]], a.t, a.t + 0.09, 1.6); }
     else { seg(HP.inter, a.t, tin, 1.6); seg(HP.bach, a.t, a.t + 0.07, 1.6); }
     if (a.ap) preexc(a);
     const nodeBlocked = a.status === 'node' || (a.status === 'chb' && !site.chbV);
     if (nodeBlocked){
-      seg([HP.node[0], [141, 68]], tin, tin + 0.04, 3.2);
-      if (now > tin + 0.04 && now < tin + 0.75) X(141, 68, 1 - Math.max(0, now - tin - 0.45)/0.3);
+      seg([HP.node[0], [124, 127]], tin, tin + 0.04, 3.2);
+      if (now > tin + 0.04 && now < tin + 0.75) X(124, 127, 1 - Math.max(0, now - tin - 0.45)/0.3);
       continue;
     }
     if (a.ap && !(a.tNode < Infinity)) continue;
@@ -1392,7 +1387,7 @@ function drawHeart(f){
       if (now > exit + 0.015 && now < exit + 0.7) X(hisBlockAt[0], hisBlockAt[1], 1 - Math.max(0, now - exit - 0.4)/0.3);
       continue;
     }
-    if (a.status === 'vref'){ seg(HP.his, exit, exit + 0.015); if (now > exit + 0.02 && now < exit + 0.6) X(150, 98, 1 - Math.max(0, now - exit - 0.3)/0.3, 4); continue; }
+    if (a.status === 'vref'){ seg(HP.his, exit, exit + 0.015); if (now > exit + 0.02 && now < exit + 0.6) X(134, 136, 1 - Math.max(0, now - exit - 0.3)/0.3, 4); continue; }
     if (a.status === 'cond' && a.tV < Infinity) infra(exit, true);
   }
   let lastV = null, vtx = null;
@@ -1400,30 +1395,30 @@ function drawHeart(f){
     if (v.t > now + 0.06 || v.t < now - 1.2) return;
     if (v.t <= now) lastV = v;
     const D = (v.m && v.m.D) || 0.14;
-    if (v.kind === 'escJ' || v.kind === 'junc'){ burst(148, 84, v.t - 0.045, 'junctional escape'); infra(v.t - 0.045, true); }
+    if (v.kind === 'escJ' || v.kind === 'junc'){ burst(128, 132, v.t - 0.045, 'junctional escape'); infra(v.t - 0.045, true); }
     else if (v.kind === 'avnrt'){
       const pv = sim.ven[i - 1], tH = v.t - 0.045;
       if (v.avrt){ // orthodromic AVRT: AV node down, ventricles, accessory pathway up
         if (pv && pv.avrt && pv.retro) seg(HP.node, pv.retro.t + 0.05, tH, 3.2);
         infra(tH, true);
-        if (v.retro){ seg([[214, 118], [236, 104], HX.apV], v.t + 0.02, v.retro.t - 0.03, 2, amb); seg([HX.apV, HX.apA], v.retro.t - 0.03, v.retro.t, 2.6, amb); }
+        if (v.retro){ seg([[198, 148], [210, 138], HX.apV], v.t + 0.02, v.retro.t - 0.03, 2, amb); seg([HX.apV, HX.apA], v.retro.t - 0.03, v.retro.t, 2.6, amb); }
       } else { // typical AVNRT: slow pathway down, fast pathway up, within the AV node
         if (pv && pv.kind === 'avnrt') seg(HX.sp, pv.t + 0.035, tH, 2.4, amb);
         infra(tH, true); seg(HX.fp, tH, v.t + 0.03, 2.4, amb);
       }
     }
-    else if (v.kind === 'escV') ring(196, 168, v.t, D, 'ventricular escape');
-    else if (v.kind === 'aivr') ring(196, 168, v.t, D, 'idioventricular focus');
-    else if (v.kind === 'vt') ring(181, 174, v.t, D, 'VT exit');
-    else if (v.kind === 'pvc'){ const o = P.pvcOrigin === 'lv' ? [222, 140] : [112, 92]; ring(o[0], o[1], v.t, D, 'PVC'); }
-    else if (v.kind === 'tdp'){ const th = v.t*2.4; ring(158 + 48*Math.cos(th), 138 + 26*Math.sin(th), v.t, D, ''); }
+    else if (v.kind === 'escV') ring(196, 190, v.t, D, 'ventricular escape');
+    else if (v.kind === 'aivr') ring(196, 190, v.t, D, 'idioventricular focus');
+    else if (v.kind === 'vt') ring(194, 196, v.t, D, 'VT exit');
+    else if (v.kind === 'pvc'){ const o = P.pvcOrigin === 'lv' ? [222, 165] : [118, 160]; ring(o[0], o[1], v.t, D, 'PVC'); }
+    else if (v.kind === 'tdp'){ const th = v.t*2.4; ring(172 + 42*Math.cos(th), 186 + 24*Math.sin(th), v.t, D, ''); }
     else if (v.kind === 'vpace'){
       const st = v.site || P.pmSite;
-      if (st === 'his_s'){ burst(146, 85, v.t, 'His pacing'); infra(v.t, true); }
-      else if (st === 'his_ns'){ burst(146, 85, v.t, 'His pacing'); ring(148, 90, v.t, 0.05, ''); infra(v.t - 0.035, true); }
-      else if (st === 'lbbap'){ burst(157, 101, v.t, 'left bundle pacing'); infra(v.t - 0.022, false); }
-      else if (st === 'biv'){ ring(128, 175, v.t, D, 'BiV pacing'); ring(240, 124, v.t, D, ''); }
-      else ring(128, 175, v.t, D, 'RV pacing');
+      if (st === 'his_s'){ burst(132, 135, v.t, 'His pacing'); infra(v.t, true); }
+      else if (st === 'his_ns'){ burst(132, 135, v.t, 'His pacing'); ring(133, 136, v.t, 0.05, ''); infra(v.t - 0.035, true); }
+      else if (st === 'lbbap'){ burst(141, 146, v.t, 'left bundle pacing'); infra(v.t - 0.022, false); }
+      else if (st === 'biv'){ ring(162, 205, v.t, D, 'BiV pacing'); ring(220, 155, v.t, D, ''); }
+      else ring(162, 205, v.t, D, 'RV pacing');
     }
   });
   // caption: what the latest impulses did
@@ -1648,30 +1643,30 @@ const SEGHIDE = { R: ['lcx3'], C: [], L: ['rca3'] };
 const LADALL = ['lad1', 'lad2', 'lad3', 'ladw', 'd1', 'd2', 'sep'];
 // occlusion sites. by[dominance] = [pathology, downstream segments, territories, extra note]
 const SITES = {
-  lm: { n: 1, label: 'Left main', xy: [164, 99], by: {
+  lm: { n: 1, label: 'Left main', xy: [154, 56], by: {
     R: ['lmca', ['lm', ...LADALL, 'lcx1', 'lcx2', 'om1', 'om2'], ['lm']], C: ['lmca', ['lm', ...LADALL, 'lcx1', 'lcx2', 'om1', 'om2', 'lcx3', 'pl'], ['lm']], L: ['lmca', ['lm', ...LADALL, 'lcx1', 'lcx2', 'om1', 'om2', 'lcx3', 'pda', 'pl'], ['lm']] },
     note: '<b>Left main.</b> A complete left main occlusion is usually catastrophic (shock or arrest) and may show extensive anterolateral ST elevation. The commoner ECG is from severe left main or three-vessel disease without complete occlusion: widespread ST depression, maximal V4–V6, with <b>ST elevation in aVR</b>. That pattern means diffuse subendocardial ischaemia, not a localised STEMI, but it needs urgent senior review. In a left-dominant heart the left main supplies almost the whole left ventricle.' },
-  plad: { n: 2, label: 'Proximal LAD', xy: [183, 119], by: { R: ['stemi_antlat', LADALL, ['septal', 'anterior', 'lateral']], C: ['stemi_antlat', LADALL, ['septal', 'anterior', 'lateral']], L: ['stemi_antlat', LADALL, ['septal', 'anterior', 'lateral']] },
+  plad: { n: 2, label: 'Proximal LAD', xy: [167.5, 81], by: { R: ['stemi_antlat', LADALL, ['septal', 'anterior', 'lateral']], C: ['stemi_antlat', LADALL, ['septal', 'anterior', 'lateral']], L: ['stemi_antlat', LADALL, ['septal', 'anterior', 'lateral']] },
     note: '<b>Proximal LAD</b>, before the first septal and diagonal branches: the largest territory. ST elevation across V1–V6 plus I and aVL, with reciprocal depression in III and aVF. The septal branches supply the bundle branches, so new RBBB or fascicular block can appear. High risk of shock and arrhythmia.' },
-  mlad: { n: 3, label: 'Mid LAD', xy: [188, 153], by: { R: ['stemi_ant', ['lad2', 'lad3', 'ladw', 'd2'], ['septal', 'anterior']], C: ['stemi_ant', ['lad2', 'lad3', 'ladw', 'd2'], ['septal', 'anterior']], L: ['stemi_ant', ['lad2', 'lad3', 'ladw', 'd2'], ['septal', 'anterior']] },
+  mlad: { n: 3, label: 'Mid LAD', xy: [176, 107], by: { R: ['stemi_ant', ['lad2', 'lad3', 'ladw', 'd2'], ['septal', 'anterior']], C: ['stemi_ant', ['lad2', 'lad3', 'ladw', 'd2'], ['septal', 'anterior']], L: ['stemi_ant', ['lad2', 'lad3', 'ladw', 'd2'], ['septal', 'anterior']] },
     note: '<b>Mid LAD</b>, after the first diagonal: anterior (anteroseptal) STEMI. ST elevation in V1–V4, maximal V2–V3, without I and aVL because the first diagonal still fills, and usually no inferior reciprocal change.' },
-  dlad: { n: 4, label: 'Distal LAD (wraps round the apex)', xy: [205, 219], by: { R: ['stemi_wrap', ['lad3', 'ladw'], ['anterior', 'inferior']], C: ['stemi_wrap', ['lad3', 'ladw'], ['anterior', 'inferior']], L: ['stemi_wrap', ['lad3', 'ladw'], ['anterior', 'inferior']] },
+  dlad: { n: 4, label: 'Distal LAD (wraps round the apex)', xy: [175.5, 158], by: { R: ['stemi_wrap', ['lad3', 'ladw'], ['anterior', 'inferior']], C: ['stemi_wrap', ['lad3', 'ladw'], ['anterior', 'inferior']], L: ['stemi_wrap', ['lad3', 'ladw'], ['anterior', 'inferior']] },
     note: '<b>Distal LAD that wraps round the apex</b> onto the inferior wall: ST elevation in the anterior chest leads <i>and</i> in II, III and aVF, with no reciprocal depression. It can look like two infarcts or like pericarditis.' },
-  d1: { n: 5, label: 'First diagonal', xy: [213, 147], by: { R: ['stemi_lat', ['d1'], ['lateral']], C: ['stemi_lat', ['d1'], ['lateral']], L: ['stemi_lat', ['d1'], ['lateral']] },
+  d1: { n: 5, label: 'First diagonal', xy: [189, 100], by: { R: ['stemi_lat', ['d1'], ['lateral']], C: ['stemi_lat', ['d1'], ['lateral']], L: ['stemi_lat', ['d1'], ['lateral']] },
     note: '<b>First diagonal</b> (high lateral wall): ST elevation in I and aVL, often small, with more obvious reciprocal depression in III and aVF. Sometimes V2 rises too ("South African flag" pattern: elevation in I, aVL and V2, depression in III).' },
-  plcx: { n: 6, label: 'Proximal circumflex', xy: [212, 105], by: {
+  plcx: { n: 6, label: 'Proximal circumflex', xy: [178, 74], by: {
     R: ['stemi_postlat', ['lcx1', 'lcx2', 'om1', 'om2'], ['lateral', 'posterior']], C: ['stemi_postlat', ['lcx1', 'lcx2', 'om1', 'om2', 'lcx3', 'pl'], ['lateral', 'posterior']], L: ['stemi_infpostlat', ['lcx1', 'lcx2', 'om1', 'om2', 'lcx3', 'pda', 'pl'], ['inferior', 'lateral', 'posterior']] },
     note: '<b>Proximal circumflex.</b> The circumflex territory (lateral and posterior walls) is "electrically silent" on the standard 12 leads: elevation in I, aVL, V5–V6 may be small, and the posterior wall shows only as ST depression in V1–V3. Up to a third of circumflex occlusions miss the STEMI criteria, so record V7–V9. In a left-dominant heart the inferior wall is included too, typically with ST elevation in II greater than in III.' },
-  om: { n: 7, label: 'Obtuse marginal', xy: [248, 141], by: { R: ['stemi_lowlat', ['om1'], ['lateral']], C: ['stemi_lowlat', ['om1'], ['lateral']], L: ['stemi_lowlat', ['om1'], ['lateral']] },
+  om: { n: 7, label: 'Obtuse marginal', xy: [206.5, 118], by: { R: ['stemi_lowlat', ['om1'], ['lateral']], C: ['stemi_lowlat', ['om1'], ['lateral']], L: ['stemi_lowlat', ['om1'], ['lateral']] },
     note: '<b>Obtuse marginal</b> (a circumflex branch to the lateral wall): ST elevation in V5–V6 and I, sometimes aVL and II, with reciprocal depression in V1–V2.' },
-  dlcx: { n: 8, label: 'Distal circumflex', xy: [283, 182], by: { C: ['stemi_post', ['lcx3', 'pl'], ['posterior']], L: ['stemi_infpost', ['lcx3', 'pda', 'pl'], ['inferior', 'posterior']] },
+  dlcx: { n: 8, label: 'Distal circumflex', xy: [162.5, 103.5], by: { C: ['stemi_post', ['lcx3', 'pl'], ['posterior']], L: ['stemi_infpost', ['lcx3', 'pda', 'pl'], ['inferior', 'posterior']] },
     note: '<b>Distal circumflex.</b> In a co-dominant heart it gives the posterolateral branches: isolated posterior STEMI. In a left-dominant heart it also gives the PDA: inferoposterior STEMI, from the circumflex rather than the RCA.' },
-  prca: { n: 9, label: 'Proximal RCA (before the RV branches)', xy: [104, 104], by: {
+  prca: { n: 9, label: 'Proximal RCA (before the RV branches)', xy: [113, 80], by: {
     R: ['stemi_infrv', ['rca1', 'rvb', 'rca2', 'rca3', 'pda', 'pl'], ['inferior', 'rv']], C: ['stemi_infrv', ['rca1', 'rvb', 'rca2', 'rca3', 'pda'], ['inferior', 'rv']], L: ['stemi_rvonly', ['rca1', 'rvb', 'rca2'], ['rv']] },
     note: '<b>Proximal RCA</b>, before the right ventricular branches: inferior STEMI <i>plus</i> right ventricular infarction. ST elevation in III greater than II, ST elevation in V1, and ≥ 0.5 mm in V4R (≥ 1 mm in men under 30). The RV becomes preload-dependent: avoid nitrates, give fluid for hypotension. The SA and AV nodal arteries usually come from the RCA, so watch for bradycardia and heart block. In a left-dominant heart the small RCA supplies only the RV, giving isolated RV infarction: ST elevation in V1 and V4R (and sometimes V2–V3, mimicking an anterior STEMI) without inferior elevation.' },
-  drca: { n: 10, label: 'Mid / distal RCA', xy: [87, 180], by: { R: ['stemi_inf', ['rca2', 'rca3', 'pda', 'pl'], ['inferior']], C: ['stemi_inf', ['rca2', 'rca3', 'pda'], ['inferior']] },
+  drca: { n: 10, label: 'Mid / distal RCA', xy: [90.5, 138], by: { R: ['stemi_inf', ['rca2', 'rca3', 'pda', 'pl'], ['inferior']], C: ['stemi_inf', ['rca2', 'rca3', 'pda'], ['inferior']] },
     note: '<b>Mid or distal RCA</b>, after the RV branches: inferior STEMI. ST elevation in II, III and aVF (III greater than II points to the RCA) with reciprocal depression in aVL, which is often the earliest and most sensitive sign. Watch for AV block.' },
-  pl: { n: 11, label: 'Posterolateral branch (from the RCA)', xy: [207, 245], by: { R: ['stemi_post', ['pl'], ['posterior']] },
+  pl: { n: 11, label: 'Posterolateral branch (from the RCA)', xy: [140, 120.5], by: { R: ['stemi_post', ['pl'], ['posterior']] },
     note: '<b>Posterolateral branch</b> of a dominant RCA: isolated posterior STEMI. ST depression in V1–V3 with upright T waves, and ST elevation in V7–V9.' },
 };
 // territory shortcuts: the usual culprit site for each territory and dominance
@@ -1688,24 +1683,25 @@ const TERRS = [
   { label: 'aVR + diffuse ST depression', cols: ['lm'], site: 'lm' },
 ];
 const SEGS = {
-  lm: 'M150 92 C160 96 170 100 180 104', lad1: 'M180 104 C184 115 186 124 186 134', lad2: 'M186 134 C186 150 187 162 190 176', lad3: 'M190 176 C195 200 210 228 236 250',
-  ladw: 'M236 250 C246 256 256 252 258 244', d1: 'M186 134 C205 140 222 150 236 168', d2: 'M190 176 C206 184 220 196 230 212', sep: 'M186 146 L173 157 M188 164 L175 176',
-  lcx1: 'M180 104 C200 104 222 106 240 112', lcx2: 'M240 112 C256 118 268 128 276 142', om1: 'M240 112 C246 132 250 152 254 172', om2: 'M276 142 C278 160 278 178 274 196',
-  lcx3: 'M276 142 C288 175 280 215 250 240 C228 255 204 257 182 254',
-  rca1: 'M130 96 C110 100 94 112 86 130 C83 138 83 145 84 150', rvb: 'M84 150 C100 160 118 170 132 186', rca2: 'M84 150 C84 180 92 210 112 228',
-  rca3: 'M112 228 C130 244 155 252 182 254', pda: 'M182 254 C200 262 222 266 244 260', pl: 'M182 254 C200 244 220 236 240 226' };
+  lm: 'M139 55 C150 53 159 57 162 64 L165 72', lad1: 'M165 72 C167 79 169 84 171 89', lad2: 'M171 89 C173 96 176 104 177.5 114 C178 119 177.5 123 177 126',
+  lad3: 'M177 126 C176 140 175.8 153 174 164 C173 170 171.5 175 169 179', ladw: 'M169 179 C166 183 160 183 156 180',
+  d1: 'M171 89 C177 91 183 94 188 100 C192.5 107 196.5 114 198.5 122 C200.5 132 202 145 202.5 158', d2: 'M177 126 C181 128 184 132 185.5 140 C187 148 188.5 156 188.5 164',
+  sep: 'M170 90 C166 99 164 108 163 114 C162 119 160.5 122 159 124',
+  lcx1: 'M165 71 C171 72 177 73 182 77', lcx2: 'M182 77 C186 80 190 83 194 87', om1: 'M194 87 C199 94 203 102 205.5 112 C208 124 209.5 136 207 150 C206 156 205 160 204 163',
+  lcx3: 'M194 88 C186 94 176 97 166 100 L162 104',
+  rca1: 'M127 66 C121 71 114 78 109 84 C105 90 102 96 101 104', rvb: 'M101 104 C104 110 110 116 120 120 C128 123 134 126 140 129',
+  rca2: 'M101 104 C98 113 94 122 91.5 131 C89.5 139 89 146 89 152',
+  rca3: 'M89 152 C96 155 103 150 108 144 C112 139 115 135 118 132', pda: 'M118 132 C126 131 134 134 140 140 C145 146 147 156 150 165 C153 172 158 176 164 180',
+  pl: 'M118 132 C128 126 140 120 150 112 C154 108 158 106 162 104' };
 const POSTERIOR = ['lcx3', 'rca3', 'pda', 'pl', 'ladw'];
+// the drawing: Patrick J. Lynch's coronary illustration (CC BY-SA 3.0), with the interactive vessels traced over it
 function corSVG(){
-  let s = `<svg class="cor" viewBox="40 8 260 270" role="group" aria-label="Schematic of the coronary arteries, anterior view, with numbered occlusion sites">`;
-  s += `<path class="heart" d="M95 72 C70 80 52 110 52 150 C52 190 72 222 110 240 C150 258 205 268 245 258 C275 250 292 220 290 185 C288 150 277 118 260 100 C242 84 216 78 200 80 L150 82 C130 76 110 68 95 72 Z"/>`;
-  s += `<path d="M141 100 L141 52 C141 30 180 26 186 50" fill="none" stroke="var(--muted)" stroke-width="17" stroke-linecap="butt"/><path d="M141 100 L141 52 C141 30 180 26 186 50" fill="none" stroke="var(--surface-2)" stroke-width="14.5" stroke-linecap="butt"/><text x="112" y="34">Aorta</text>`;
-  s += `<path class="pa" d="M172 114 C170 92 172 72 180 56 L200 56 C204 74 204 94 198 116 Z"/><text x="204" y="60">PA</text>`;
-  s += `<path d="M186 134 C187 175 195 215 236 250" class="groove"/><path d="M130 96 C96 106 80 150 84 160 C84 190 94 214 112 228" class="groove"/>`;
-  s += `<text x="66" y="125" class="ch">RA</text><text x="128" y="205" class="ch">RV</text><text x="240" y="200" class="ch">LV</text>`;
+  let s = `<svg class="cor" viewBox="66 30 152 158" role="group" aria-label="Drawing of the heart from the front showing the coronary arteries, with numbered occlusion sites">`;
+  s += `<rect x="66" y="30" width="152" height="158" rx="5" class="bg"/><image href="img/coronary-arteries.svg" x="0" y="0" width="295.62708" height="190.04663"/>`;
   for (const [k, d] of Object.entries(SEGS)) s += `<path class="v${POSTERIOR.includes(k) ? ' back' : ''}" data-s="${k}" d="${d}"/>`;
-  s += `<text x="62" y="96">RCA</text><text x="191" y="98" class="sm">LM</text><text x="196" y="190" class="sm">LAD</text><text x="236" y="176" class="sm">D1</text><text x="231" y="221" class="sm">D2</text>`;
-  s += `<text x="250" y="104" class="sm">LCx</text><text x="249" y="184" class="sm">OM</text><text x="134" y="196" class="sm">AM</text><text x="246" y="270" class="sm">PDA</text><text x="241" y="231" class="sm">PL</text><text x="174" y="168" class="sm">S</text>`;
-  for (const [k, st] of Object.entries(SITES)) s += `<g class="site" data-k="${k}" tabindex="0" role="button" aria-pressed="false" aria-label="${st.n}: block the ${st.label}"><circle class="hit" cx="${st.xy[0]}" cy="${st.xy[1]}" r="12.5"/><circle cx="${st.xy[0]}" cy="${st.xy[1]}" r="7.5"/><text x="${st.xy[0]}" y="${st.xy[1] + 3.2}">${st.n}</text></g>`;
+  const L = [['RCA', 92, 100], ['LM', 146, 50], ['LAD', 164, 170], ['D1', 196, 149], ['D2', 190, 172], ['LCx', 190, 76], ['OM', 213, 141], ['PDA', 135, 152], ['PL', 146, 107], ['S', 158, 113], ['Aorta', 115, 40], ['PA', 147, 40], ['RA', 80, 110], ['RV', 108, 165], ['LV', 198, 178]];
+  s += L.map(([t, x, y], i) => `<text x="${x}" y="${y}" class="${i > 9 ? 'ch' : 'lbl'}">${t}</text>`).join('');
+  for (const [k, st] of Object.entries(SITES)) s += `<g class="site" data-k="${k}" tabindex="0" role="button" aria-pressed="false" aria-label="${st.n}: block the ${st.label}"><circle class="hit" cx="${st.xy[0]}" cy="${st.xy[1]}" r="7"/><circle cx="${st.xy[0]}" cy="${st.xy[1]}" r="4.2"/><text x="${st.xy[0]}" y="${st.xy[1] + 1.8}">${st.n}</text></g>`;
   return s + `</svg>`;
 }
 // colour-coded lead map; ST elevation leads take the colour of their territory
@@ -1725,7 +1721,7 @@ function makeTerritories(){
   const st = { dom: 'R', site: 'mlad' };
   box.innerHTML = `<div class="fig" style="margin-bottom:0;border-bottom:0;border-radius:var(--r) var(--r) 0 0"><div class="fig-head"><h4>Block a coronary artery</h4><label>Anatomy <select class="dom">${Object.entries(DOM).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label></div>
     <div class="opts terrbtns" role="group" aria-label="Territories"><b style="font-size:13px;align-self:center;margin-right:4px">Territory</b>${TERRS.map((t, i) => `<button type="button" data-t="${i}"><span class="dots">${t.cols.map(c => `<i style="background:${TCOL[c]}"></i>`).join('')}</span>${t.label}</button>`).join('')}</div>
-    <div class="terr"><div>${corSVG()}<p class="domnote" style="font-size:12.5px;color:var(--muted);margin:4px 0 0"></p><p style="font-size:12.5px;color:var(--muted);margin:4px 0 10px">Schematic anterior view, not to scale. Dashed vessels run on the back of the heart. Numbered circles are common occlusion sites: click one to block the artery there; the vessels it supplies turn red.</p></div>
+    <div class="terr"><div>${corSVG()}<p class="domnote" style="font-size:12.5px;color:var(--muted);margin:4px 0 0"></p><p style="font-size:12.5px;color:var(--muted);margin:4px 0 10px">Heart seen from the front. Pale and dashed vessels run on the back of the heart. Numbered circles are common occlusion sites: tap or click one to block the artery there, and the vessels beyond the block turn dark blue. The drawing shows the usual right-dominant pattern; the dashed lines follow the anatomy you choose above.</p><p class="credit">Drawing adapted from <a href="https://commons.wikimedia.org/wiki/File:Coronary_arteries.svg" target="_blank" rel="noopener">Coronary arteries</a> by Patrick J. Lynch and Wikimedia Commons contributors, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.</p></div>
     <div>${leadMapHTML()}<div class="legend">${Object.entries(TCOL).filter(([k]) => k !== 'lm').map(([k, c]) => `<i style="--c:${c}">${TNAME[k]}</i>`).join('')}<i style="--c:var(--surface);--b:var(--info)">↓ Reciprocal ST depression</i></div>
     <p class="tnote" style="font-size:14px;margin:10px 0 0"></p></div></div></div>`;
   const fig = makeFig({ type: '12', title: '12-lead for this blockage', hideOpts: true, opts,

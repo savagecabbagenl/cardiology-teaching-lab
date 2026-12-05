@@ -19,4 +19,8 @@ Everything is plain static HTML with no build step. The site is served by GitHub
 
 `ecg-basics/ecg-engine.js` is generated from the ECG Rhythm Lab's engine: after changing the engine in `ecg-simulator/index.html`, run `tools/sync-ecg-engine.sh` so both tools stay in step. `tools/` is excluded from the site.
 
-For education only, not for clinical decision-making.
+For education only, not for clinical decision-making. See `about/` for the disclaimer and privacy notice.
+
+## Licence
+
+Code: MIT (`LICENSE`). Teaching content: CC BY-NC-SA 4.0 (`LICENSE-CONTENT.md`). Fonts are self-hosted in `fonts/` under the SIL Open Font License (`fonts/OFL.txt`); no third-party requests are made.

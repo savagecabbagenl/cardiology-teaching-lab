@@ -5,6 +5,8 @@ const PRECACHE = [
   "index.html",
   "manifest.webmanifest",
   "ctl-notice.js",
+  "fonts/fonts.css",
+  "about/",
   "icons/icon.svg",
   "icons/icon-192.png",
   "icons/apple-touch-icon.png",
@@ -51,10 +53,9 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  const isFont = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
-  if (url.origin !== location.origin && !isFont) return;
+  if (url.origin !== location.origin) return; // fonts are self-hosted; nothing third-party is cached
 
-  if (req.mode === 'navigate' || url.origin === location.origin) {
+  {
     // Network first so updates appear straight away; cache when offline.
     e.respondWith(fetch(req).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
@@ -62,8 +63,4 @@ self.addEventListener('fetch', e => {
     }).catch(() => caches.match(req, {ignoreSearch: true}).then(r => r || caches.match('./'))));
     return;
   }
-  // Fonts: cache first.
-  e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
-    const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); return res;
-  })));
 });

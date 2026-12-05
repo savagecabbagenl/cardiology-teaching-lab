@@ -1,0 +1,19 @@
+# Licence for the teaching content
+
+Copyright (c) 2026 Paul Boland.
+
+The teaching content of the Cardiology Teaching Lab (chapter and slide text, quiz questions, case material, and the tracings and figures the tools generate) is licensed under the **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International** licence (CC BY-NC-SA 4.0).
+
+Full licence: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+
+You may copy, share and adapt the content for non-commercial purposes, including teaching in hospitals and universities, as long as you give credit, link to the licence, say if you changed anything, and share adaptations under the same licence.
+
+Suggested credit:
+
+> Cardiology Teaching Lab, Paul Boland (https://savagecabbagenl.github.io/cardiology-teaching-lab/), CC BY-NC-SA 4.0.
+
+Figures adapted from other people's openly licensed illustrations keep their own licence and credit, shown next to the figure.
+
+The code is under the MIT licence (see LICENSE). The fonts are under the SIL Open Font License 1.1 (see fonts/OFL.txt).
+
+The content is for education only and is provided without warranty. See the About page: https://savagecabbagenl.github.io/cardiology-teaching-lab/about/

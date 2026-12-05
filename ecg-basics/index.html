@@ -1651,6 +1651,11 @@ PATHOLOGIES.stemi_wrap = stemi('Anterior + inferior STEMI (wrap-around LAD)', [0
 PATHOLOGIES.stemi_lowlat = stemi('Lateral STEMI (obtuse marginal)', [0.9, 0.05, -0.3], [], { extraLeads: true });
 PATHOLOGIES.stemi_postlat = stemi('Posterolateral STEMI (circumflex)', [0.65, 0.05, -0.75], [], { extraLeads: true, antT: 1.1 });
 PATHOLOGIES.stemi_infpostlat = stemi('Inferoposterolateral STEMI (dominant circumflex)', [0.45, 0.6, -0.65], [], { extraLeads: true, antT: 1.1 });
+PATHOLOGIES.stemi_inflat = stemi('Inferolateral STEMI', [0.55, 0.75, -0.3], [
+  'ST elevation in II, III and aVF plus V5–V6, often with I: the inferolateral wall.',
+  'STE in II at least as large as in III, with ST elevation in I, favours the circumflex or a large posterolateral branch; STE III > II with depression in I favours the RCA.',
+  'Reciprocal ST depression in aVR, and in V1–V2 when the posterior wall is involved (check V7–V9).'], { extraLeads: true, antT: 0.5 });
+PATHOLOGIES.stemi_infpda = Object.assign({}, PATHOLOGIES.stemi_inf, { name: 'Inferior STEMI (PDA)' });
 PATHOLOGIES.stemi_rvonly = stemi('Isolated right ventricular infarction', [-0.95, 0.12, 0.3], [], { extraLeads: true });
 
 // territory colours: a colour-blind-safe set (after Okabe–Ito), dark enough for white text, and no blue (blue means reciprocal change)
@@ -1683,15 +1688,17 @@ const SITES = {
     note: '<b>Proximal circumflex.</b> The circumflex territory (lateral and posterior walls) is "electrically silent" on the standard 12 leads: elevation in I, aVL, V5–V6 may be small, and the posterior wall shows only as ST depression in V1–V3. Up to a third of circumflex occlusions miss the STEMI criteria, so record V7–V9. In a left-dominant heart the inferior wall is included too, typically with ST elevation in II greater than in III.' },
   om: { n: 7, label: 'Obtuse marginal', xy: [370, 333], by: { R: ['stemi_lowlat', ['om1'], ['lateral']], C: ['stemi_lowlat', ['om1'], ['lateral']], L: ['stemi_lowlat', ['om1'], ['lateral']] },
     note: '<b>Obtuse marginal</b> (a circumflex branch to the lateral wall): ST elevation in V5–V6 and I, sometimes aVL and II, with reciprocal depression in V1–V2.' },
-  dlcx: { n: 8, label: 'Distal circumflex', xy: [650, 330], by: { C: ['stemi_post', ['lcx3', 'pl'], ['posterior']], L: ['stemi_infpost', ['lcx3', 'pda', 'pl'], ['inferior', 'posterior']] },
-    note: '<b>Distal circumflex.</b> In a co-dominant heart it gives the posterolateral branches: isolated posterior STEMI. In a left-dominant heart it also gives the PDA: inferoposterior STEMI, from the circumflex rather than the RCA.' },
+  dlcx: { n: 8, label: 'Distal circumflex', xy: [650, 330], by: { C: ['stemi_post', ['lcx3', 'pl'], ['posterior']], L: ['stemi_infpostlat', ['lcx3', 'pda', 'pl'], ['inferior', 'lateral', 'posterior']] },
+    note: '<b>Distal circumflex.</b> In a co-dominant heart it gives the posterolateral branches: isolated posterior STEMI (ST depression in V1–V3 with upright T waves, ST elevation in V7–V9). In a left-dominant heart it runs on to the crux and gives the PDA as well, so an occlusion here takes out both: inferolateral STEMI with posterior involvement, from the circumflex rather than the RCA (ST elevation in II greater than or equal to III).' },
   prca: { n: 9, label: 'Proximal RCA (before the RV branches)', xy: [121, 334], by: {
     R: ['stemi_infrv', ['rca1', 'rvb', 'rca2', 'rca3', 'pda', 'pl'], ['inferior', 'rv']], C: ['stemi_infrv', ['rca1', 'rvb', 'rca2', 'rca3', 'pda'], ['inferior', 'rv']], L: ['stemi_rvonly', ['rca1', 'rvb', 'rca2'], ['rv']] },
     note: '<b>Proximal RCA</b>, before the right ventricular branches: inferior STEMI <i>plus</i> right ventricular infarction. ST elevation in III greater than II, ST elevation in V1, and ≥ 0.5 mm in V4R (≥ 1 mm in men under 30). The RV becomes preload-dependent: avoid nitrates, give fluid for hypotension. The SA and AV nodal arteries usually come from the RCA, so watch for bradycardia and heart block. In a left-dominant heart the small RCA supplies only the RV, giving isolated RV infarction: ST elevation in V1 and V4R (and sometimes V2–V3, mimicking an anterior STEMI) without inferior elevation.' },
-  drca: { n: 10, label: 'Mid / distal RCA', xy: [92, 432], by: { R: ['stemi_inf', ['rca2', 'rca3', 'pda', 'pl'], ['inferior']], C: ['stemi_inf', ['rca2', 'rca3', 'pda'], ['inferior']] },
-    note: '<b>Mid or distal RCA</b>, after the RV branches: inferior STEMI. ST elevation in II, III and aVF (III greater than II points to the RCA) with reciprocal depression in aVL, which is often the earliest and most sensitive sign. Watch for AV block.' },
+  drca: { n: 10, label: 'Mid / distal RCA', xy: [92, 432], by: { R: ['stemi_inflat', ['rca2', 'rca3', 'pda', 'pl'], ['inferior', 'lateral']], C: ['stemi_inf', ['rca2', 'rca3', 'pda'], ['inferior']] },
+    note: '<b>Mid or distal RCA</b>, after the RV branches. In a right-dominant heart it still supplies both the PDA and the posterolateral branches, so the infarct is inferolateral: ST elevation in II, III and aVF plus V5–V6, with reciprocal depression in aVL. In a co-dominant heart it ends as the PDA: a pure inferior STEMI (III greater than II points to the RCA). Watch for AV block.' },
   pl: { n: 11, label: 'Posterolateral branch (from the RCA)', xy: [688, 410], by: { R: ['stemi_post', ['pl'], ['posterior']] },
     note: '<b>Posterolateral branch</b> of a dominant RCA: isolated posterior STEMI. ST depression in V1–V3 with upright T waves, and ST elevation in V7–V9.' },
+  pda: { n: 12, label: 'Posterior descending artery (PDA)', xy: [768, 480], by: { R: ['stemi_infpda', ['pda'], ['inferior']], C: ['stemi_infpda', ['pda'], ['inferior']], L: ['stemi_infpda', ['pda'], ['inferior']] },
+    note: '<b>Posterior descending artery.</b> Runs down the posterior interventricular groove from the crux and supplies the inferior wall and the inferior third of the septum: a pure inferior STEMI (II, III and aVF, reciprocal depression in aVL), usually smaller than an occlusion further back up the artery and without RV or lateral involvement. It comes from the RCA in right- and co-dominant hearts and from the circumflex in left-dominant hearts.' },
 };
 // territory shortcuts: the usual culprit site for each territory and dominance
 const TERRS = [
@@ -1699,9 +1706,10 @@ const TERRS = [
   { label: 'Extensive anterior', cols: ['septal', 'anterior', 'lateral'], site: 'plad' },
   { label: 'High lateral', cols: ['lateral'], site: 'd1' },
   { label: 'Lateral', cols: ['lateral'], site: 'om' },
-  { label: 'Inferior', cols: ['inferior'], site: { R: 'drca', C: 'drca', L: 'dlcx' } },
+  { label: 'Inferior', cols: ['inferior'], site: { R: 'pda', C: 'drca', L: 'pda' } },
   { label: 'Inferior + RV', cols: ['inferior', 'rv'], site: { R: 'prca', C: 'prca', L: 'prca' } },
   { label: 'Posterior', cols: ['posterior'], site: { R: 'pl', C: 'dlcx', L: 'dlcx' } },
+  { label: 'Inferolateral', cols: ['inferior', 'lateral'], site: { R: 'drca', C: 'drca', L: 'dlcx' } },
   { label: 'Posterolateral', cols: ['posterior', 'lateral'], site: 'plcx' },
   { label: 'Anterior + inferior', cols: ['anterior', 'inferior'], site: 'dlad' },
   { label: 'aVR + diffuse ST depression', cols: ['lm'], site: 'lm' },
@@ -1796,7 +1804,7 @@ function makeTerritories(){
       drawFig(f);
       box.querySelectorAll('.leadmap div').forEach(d => { const l = d.dataset.l; d.classList.toggle('st', stL.includes(l)); d.classList.toggle('rec', recL.includes(l)); d.setAttribute('aria-label', `${l}: ${stL.includes(l) ? 'ST elevation' : recL.includes(l) ? 'reciprocal ST depression' : 'no ST change'}`); d.setAttribute('role', 'img'); });
       box.querySelectorAll('.terrbtns button').forEach(b => { const t = TERRS[+b.dataset.t]; const s2 = typeof t.site === 'string' ? t.site : t.site[o.dom]; b.setAttribute('aria-pressed', String(st.tb != null ? +b.dataset.t === st.tb : s2 === o.site && !b.parentElement.querySelector(`button[data-t][aria-pressed="true"]`))); });
-      const want = st.tb != null ? TERRS[st.tb].cols : null, mism = want && (want.length !== terr.length || want.some(c => !terr.includes(c)));
+      const want = st.tb != null ? TERRS[st.tb].cols : null, mism = want && want.some(c => !terr.includes(c));
       const pre = mism ? `<b>In this anatomy</b> the ${TERRS[st.tb].label.toLowerCase()} pattern does not come from this artery: a blockage here gives the territory below.<br>` : '';
       $('.tnote', box).innerHTML = pre + `<span class="dots">${terr.map(c => `<i style="background:${TCOL[c]}"></i>`).join('')}</span> <b>Territory:</b> ${terr.map(c => TNAME[c] === 'aVR' ? 'diffuse subendocardial' : TNAME[c].toLowerCase()).join(' + ')}.<br>` + S.note;
     } });

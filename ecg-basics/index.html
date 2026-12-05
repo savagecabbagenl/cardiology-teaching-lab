@@ -1555,7 +1555,7 @@ const CASES = [
   { p: 'stemi_post', stage: 'acute', answer: '<b>Posterior STEMI.</b> ST depression with upright T waves in V1–V3: record V7–V9. Usually circumflex.' },
   { p: 'stemi_ant', stage: 'evolved', answer: '<b>Evolved (older) anterior infarction.</b> Q waves and poor R-wave progression in V1–V3 with T inversion; ST elevation has largely settled.' },
   { p: 'hyperk', sev: 7.4, answer: '<b>Hyperkalaemia.</b> Tall, narrow, peaked T waves, flattened P waves, long PR and a widening QRS. Give calcium and check the potassium.' },
-  { p: 'wpw', answer: '<b>Wolff–Parkinson–White pattern.</b> Short PR, slurred QRS upstroke (delta wave), QRS slightly wide with secondary ST-T changes.' },
+  { p: 'wpw', answer: '<b>Wolff–Parkinson–White pattern.</b> Short PR, slurred QRS upstroke (delta wave), a widened QRS with secondary ST-T changes.' },
   { p: 'pericarditis', answer: '<b>Acute pericarditis.</b> Widespread concave ST elevation with PR depression, reciprocal changes only in aVR (and V1), sinus tachycardia.' },
   { p: 'pe', answer: '<b>Pattern consistent with acute pulmonary embolism.</b> Sinus tachycardia, right-sided strain (T inversion V1–V4 and III), S1Q3T3. These signs are neither sensitive nor specific.' },
   { r: 'vt', answer: '<b>Monomorphic ventricular tachycardia.</b> Regular broad-complex tachycardia; look for AV dissociation, capture and fusion beats.' },
@@ -1711,15 +1711,23 @@ const CH = [
 { id: 'rhythm', t: 'Rhythm', lede: 'Four questions identify almost any rhythm. Use the long lead II strip along the bottom of the ECG.',
   body: `
 <ol class="steps"><li><b>Is it regular?</b> Compare R–R intervals across the strip (calipers or the edge of a piece of paper). Regular, regularly irregular (a repeating pattern) or irregularly irregular?</li>
-<li><b>Are there P waves, and what do they look like?</b> Upright in II means they come from the sinus node. Inverted in II suggests a low atrial or junctional origin. Sawtooth waves suggest flutter; a chaotic baseline suggests fibrillation.</li>
+<li><b>Are there P waves, and what do they look like?</b> Upright in II usually means they come from the sinus node (a high atrial focus can look the same). Inverted in II suggests a low atrial or junctional origin. Sawtooth waves suggest flutter; a chaotic baseline suggests fibrillation.</li>
 <li><b>Is every P followed by a QRS, and every QRS preceded by a P?</b> Is the PR interval constant?</li>
-<li><b>Is the QRS narrow or wide?</b> Narrow (&lt; 120 ms) means the ventricles were activated through the normal His–Purkinje system, so the rhythm started at or above the AV node. Wide means it started in the ventricle, or a supraventricular impulse met a bundle branch block or an accessory pathway.</li></ol>
+<li><b>Is the QRS narrow or wide?</b> Narrow (&lt; 120 ms) means the ventricles were almost always activated through the normal His–Purkinje system, so the rhythm started at or above the AV node (rare fascicular VT is the exception). Wide means it started in the ventricle, or a supraventricular impulse met a bundle branch block or an accessory pathway.</li></ol>
 <h3>Sinus rhythms</h3>
 <p><b>Sinus rhythm</b> has a normal P before every QRS at 60–100 /min. Sinus bradycardia and tachycardia are the same pattern below 60 or above 100. <b>Sinus arrhythmia</b> is a normal variation with breathing (faster on inspiration), common in young people.</p>
 <h3>Premature beats and escape beats</h3>
 <p>A <b>premature</b> beat arrives early, fired by an irritable focus. An <b>escape</b> beat arrives late, because a lower pacemaker takes over when the one above fails. The heart has back-up pacemakers at every level: the AV junction fires at about 40–60 /min and the ventricles at about 20–40 /min.</p>
 <ul><li><b>Premature atrial complex (PAC):</b> early, differently shaped P wave, normal narrow QRS.</li><li><b>Premature ventricular complex (PVC):</b> early, wide, bizarre QRS with no P wave before it and a T wave pointing the opposite way, usually followed by a fully compensatory pause.</li><li><b>Junctional rhythm:</b> regular narrow QRS at 40–60 /min with absent or inverted P waves.</li></ul>
 <div data-fig="0"></div>
+<h3>Sinus node dysfunction (sick sinus syndrome)</h3>
+<p>The sinus node can fail in several ways, usually in older people with fibrosis of the node, or with drugs (beta-blockers, calcium-channel blockers, digoxin). It is one of the commonest reasons for a pacemaker.</p>
+<ul><li><b>Inappropriate sinus bradycardia:</b> a slow sinus rate that does not rise with exercise (chronotropic incompetence).</li>
+<li><b>Sinoatrial exit block:</b> the node fires but the impulse does not leave it. A whole P–QRS–T is missing, and the pause is exactly two P–P intervals.</li>
+<li><b>Sinus pause or arrest:</b> the node stops firing. The pause is not a multiple of the P–P interval. Pauses over 3 seconds while awake, or with dizziness or syncope, matter.</li>
+<li><b>Tachy–brady syndrome:</b> bursts of AF or flutter that end with a long pause before the sinus node recovers. Drugs that control the fast rate make the pauses worse, so these patients often need a pacemaker before rate-control drugs.</li></ul>
+<p>Treatment depends on symptoms: stop drugs that slow the node, and pace if symptoms correlate with the bradycardia or pauses.</p>
+<div data-fig="2"></div>
 <h3>Tachyarrhythmias</h3>
 <div class="tbl"><table><tr><th>Rhythm</th><th>Key features</th></tr>
 <tr><td>Atrial fibrillation</td><td>Irregularly irregular, no P waves, wavy baseline</td></tr>
@@ -1728,12 +1736,42 @@ const CH = [
 <tr><td>Ventricular tachycardia</td><td>Regular broad complex; treat any regular broad-complex tachycardia as VT until proven otherwise</td></tr>
 <tr><td>Ventricular fibrillation</td><td>Chaotic, no recognisable QRS: cardiac arrest, defibrillate</td></tr></table></div>
 <div data-fig="1"></div>
-<div class="tip"><b>Try the ladder diagram.</b> Switch it on (top right, or on each strip). It shows the atria (A), the AV junction (AV) and the ventricles (V) as three tiers, with each impulse as a line. It makes it obvious where each beat started and whether it got through.</div>`,
+<h3>Cardiac arrest rhythms</h3>
+<p>In a collapsed patient, check for signs of life and a pulse first: the monitor alone never makes the diagnosis. Then sort the rhythm into shockable or non-shockable.</p>
+<div class="tbl"><table><tr><th>Rhythm</th><th>What you see</th><th>Action</th></tr>
+<tr><td><b>Ventricular fibrillation</b> (coarse or fine)</td><td>Chaotic waves with no QRS. Over minutes, coarse VF becomes fine VF and then asystole</td><td>Shockable: defibrillate, CPR</td></tr>
+<tr><td><b>Pulseless VT</b></td><td>Regular broad-complex tachycardia with no pulse</td><td>Shockable: defibrillate, CPR</td></tr>
+<tr><td><b>Asystole</b></td><td>A flat or gently wavering line</td><td>Non-shockable: CPR, adrenaline, reversible causes</td></tr>
+<tr><td><b>Ventricular standstill</b></td><td>P waves with no QRS (complete block, no escape)</td><td>Non-shockable: CPR; pacing may help</td></tr>
+<tr><td><b>Pulseless electrical activity (PEA)</b></td><td>Any organised rhythm that should give a pulse, but there is none</td><td>Non-shockable: CPR, adrenaline, look hard for reversible causes</td></tr></table></div>
+<div class="key"><b>Is it really asystole?</b>Fine VF can look almost flat. Before calling asystole, check that the leads are attached, increase the gain, and look at a second lead.</div>
+<div data-fig="3"></div>
+<h3>Monitors and artefact</h3>
+<p>Bedside and ambulance monitors use 3 or 5 electrodes (right arm, left arm, left leg; a 5-lead set adds a right leg and one chest electrode) and usually show lead II, which shows P waves well. Monitors filter the signal more heavily than a 12-lead machine in diagnostic mode, which can distort the ST segment, so never judge ST elevation from a monitor: record a 12-lead ECG.</p>
+<p><b>Artefact</b> is the commonest cause of alarming-looking rhythms on telemetry. Clues: the patient is well; the patient's own QRS complexes can be seen marching through the "arrhythmia" at their normal rate; and the artefact is in some leads but not others. Brushing teeth, shivering, tremor, chest physiotherapy and loose electrodes can all mimic VT or VF.</p>
+<div data-fig="4"></div>
+<div class="tip"><b>Optional: the ladder diagram.</b> Each strip can show a ladder diagram: the atria (A), the AV junction (AV) and the ventricles (V) as three tiers, with each impulse as a line. It shows where each beat started and whether it got through. It is explained fully in chapter 17; you can ignore it until then.</div>`,
   figs: [
     { type: '12', live: true, title: 'Sinus rhythms and ectopic beats', opts: [
       { label: 'Sinus rhythm', r: 'sinus' }, { label: 'Sinus arrhythmia', r: 'sinus_arr' }, { label: 'PACs', r: 'sinus_pac' }, { label: 'PVCs (bigeminy)', r: 'sinus_pvc' }, { label: 'PVCs (occasional)', r: 'sinus', set: { pvc: 'occasional' } }, { label: 'Junctional rhythm', r: 'junctional' }] },
     { type: '12', live: true, title: 'Tachyarrhythmias', opts: [
-      { label: 'Atrial fibrillation', r: 'af' }, { label: 'Flutter 2:1', r: 'flutter' }, { label: 'Flutter 4:1', r: 'flutter4' }, { label: 'SVT (AVNRT)', r: 'avnrt' }, { label: 'Ventricular tachycardia', r: 'vt' }, { label: 'Torsades de pointes', r: 'tdp' }, { label: 'Ventricular fibrillation', r: 'vf' }] }],
+      { label: 'Atrial fibrillation', r: 'af' }, { label: 'Flutter 2:1', r: 'flutter' }, { label: 'Flutter 4:1', r: 'flutter4' }, { label: 'SVT (AVNRT)', r: 'avnrt' }, { label: 'Ventricular tachycardia', r: 'vt' }, { label: 'Torsades de pointes', r: 'tdp' }, { label: 'Ventricular fibrillation', r: 'vf' }] },
+    { type: '12', live: true, title: 'Sinus node dysfunction', opts: [
+      { label: 'Sinus bradycardia', r: 'sinus_brady', note: 'Sinus rate 42 /min: normal P waves and PR, just slow. Normal in athletes and during sleep; a problem if it causes symptoms or does not rise with exercise.' },
+      { label: 'SA exit block', r: 'sa_exit', note: 'Every so often a whole P–QRS–T is missing. The pause is exactly two P–P intervals: the sinus node fired on time, but the impulse did not get out.' },
+      { label: 'Sinus pause', r: 'sinus_arrest', note: 'The sinus node stops for a while. The pause is not a multiple of the P–P interval, and no escape beat rescues it here.' },
+      { label: 'Junctional escape', r: 'junctional', note: 'When the sinus node fails for long enough, the AV junction takes over at 40–60 /min: narrow QRS, no P waves before them.' }] },
+    { type: '12', live: true, title: 'Cardiac arrest rhythms', opts: [
+      { label: 'Coarse VF', r: 'vf', note: 'Shockable. Large chaotic waves, no QRS.' },
+      { label: 'Fine VF', r: 'vf', set: { vfAmp: 0.22 }, note: 'Still shockable, but easy to mistake for asystole. Increase the gain and check a second lead.' },
+      { label: 'Pulseless VT', r: 'vt', note: 'If there is no pulse, this is a shockable arrest rhythm, treated exactly like VF.' },
+      { label: 'Asystole', r: 'asystole', note: 'Non-shockable. Only a slightly wavering baseline. Check the leads and gain before accepting it.' },
+      { label: 'P waves only', r: 'p_asystole', note: 'Ventricular standstill: the atria still beat but nothing reaches the ventricles and no escape rhythm appears. Non-shockable; pacing may restore an output.' }] },
+    { type: '12', live: true, title: 'Artefact that mimics arrhythmia', opts: [
+      { label: 'Clean recording', r: 'sinus', set: { noise: 5, wander: 5 }, note: 'Sinus rhythm with a clean baseline, for comparison.' },
+      { label: 'Loose electrode', r: 'sinus', set: { wander: 100, noise: 40 }, note: 'Large wandering baseline: a poorly stuck or moving electrode. The QRS complexes are still there, at the normal rate.' },
+      { label: 'Muscle tremor', r: 'sinus', set: { noise: 120 }, note: 'Fine, fast, irregular noise from muscle activity (cold, anxiety, shivering). Ask the patient to relax and rest their arms.' },
+      { label: 'Movement ("toothbrush VT")', r: 'sinus', set: { tremor: { hz: 6, RA: 0.45 } }, note: 'Rhythmic arm movement makes large regular waves at about 360 /min that look like VT on a monitor. Clues: the patient is well, the narrow QRS complexes march through at their normal rate, and lead III (which does not use the right arm) is clean.' }] }],
   quiz: [
     { q: 'An irregularly irregular narrow-complex rhythm with no visible P waves is most likely:', c: ['Sinus arrhythmia', 'Atrial fibrillation', 'Atrial flutter with 2:1 block', 'Junctional rhythm'], a: 1, why: 'No P waves plus an irregularly irregular rhythm is atrial fibrillation. Sinus arrhythmia has normal P waves.' },
     { q: 'A regular narrow-complex tachycardia at exactly 150 /min should make you look hard for:', c: ['Flutter waves', 'Delta waves', 'U waves', 'Q waves'], a: 0, why: 'Flutter at about 300 /min with 2:1 block gives a ventricular rate near 150. One flutter wave is often hidden in the QRS or T.' },
@@ -1912,7 +1950,11 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <tr><td><b>QRS</b></td><td>Narrow (unless there is a bundle branch block already)</td><td>Wide, abnormal shape</td></tr>
 <tr><td><b>Reliability</b></td><td>Fairly stable; speeds up with atropine or exercise</td><td>Unstable: can slow or stop without warning, causing syncope or asystole; long pauses can trigger torsades. Barely responds to atropine</td></tr>
 <tr><td><b>Danger</b></td><td>Less dangerous; often seen with nodal block (inferior MI, drugs), which may recover</td><td><b>More dangerous</b>: needs urgent pacing (transcutaneous or temporary transvenous, then permanent)</td></tr></table></div>
-<p>Compare the two complete heart block examples in the first figure: the junctional escape is narrow and around 40 /min, the ventricular escape wide and around 35 /min, and the animation shows where each one starts.</p>`,
+<p>Compare the two complete heart block examples in the first figure: the junctional escape is narrow and around 40 /min, the ventricular escape wide and around 35 /min, and the animation shows where each one starts.</p>
+<h3>AV dissociation is not always complete heart block</h3>
+<p>"AV dissociation" only means the atria and ventricles are beating independently. It also happens <b>without any block</b>, when a lower pacemaker simply runs faster than a slow sinus node: accelerated junctional rhythm, AIVR, or VT. Call it complete heart block only when the <b>atrial rate is faster</b> than the ventricular rate and P waves that land at times when they should conduct still fail to do so.</p>
+<h3>Treating a slow heart rate</h3>
+<div class="key"><b>Bradycardia: what to do (adult, UK/ERC style; check local protocols)</b><ol><li>Assess the patient (ABCDE), give oxygen if needed, get IV access, record a 12-lead ECG, and look for reversible causes (drugs, potassium, ischaemia).</li><li>Look for <b>adverse features</b>: shock, syncope, myocardial ischaemia or heart failure.</li><li>If present: <b>atropine 500 micrograms IV</b>, repeated up to 3 mg. Do not rely on it in infranodal block or after heart transplantation.</li><li>If that fails: apply pads and start <b>transcutaneous pacing</b> (check a pulse to confirm mechanical capture, and give analgesia), or an isoprenaline or adrenaline infusion; get expert help for temporary transvenous pacing.</li><li>Even without adverse features, Mobitz II, complete block with a wide QRS, a recent asystolic pause or ventricular pauses over 3 seconds carry a risk of asystole: monitor, get expert help, and have pacing ready.</li></ol></div>`,
   figs: [{ type: '12', live: true, heart: true, ladder: true, tspeed: 0.5, title: 'AV block, step by step', opts: [
     { label: 'Normal', r: 'sinus', site: 'Normal: every impulse pauses briefly in the AV node (the PR interval), then races down the His–Purkinje system.' },
     { label: '1st degree', r: 'avb1', site: 'Slow conduction (not block) in the AV node: every impulse gets through, but late.' },
@@ -1992,7 +2034,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { label: 'AF, rate controlled', r: 'af', set: { avnERP: 500 }, site: 'Many wavelets wander through both atria at once. Each bombards the AV node; most arrive while it is still refractory and stop there, so the ones that get through do so at random.', note: 'Irregularly irregular narrow QRS around 80 /min with fine f waves and no P waves.' },
     { label: 'AF, fast response', r: 'af', set: { avnERP: 220 }, note: 'Same rhythm at about 130 /min: irregularity is harder to see when fast, so measure several R–R intervals.' },
     { label: 'AF, slow response', r: 'af_slow', note: 'Slow, very irregular ventricular rate, with occasional junctional escape beats in the longest pauses.' },
-    { label: 'AF + WPW (pre-excited)', r: 'af', p: 'wpw', set: { avnERP: 320 }, acts: [], site: 'The accessory pathway (amber) has no protective delay, so fibrillatory impulses reach the ventricles far faster than through the AV node. Never give AV-node blockers here.', note: 'Fast, irregular broad complexes of varying width: AF conducting down an accessory pathway. Do not give AV-node blockers.' },
+    { label: 'AF + WPW (pre-excited)', r: 'af', p: 'wpw', set: { avnERP: 320, apERP: 180, vERP: 170 }, acts: [], site: 'The accessory pathway (amber) has no protective delay, so fibrillatory impulses reach the ventricles far faster than through the AV node. Never give AV-node blockers here.', note: 'Fast, irregular broad complexes of varying width: AF conducting down an accessory pathway. Do not give AV-node blockers.' },
     { label: 'Flutter 2:1', r: 'flutter', site: 'One wave circles the right atrium around the tricuspid valve, about 300 times a minute, passing through the isthmus at the bottom. Each lap sends an impulse to the AV node; every second one gets through.', note: 'Regular at 150 /min. One flutter wave sits just after each QRS and another is hidden in the T wave: look at II, III and aVF.' },
     { label: 'Flutter 3:1', r: 'flutter', set: { avnERP: 400 }, note: 'Regular at about 100 /min; three flutter waves for every QRS.' },
     { label: 'Flutter 4:1', r: 'flutter4', note: 'Regular at 75 /min; the sawtooth is easy to see because there is room between the complexes.' },
@@ -2069,12 +2111,20 @@ ${svtSVG()}
 <tr><td>No RS complex in any chest lead, or an RS interval (start of R to bottom of S) over 100 ms</td><td>Slow initial activation (Brugada algorithm)</td></tr>
 <tr><td>Initial R wave in aVR</td><td>Activation starting at the apex or inferior wall (Vereckei algorithm)</td></tr></table></div>
 <p>A history of myocardial infarction, heart failure or cardiomyopathy makes VT much more likely, whatever the ECG.</p>
+<h3>Broad-complex tachycardia at the bedside: a step-by-step approach</h3>
+<ol class="steps"><li><b>Is there a pulse, and is the patient stable?</b> No pulse: arrest algorithm. Shock, syncope, chest pain or heart failure: synchronised cardioversion now.</li>
+<li><b>Regular or irregular?</b> Regular: treat as VT. Irregular: think of AF with bundle branch block, <b>pre-excited AF</b> (very fast, varying QRS width; avoid AV-node blockers and amiodarone) or polymorphic VT (chapter 12).</li>
+<li><b>Compare with an old ECG.</b> The same QRS shape in sinus rhythm (a known bundle branch block) makes SVT with aberration more likely; a new shape favours VT.</li>
+<li><b>Look for other causes of a broad QRS:</b> <b>hyperkalaemia</b> (check a blood gas for potassium), <b>sodium-channel blocker poisoning</b> such as tricyclic antidepressants (terminal R in aVR), a <b>paced rhythm</b> (look for spikes), and antidromic AVRT (chapter 10).</li>
+<li><b>Then apply the criteria</b> above. If in doubt, it is VT.</li></ol>
+<p>Adenosine is only considered for a <b>regular, monomorphic</b> broad-complex tachycardia in a stable patient, under expert guidance; never for an irregular one.</p>
 <div class="key"><b>Management in one line</b>Pulseless: defibrillate (ALS algorithm). Pulse with adverse features (shock, syncope, ischaemia, heart failure): synchronised cardioversion. Stable: record a 12-lead ECG first and get expert help. Synchronised cardioversion under sedation is first-line; if it is not suitable, give procainamide (or amiodarone). An <b>irregular</b> broad-complex tachycardia may be pre-excited AF: avoid amiodarone and AV-node blockers (chapter 9).</div>
 <div data-fig="0"></div>
 <div class="tip"><b>Watch the heart and the ladder.</b> Press <b>Adenosine</b> during VT: nothing happens, because the circuit does not involve the AV node. (Rare idiopathic outflow-tract VT can stop with adenosine, so a response does not prove SVT.) In VT the atrial lines keep their own regular rhythm, the ventricular beats start on their own (dots), and now and then a sinus impulse gets through between VT beats: that is a capture beat (C) on the ladder and a narrow beat on the strip.</div>`,
   figs: [{ type: '12', live: true, ladder: true, heart: true, acts: ['aden'], title: 'Broad-complex tachycardias', opts: [
     { label: 'Monomorphic VT', r: 'vt', site: 'A re-entry circuit around scar in the left ventricle (amber loop). Each lap exits the scar and spreads slowly through muscle: a broad QRS. The sinus node carries on at its own rate; its impulses mostly stop in the AV node, made refractory by the VT.', note: 'Regular broad complexes at about 170 /min, right bundle-like with an extreme axis. P waves march through independently; watch for the occasional narrow capture beat.' },
     { label: 'Slower VT (130 /min)', r: 'vt', set: { vrate: 130 }, note: 'At slower rates there is more time between beats, so dissociated P waves and capture beats are easier to see.' },
+    { label: 'Pre-excited AF (irregular)', r: 'af', p: 'wpw', set: { avnERP: 320, apERP: 180, vERP: 170 }, note: 'Irregular, very fast and broad, with QRS width varying beat to beat: AF conducting down an accessory pathway. Do not give adenosine, AV-node blockers or amiodarone: cardiovert, or give procainamide.' },
     { label: 'SVT with LBBB (compare)', r: 'avnrt', p: 'lbbb', set: { vrate: 170 }, note: 'A supraventricular tachycardia conducted with left bundle branch block: broad and regular, but with a typical LBBB shape, a normal-looking axis and no AV dissociation. Even so, when in doubt treat as VT. Try adenosine here and on the VT: only this one stops.' },
     { label: 'AIVR', r: 'aivr', note: 'Accelerated idioventricular rhythm: a ventricular rhythm at 50–110 /min, often after reperfusion. Usually benign; not true VT.' }] }],
   quiz: [
@@ -2090,11 +2140,11 @@ ${svtSVG()}
 <tr><td><b>QT before the episode</b></td><td>Long (QTc usually over 500 ms), often with large or bizarre T–U waves</td><td>Normal</td></tr>
 <tr><td><b>Usual cause</b></td><td>QT-prolonging drugs, low potassium or magnesium, bradycardia or heart block, congenital long QT</td><td><b>Acute myocardial ischaemia</b>; also catecholaminergic polymorphic VT, Brugada syndrome, short QT</td></tr>
 <tr><td><b>How it starts</b></td><td>Often <b>pause-dependent</b>: a short–long–short sequence (an ectopic, a pause, then an ectopic on the T wave)</td><td>Often during ischaemia or exertion, without a pause</td></tr>
-<tr><td><b>Treatment</b></td><td>IV magnesium (2 g over 10–15 minutes, adult dose), correct potassium (aim 4.5–5), stop the culprit drugs, speed up the heart (isoprenaline or temporary pacing) to shorten the QT</td><td>Treat the ischaemia: urgent angiography; amiodarone, beta-blockers</td></tr></table></div>
+<tr><td><b>Treatment</b></td><td>IV magnesium (2 g over 10–15 minutes, adult dose), correct potassium (aim 4.5–5), stop the culprit drugs (on a QT-prolonging drug, stop or review it if the QTc goes over 500 ms or rises by more than 60 ms), speed up the heart (isoprenaline or temporary pacing) to shorten the QT</td><td>Treat the ischaemia: urgent angiography; amiodarone, beta-blockers</td></tr></table></div>
 <p>Both: defibrillate if pulseless or unstable (unsynchronised, as the changing QRS cannot be synchronised to).</p>
 <h3>Torsades de pointes</h3>
 <p>"Twisting of the points": the QRS axis rotates so that the peaks seem to twist around the baseline, swelling and shrinking in a spindle pattern every 5–20 beats. Episodes are often short and self-terminating (dizziness, syncope), but they recur and can become VF.</p>
-<ul><li><b>Common QT-prolonging drugs:</b> class Ia and III antiarrhythmics (sotalol, amiodarone, dofetilide), macrolide and quinolone antibiotics, antipsychotics, some antidepressants, methadone, ondansetron, domperidone.</li>
+<ul><li><b>Common QT-prolonging drugs:</b> class Ia antiarrhythmics (quinidine, disopyramide, procainamide) and class III (sotalol, amiodarone, dofetilide), macrolide and quinolone antibiotics, antipsychotics, some antidepressants, methadone, ondansetron, domperidone.</li>
 <li>Several "small" risks add up: an older woman with a low potassium on two QT-prolonging drugs and a slow heart rate is the classic patient.</li>
 <li>In congenital long QT (especially type 1), isoprenaline is harmful; beta-blockers are the treatment.</li></ul>
 <div data-fig="0"></div>
@@ -2234,7 +2284,16 @@ ${svtSVG()}
 <li>Type A versus hypokalaemia: in hypokalaemia the T wave is flat and followed by a positive U wave (down then up), the reverse of Wellens type A.</li></ul>
 <div data-fig="1"></div>
 <h3>Mimics of ST elevation</h3>
-<ul><li><b>Pericarditis:</b> widespread concave ST elevation in many territories, PR depression, no reciprocal change except in aVR.</li><li><b>Early repolarisation:</b> mild concave ST elevation with a notched J point in young people, stable over time.</li><li><b>LBBB, LVH, ventricular pacing:</b> ST elevation in V1–V3 as a secondary change.</li><li><b>Brugada pattern, left ventricular aneurysm, hyperkalaemia</b>.</li></ul>`,
+<p>When ST elevation does not fit a coronary territory, or the patient does not fit the ECG, think of the mimics. Compare with an old ECG and repeat the ECG in 15–30 minutes: a STEMI evolves, most mimics do not.</p>
+<div class="tbl"><table><tr><th>Mimic</th><th>Clues</th></tr>
+<tr><td><b>Pericarditis</b></td><td>Widespread concave ST elevation across territories, PR depression, reciprocal change only in aVR (and V1)</td></tr>
+<tr><td><b>Early repolarisation</b></td><td>Mild concave ST elevation with a notched or slurred J point in young people, stable over time</td></tr>
+<tr><td><b>LBBB, LVH, ventricular pacing</b></td><td>ST elevation in V1–V3 opposite to a deep S wave. Use the Smith-modified Sgarbossa criteria (chapter 14) for LBBB and pacing</td></tr>
+<tr><td><b>Left ventricular aneurysm</b></td><td>Persistent ST elevation with deep Q waves weeks after an anterior MI; T waves small compared with the QRS</td></tr>
+<tr><td><b>Takotsubo cardiomyopathy</b></td><td>Often indistinguishable from anterior STEMI (often after emotional or physical stress, usually in older women); needs angiography</td></tr>
+<tr><td><b>Brugada type 1</b></td><td>Coved ST elevation of 2 mm or more with T inversion in V1–V2 only, no reciprocal change (chapter 16)</td></tr>
+<tr><td><b>Hyperkalaemia</b></td><td>ST elevation in V1–V2 with peaked T waves and a wide QRS</td></tr></table></div>
+<p>The reverse problem also matters: some coronary occlusions do not meet STEMI criteria (posterior MI, de Winter T waves, some circumflex occlusions). This is why many now talk about <b>occlusion MI</b> rather than STEMI: ongoing ischaemic pain with a suspicious ECG needs a senior opinion even without classic ST elevation.</p>`,
   figs: [
   { type: '12', title: 'Posterior STEMI: flip it over', closeup: 'leads', closeTitle: 'Close-up: V2 as recorded, V2 flipped upside down, and a real posterior lead (V8)', closeLeads: [{ n: 'V2', t: 'V2 as recorded' }, { n: 'V2', flip: true, t: 'V2 flipped' }, { n: 'V8', t: 'V8 (back)' }], opts: [
     { label: 'Acute posterior STEMI', p: 'stemi_post', stage: 'acute', extra: true, hl: { st: ['V7','V8','V9'], rec: ['V1','V2','V3'] }, hlKey: 'Blue: ST depression in V1–V3. Red: ST elevation in the posterior leads V7–V9 (bottom row).', note: 'ST depression with upright T waves in V1–V3. Flipped, V2 shows ST elevation, much like V8, which faces the posterior wall directly.' },
@@ -2262,8 +2321,19 @@ ${svtSVG()}
 <tr><td><b>Acute pericarditis</b></td><td>Widespread concave ST elevation with PR depression; ST depression and PR elevation in aVR.</td></tr>
 <tr><td><b>Pulmonary embolism</b></td><td>Sinus tachycardia is the commonest finding. Right heart strain: T inversion V1–V4 and III, RBBB, right axis shift. S1Q3T3 is a classic but insensitive sign. A normal ECG does not exclude PE.</td></tr>
 <tr><td><b>Hypothermia</b></td><td>Bradycardia, J (Osborn) waves, long intervals, shivering artefact.</td></tr>
+<tr><td><b>Pericardial effusion and tamponade</b></td><td>Low voltage (QRS under 5 mm in all limb leads, or under 10 mm in all chest leads), sinus tachycardia, and <b>electrical alternans</b> (QRS height alternating beat to beat as the heart swings in the fluid). Low voltage also occurs with obesity, emphysema, hypothyroidism and infiltrative disease such as amyloid.</td></tr>
+<tr><td><b>Sodium-channel blocker poisoning</b> (tricyclic antidepressants and others)</td><td>Sinus tachycardia, broad QRS, right axis shift with a tall terminal R wave in aVR. QRS over 100 ms predicts seizures, over 160 ms ventricular arrhythmias. Treat with IV sodium bicarbonate.</td></tr>
 <tr><td><b>Tremor artefact</b> (Parkinson's disease, essential tremor, shivering, rigors)</td><td>Regular baseline oscillation at the tremor frequency: 4–6 Hz in Parkinson's rest tremor, which is 240–360 /min and can look like atrial flutter or even VT. Clues: the patient's own QRS complexes march through it at their normal rate, and the artefact is largest in the leads that use the shaking limb. A lead that does not use that limb is clean (right-arm tremor spares lead III; left-arm tremor spares lead II). Ask the patient to rest their arms, or move the limb electrodes to the shoulders and hips, and repeat.</td></tr></table></div>
-<div data-fig="0"></div>`,
+<div data-fig="0"></div>
+<h3>Can't-miss ECGs in syncope</h3>
+<p>Most syncope is vasovagal, but a few ECG patterns point to a risk of sudden death and need cardiology review before the patient goes home:</p>
+<ul><li><b>Brugada type 1:</b> coved ST elevation of 2 mm or more in V1–V2 with T-wave inversion.</li>
+<li><b>Long QT</b> (QTc over about 480 ms, or over 460 ms with syncope), especially with notched or broad T waves; and short QT (under about 340 ms).</li>
+<li><b>Pre-excitation (WPW):</b> short PR and a delta wave.</li>
+<li><b>Hypertrophic cardiomyopathy:</b> very large voltages, deep narrow Q waves in lateral or inferior leads, or giant inverted T waves in the chest leads.</li>
+<li><b>Arrhythmogenic right ventricular cardiomyopathy:</b> T-wave inversion in V1–V3 beyond adolescence and sometimes an epsilon wave (a small notch just after the QRS in V1–V2).</li>
+<li><b>Conduction disease:</b> Mobitz II, complete heart block, bifascicular block, or sinus pauses over 3 seconds.</li></ul>
+<div data-fig="1"></div>`,
   figs: [{ type: '12', title: 'Non-coronary patterns', opts: [
     { label: 'Hyperkalaemia', p: 'hyperk', sevSlider: true, hl: { st: ['V2','V3','V4'] }, note: 'Move the potassium slider and watch the sequence: peaked T waves, then P-wave flattening and PR prolongation, then QRS widening.' },
     { label: 'Hypokalaemia', p: 'hypok', sevSlider: true, hl: { st: ['V2','V3'] }, note: 'Flattened T waves and U waves, best seen in V2–V3.' },
@@ -2275,7 +2345,13 @@ ${svtSVG()}
     { label: 'Pulmonary embolism', p: 'pe', hl: { st: ['I','III'], rec: ['V1','V2','V3'] }, note: 'Sinus tachycardia, S wave in I, Q wave and T inversion in III, and T inversion in V1–V3.' },
     { label: 'Hypothermia', p: 'hypothermia', sevSlider: true, note: 'Osborn (J) waves at the end of the QRS grow as the temperature falls; shivering artefact between 30 and 35 °C.' },
     { label: 'Parkinsonian tremor (right arm)', p: 'normal', set: { tremor: { hz: 5, RA: 0.13 } }, hl: { st: ['I','II','aVR'], rec: ['III'] }, hlKey: 'Red: leads using the right arm, full of artefact. Blue: lead III, which does not use the right arm and stays clean.', note: 'A 5 Hz rest tremor in the right arm makes a regular 300 /min oscillation that can mimic atrial flutter. The QRS complexes are normal and regular underneath, and lead III (left arm to left leg) is clean.' },
-    { label: 'Parkinsonian tremor (left arm)', p: 'normal', set: { tremor: { hz: 4.5, LA: 0.13 } }, hl: { st: ['I','III','aVL'], rec: ['II'] }, hlKey: 'Red: leads using the left arm. Blue: lead II, which does not use the left arm and stays clean.', note: 'Left-arm tremor: artefact in I, III and aVL, while lead II (right arm to left leg) is clean.' }] }],
+    { label: 'Parkinsonian tremor (left arm)', p: 'normal', set: { tremor: { hz: 4.5, LA: 0.13 } }, hl: { st: ['I','III','aVL'], rec: ['II'] }, hlKey: 'Red: leads using the left arm. Blue: lead II, which does not use the left arm and stays clean.', note: 'Left-arm tremor: artefact in I, III and aVL, while lead II (right arm to left leg) is clean.' }] },
+  { type: '12', title: 'Syncope: patterns not to miss', opts: [
+    { label: 'Brugada type 1', p: 'brugada', stage: '1', hl: { st: ['V1','V2'] }, note: 'Coved ST elevation sloping down into an inverted T wave in V1–V2, with no reciprocal change: Brugada type 1. Needs cardiology review.' },
+    { label: 'Brugada type 2', p: 'brugada', stage: '2', hl: { st: ['V1','V2'] }, note: 'Saddleback ST elevation in V2: suggestive but not diagnostic. Leads placed one or two rib spaces higher, or a drug challenge, can unmask type 1.' },
+    { label: 'Long QT', p: 'lqts', note: 'A long QT with notched T waves. Ask about family sudden death and drugs that prolong the QT.' },
+    { label: 'WPW', p: 'wpw', note: 'Short PR and delta wave: refer, especially with palpitations or syncope.' },
+    { label: 'LVH (compare with HCM)', p: 'lvh', note: 'Large voltages with strain. In a young person with syncope, think of hypertrophic cardiomyopathy and arrange an echo.' }] }],
   quiz: [
     { q: 'Tall peaked T waves, flat P waves and a QRS of 140 ms. What should you do first?', c: ['Give IV calcium and check potassium urgently', 'Give IV potassium', 'Arrange an echo', 'Start a beta-blocker'], a: 0, why: 'This is hyperkalaemia with QRS widening, a medical emergency. Calcium stabilises the myocardium while you lower the potassium.' },
     { q: 'A short PR interval with a slurred upstroke to the QRS is:', c: ['LBBB', 'WPW pre-excitation', 'First-degree block', 'Hypercalcaemia'], a: 1, why: 'The accessory pathway bypasses the AV node, giving a short PR and an early, slurred delta wave.' },
@@ -2287,7 +2363,7 @@ ${svtSVG()}
 <p>The surface ECG shows when the atria and ventricles depolarise, but not what happens in between: the AV node and His bundle are too small to register. A ladder diagram, drawn under the strip on the same time scale, fills in the missing part. It was popularised by Sir Thomas Lewis in the 1920s and is still the clearest way to explain an arrhythmia.</p>
 <ul><li><b>Three tiers</b>: <b>A</b> (atria), <b>AV</b> (AV node and His bundle) and <b>V</b> (ventricles). Time runs left to right, exactly lined up with the ECG above.</li>
 <li><b>Each impulse is a line.</b> In A it starts at the onset of the P wave; in V it starts at the onset of the QRS. The line in the AV tier joins them.</li>
-<li><b>The slope is the speed.</b> A nearly vertical line means fast conduction; a flatter line means slow conduction. In the AV tier, the horizontal distance is the PR interval, so first-degree block is a flatter line and Wenckebach is a line getting flatter beat by beat.</li>
+<li><b>The slope is the speed.</b> A nearly vertical line means fast conduction; a flatter line means slow conduction. In the AV tier, the horizontal distance roughly follows the PR interval (strictly the PR runs from the start of the A tier to the start of the V tier), so first-degree block is a flatter line and Wenckebach is a line getting flatter beat by beat.</li>
 <li><b>A short bar across the end of a line</b> means the impulse was blocked there. Where the bar sits tells you the level of the block: high in the AV tier for the AV node, low for the His–Purkinje system.</li>
 <li><b>A dot</b> marks where an impulse started if it was not the sinus node: in A for a PAC, in AV for a junctional beat, in V for a PVC or VT. Lines run away from the dot in both directions.</li>
 <li><b>Lines going up</b> (from V towards A) show retrograde conduction. A <b>dashed line that ends in a bar</b> is concealed conduction: the impulse got partway into the AV node, made it refractory, but did not reach the other side. You only know it happened from its effect on the next beat.</li></ul>
@@ -2333,18 +2409,18 @@ ${ladderSVG()}
 <tr><td>1st</td><td>Chamber <b>paced</b></td><td>A, V, D (dual), O (none)</td></tr>
 <tr><td>2nd</td><td>Chamber <b>sensed</b></td><td>A, V, D, O</td></tr>
 <tr><td>3rd</td><td><b>Response</b> to sensing</td><td>I (inhibit), T (trigger), D (both), O (none)</td></tr>
-<tr><td>4th</td><td><b>Rate response</b></td><td>R: a sensor (accelerometer, breathing) speeds up pacing with exercise</td></tr>
+<tr><td>4th</td><td><b>Rate response</b></td><td>O: none; R: a sensor (accelerometer, breathing) speeds up pacing with exercise</td></tr>
 <tr><td>5th</td><td>Multisite pacing</td><td>A, V, D, O</td></tr></table></div>
 <div class="tbl"><table><tr><th>Mode</th><th>What it does</th><th>Used for</th></tr>
 <tr><td><b>AAI</b></td><td>Paces the atrium if no P wave is sensed within the lower-rate interval</td><td>Sinus node disease with normal AV conduction</td></tr>
-<tr><td><b>VVI</b></td><td>Paces the ventricle if no QRS is sensed within the lower-rate interval; no link to the atria</td><td>Permanent AF with slow ventricular rates; backup pacing</td></tr>
+<tr><td><b>VVI</b></td><td>Paces the ventricle if no QRS is sensed within the lower-rate interval; no link to the atria</td><td>Permanent AF with slow ventricular rates; backup pacing. In sinus rhythm the atria and ventricles are not coordinated, and some patients feel dizzy or breathless from atria contracting against closed valves (pacemaker syndrome)</td></tr>
 <tr><td><b>DDD</b></td><td>Senses and paces both chambers. A sensed P starts the AV delay and the ventricle is paced at its end unless a QRS comes first (<b>tracking</b>). If no P comes, it paces the atrium, then the ventricle</td><td>AV block, often with sinus node disease</td></tr>
 <tr><td><b>VDD</b></td><td>Like DDD but cannot pace the atrium</td><td>AV block with a normal sinus node (single-lead systems)</td></tr>
 <tr><td><b>DOO / VOO</b></td><td>Asynchronous: paces at a fixed rate and ignores everything</td><td>Magnet, surgery with diathermy (programmed), noise reversion</td></tr>
 <tr><td><b>DDI</b></td><td>Paces both chambers but does not track the atrium</td><td>Mode switch during atrial arrhythmias</td></tr></table></div>
 <h3>The timers (settings)</h3>
 <ul><li><b>Lower rate</b> (often 50–70 /min): the slowest the heart may go before the device paces. Its interval is the lower-rate interval (60 /min = 1000 ms).</li>
-<li><b>Upper tracking rate</b> (often 120–130 /min): the fastest the ventricle will follow the atria. Above it the device behaves like Wenckebach, then 2:1 block.</li>
+<li><b>Upper tracking rate</b> (often 120–130 /min): the fastest the ventricle will follow the atria. Above it the device behaves like Wenckebach, then 2:1 block once the atrial cycle is shorter than the total atrial refractory period (2:1 rate = 60 000 ÷ (sensed AV delay + PVARP) per minute).</li>
 <li><b>AV delay</b>: the programmed PR. Usually longer after a paced P (paced AV delay, about 180–200 ms) than a sensed one (sensed AV delay, about 120–150 ms), because a paced P takes longer to spread across the atria.</li>
 <li><b>Refractory periods and blanking</b>: windows when a channel ignores signals so the device does not react to its own spikes or to the T wave. The most important is <b>PVARP</b> (post-ventricular atrial refractory period, about 250 ms): stops the atrial lead from tracking retrograde P waves after a ventricular beat.</li>
 <li><b>Output and sensitivity</b>: voltage and pulse width of each spike (set with a safety margin above the capture threshold), and how big a signal must be to count as sensed.</li></ul>

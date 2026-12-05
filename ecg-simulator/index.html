@@ -590,6 +590,14 @@ const RHYTHMS = {
     'Early, wide, bizarre QRS with no preceding P and discordant T wave.',
     'Fully compensatory pause: the sinus P falls during ventricular refractoriness or is blocked in the AV node by concealed retrograde conduction.',
     'Bigeminy: every other beat is a PVC. Change the PVC pattern to see trigeminy, couplets or single ectopics.'] },
+  sa_exit: { group: 'Sinus', name: 'Sinoatrial exit block', atrial: 'sinus', preset: { rate: 72, sexit: 22, noEsc: true, rsa: 0 }, features: [
+    'The sinus node fires on time but the impulse fails to leave it, so a whole P wave and QRS are missing.',
+    'The pause is exactly twice the normal P–P interval: march out the P waves and the missing one falls on time.',
+    'A form of sinus node dysfunction; also seen with drugs, vagal tone and inferior ischaemia.'] },
+  sinus_arrest: { group: 'Sinus', name: 'Sinus pause / arrest', atrial: 'sinus', preset: { rate: 66, sarrest: 18, noEsc: true, rsa: 0 }, features: [
+    'The sinus node stops firing for a while: a pause with no P wave that is not a multiple of the P–P interval.',
+    'Pauses over 3 seconds while awake, or with symptoms, suggest sinus node disease and may need pacing.',
+    'Normally a junctional escape beat ends a long pause; here escape is absent, as often happens in sick sinus syndrome.'] },
   sinus_brady: { group: 'Sinus', name: 'Sinus bradycardia', atrial: 'sinus', preset: { rate: 42 }, features: [
     'Sinus rhythm below 60 /min with normal P waves and PR.',
     'Causes: fitness, sleep, drugs (beta-blockers, calcium-channel blockers), hypothyroidism, sinus node dysfunction, inferior MI.',
@@ -663,6 +671,13 @@ const RHYTHMS = {
     'Occurs on a background of a long QT interval, often triggered by a short–long–short sequence.',
     'Treat with IV magnesium, correct K⁺ and Mg²⁺ and stop QT-prolonging drugs. Defibrillate if sustained.',
     'For recurrent pause-dependent (acquired) torsades: temporary overdrive pacing or isoprenaline. Isoprenaline is contraindicated in congenital long QT (especially LQT1), where beta-blockade is the treatment.'] },
+  asystole: { group: 'Ventricular', name: 'Asystole', atrial: 'none', auto: 'asys', preset: {}, features: [
+    'No electrical activity: a wavering baseline only.',
+    'Before calling asystole, check the leads are attached, increase the gain and look at a second lead: fine VF can look flat.',
+    'Cardiac arrest, non-shockable: CPR and adrenaline; look for reversible causes.'] },
+  p_asystole: { group: 'Ventricular', name: 'Ventricular standstill (P waves only)', atrial: 'sinus', his: 'complete', auto: 'asys', preset: { rate: 70 }, features: [
+    'P waves continue but no QRS follows: complete heart block with no escape rhythm.',
+    'Cardiac arrest: CPR, and pacing may restore an output (unlike true asystole).'] },
   vf: { group: 'Ventricular', name: 'Ventricular fibrillation', atrial: 'none', auto: 'vf', preset: {}, features: [
     'Chaotic, irregular deflections of varying amplitude with no identifiable QRS, ST or T.',
     'Coarse VF becomes fine VF with time.',
@@ -1042,8 +1057,8 @@ class Sim {
   }
   autoCycle(){
     const a = this.r.auto;
-    if (!a) return 60/40; // backup junctional escape at 40/min
-    if (a === 'vf') return 0;
+    if (!a) return this.p.noEsc ? 0 : 60/40; // backup junctional escape at 40/min (noEsc: a sick sinus with no escape)
+    if (a === 'vf' || a === 'asys') return 0;
     return 60 / this.e.vrate;
   }
   autoKind(){
@@ -1088,6 +1103,8 @@ class Sim {
     else if (mode === 'sinus'){
       const cyc = this.sinusCycle(tA);
       if (kind !== 'pac' && this.p.pac > 0 && this.rand()*100 < this.p.pac){ this.pacNext = true; this.nextA = tA + cyc*0.62; }
+      else if (this.p.sexit > 0 && this.rand()*100 < this.p.sexit) this.nextA = tA + 2*cyc; // SA exit block: one sinus P missing, pause exactly two cycles
+      else if (this.p.sarrest > 0 && this.rand()*100 < this.p.sarrest) this.nextA = tA + cyc*(2.6 + this.rand()*1.3); // sinus arrest: pause not a multiple of the cycle
       else this.nextA = tA + cyc;
     } else this.nextA = this.nextAtrialAfter(a, tA);
     if (!forced) this.pmSenseA(a);
@@ -1163,7 +1180,7 @@ class Sim {
     const pat = this.p.pvc, coup = this.p.pvcCoupling/1000;
     this.nextPVC = Infinity;
     if (!pat || pat === 'none') return;
-    if (['vt','tdp','vf','avnrt'].includes(this.r.auto)) return;
+    if (['vt','tdp','vf','avnrt','asys'].includes(this.r.auto)) return;
     if (v.kind === 'pvc'){
       this.pvcRun = (this.pvcRun || 0) + 1;
       if (pat === 'couplets' && this.pvcRun < 2) this.nextPVC = v.t + coup;
@@ -1243,7 +1260,7 @@ function contSignal(sim, t, li){
       for (let k = 0; k < 3; k++){
         const f = [4.1, 5.3, 6.2][k];
         const w = Math.sin(2*Math.PI*f*t + 1.7*Math.sin(2*Math.PI*0.7*t + k*1.9) + k);
-        s += 0.42 * env * w * projOf(VFV[k], tech)[li] * fade;
+        s += 0.42 * (sim.p.vfAmp || 1) * env * w * projOf(VFV[k], tech)[li] * fade;
       }
     }
   }

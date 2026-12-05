@@ -12,12 +12,11 @@ Suggested credit:
 
 > Cardiology Teaching Lab, Paul Boland (https://savagecabbagenl.github.io/cardiology-teaching-lab/), CC BY-NC-SA 4.0.
 
-Figures adapted from other people's openly licensed illustrations keep their own licence and credit, shown next to the figure. At present these are, in ECG Basics:
+Figures adapted from other people's openly licensed illustrations keep their own licence and credit, shown next to the figure. At present this is, in ECG Basics:
 
-- `ecg-basics/img/coronary-arteries.svg`: adapted from "Coronary arteries.svg" (Patrick J. Lynch, medical illustrator, and Wikimedia Commons contributors), CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Coronary_arteries.svg
 - `ecg-basics/heart-art.js`: heart outline and conduction system traced from "Conductionsystemoftheheart.svg" (Madhero88), CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Conductionsystemoftheheart.svg
 
-These two files are shared under CC BY-SA 3.0, not CC BY-NC-SA 4.0.
+This file is shared under CC BY-SA 3.0, not CC BY-NC-SA 4.0.
 
 The code is under the MIT licence (see LICENSE). The fonts are under the SIL Open Font License 1.1 (see fonts/OFL.txt).
 

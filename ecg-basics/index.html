@@ -192,6 +192,10 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .caption{ padding:10px 14px 12px; border-top:1px solid var(--line); font-size:14px; }
 .caption ul{ margin:4px 0 0; padding-left:20px; }
 .caption li{ margin:2px 0; }
+.whint{ flex:1 1 100%; margin:0; padding:8px 12px; border-radius:8px; background:var(--accent-soft); border:1px solid var(--accent); font-size:14px; }
+.whint span{ font-size:18px; color:var(--accent); font-weight:700; }
+@keyframes knobpulse{ 0%,100%{ r:8; } 50%{ r:12; } }
+.axw[role=slider]:not(.touched) .knob{ animation:knobpulse 1.4s ease-in-out infinite; }
 .side{ display:flex; flex-wrap:wrap; gap:14px; align-items:center; padding:10px 14px 0; }
 .hex{ width:230px; height:auto; max-width:100%; flex:none; }
 .axw-box{ flex:none; width:250px; max-width:100%; }
@@ -737,7 +741,7 @@ function bindWheel(f){
   const setAx = (d) => { d = normDeg(d); if (d === f.P.axis) return; f.P.axis = d; placeNeedle(f, d); cancelAnimationFrame(pend); pend = requestAnimationFrame(() => f.rebuild()); };
   const from = (ev) => { const r = svg.getBoundingClientRect(); const x = (ev.clientX - r.left)/r.width*230 - WC, y = (ev.clientY - r.top)/r.height*230 - WC; setAx(Math.round(Math.atan2(y, x)*180/Math.PI/5)*5); };
   let drag = false;
-  svg.addEventListener('pointerdown', (e) => { drag = true; svg.setPointerCapture(e.pointerId); from(e); e.preventDefault(); });
+  svg.addEventListener('pointerdown', (e) => { svg.classList.add('touched'); drag = true; svg.setPointerCapture(e.pointerId); from(e); e.preventDefault(); });
   svg.addEventListener('pointermove', (e) => { if (drag) from(e); });
   svg.addEventListener('pointerup', () => { drag = false; }); svg.addEventListener('pointercancel', () => { drag = false; });
   svg.addEventListener('keydown', (e) => { const k = { ArrowRight: 5, ArrowDown: 5, ArrowLeft: -5, ArrowUp: -5, PageDown: 30, PageUp: -30 }[e.key]; if (!k) return; e.preventDefault(); setAx(f.P.axis + k); });
@@ -773,7 +777,7 @@ function axisWorkHTML(f, mode){
   if (mode !== 'quick'){
     const iso = LIMB.map(([n]) => n).sort((a, b) => Math.abs(net[a]) - Math.abs(net[b]))[0];
     const pp = PERP[iso], a = ANG[pp], est = net[pp] >= 0 ? a : normDeg(a + 180);
-    h += `<h5>Isoelectric lead method</h5><ol><li>The smallest, most equiphasic limb lead is <b>${iso}</b> (${sgn(ANG[iso])}).</li><li>The axis is at right angles to ${iso}: either ${sgn(a)} or ${sgn(normDeg(a + 180))}. The lead lying on that line is <b>${pp}</b> (${sgn(a)}).</li><li>${pp} is ${word(pp)}, so the axis points ${net[pp] >= 0 ? 'towards' : 'away from'} it: about <span class="res">${sgn(est)}</span>, ${axisZone(est)}.</li></ol>`;
+    h += `<h5>Isoelectric lead method</h5><ol><li>The most equiphasic limb lead (R and S equal, net zero) is <b>${iso}</b> (${sgn(ANG[iso])}).</li><li>The axis is at right angles to ${iso}: either ${sgn(a)} or ${sgn(normDeg(a + 180))}. The lead lying on that line is <b>${pp}</b> (${sgn(a)}).</li><li>${pp} is ${word(pp)}, so the axis points ${net[pp] >= 0 ? 'towards' : 'away from'} it: about <span class="res">${sgn(est)}</span>, ${axisZone(est)}.</li></ol>`;
   }
   h += `<p style="margin:4px 0 0;color:var(--muted);font-size:13px">Calculated from the tracing: ${sgn(L.axis)}.</p>`;
   return h;
@@ -957,7 +961,7 @@ function makeFig(spec){
   el.innerHTML = `<div class="fig-head"><h4>${spec.title}</h4>${paper}<label><input type="checkbox" class="lad"> Ladder diagram</label></div>` +
     (spec.matrix ? spec.matrix.map((m, gi) => `<div class="opts" role="group" aria-label="${m[0]}"><b style="font-size:13px;align-self:center;margin-right:4px">${m[0]}</b>${m[1].map((l, i) => `<button type="button" data-g="${gi}" data-v="${i}">${l}</button>`).join('')}</div>`).join('') : '') +
     (f.opts.length > 1 && !spec.hideOpts && !spec.matrix ? `<div class="opts" role="group" aria-label="Examples">${f.opts.map((o, i) => `<button type="button" data-i="${i}">${o.label}</button>`).join('')}</div>` : '') +
-    `<div class="ctrls"></div>` + (spec.hex ? `<div class="side">${wheelSVG(spec.wheel)}<div class="axwork"></div></div>` : '') +
+    `<div class="ctrls"></div>` + (spec.hex ? `<div class="side">${spec.wheel ? `<p class="whint"><span aria-hidden="true">↻</span> <b>Grab the red line</b> and drag it round the wheel to set the axis yourself. The ECG redraws as you turn it.</p>` : ''}${wheelSVG(spec.wheel)}<div class="axwork"></div></div>` : '') +
     `<div class="paper-wrap"><canvas role="img"></canvas></div>` +
     (spec.live ? `<div class="mon-bar"><b>Live rhythm strip</b><label>Lead <select class="tl">${['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'].map(l => `<option${l === 'II' ? ' selected' : ''}>${l}</option>`).join('')}</select></label><button type="button" class="play">Pause</button></div>${spec.heart ? `<div class="mon-bar slowbar"><label class="slow"><span>Slow time</span><input type="range" class="tsr" min="0" max="100" step="1" value="${Math.round(Math.log(1/(spec.tspeed || 1))/Math.log(20)*100)}" aria-label="Slow time: slows the clock, not the heart rate"><output class="tso"></output></label><span class="slowhint">Slows the clock, not the heart: the rate stays the same, but every event happens in slow motion.</span></div>` : ''}<div class="mon-bar acts" hidden><span class="ab"></span><span class="st" role="status" aria-live="polite"></span></div><div class="monitor"><canvas class="tele" role="img" aria-label="Live scrolling rhythm strip"></canvas><div class="hr"><b>—</b><span>HR /min</span></div></div><div class="monitor"><canvas class="tlad" role="img" aria-label="Live ladder diagram"></canvas></div>` : '') +
     (spec.heart ? `<div class="heartbox"><canvas class="heart" role="img" aria-label="Animation of each impulse travelling through the conduction system, in step with the rhythm strip"></canvas><div class="hcap"></div><p class="credit">Heart drawing adapted from <a href="https://commons.wikimedia.org/wiki/File:Conductionsystemoftheheart.svg" target="_blank" rel="noopener">Conduction system of the heart</a> by Madhero88, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.</p></div>` : '') +
@@ -1019,7 +1023,7 @@ function makeFig(spec){
     $('.play', el).addEventListener('click', (e) => { f.playing = !f.playing; e.target.textContent = f.playing ? 'Pause' : 'Play'; });
   }
   function rebuild(){
-    f.sim = hookSim(new Sim(f.P, f.seed, -9), null); f.sim.advance(Math.max(10.6, 250/(f.speed || 25) + 0.6)); f.cal = [];
+    f.sim = hookSim(new Sim(f.P, f.seed, -9), { loopQRS: f.loopQRS }); f.sim.advance(Math.max(10.6, 250/(f.speed || 25) + 0.6)); f.cal = [];
     $('.cal', el).textContent = 'Tap or click the tracing twice to measure an interval.';
     if (spec.live){ f.events = []; f.annot = []; f.trig = null; f.busy = 0; f.onV = null; f.flash = -9; f.status = f.opt.status0 || ''; f.simT = hookSim(new Sim(f.P, f.seed, -9), f); f.tNow = 0; f.simT.advance(1.2); }
     drawFig(f); if (!$('.meas', el).hidden) fillMeas();
@@ -1115,6 +1119,7 @@ function hookSim(sim, f){
     if (v.kind === 'avnrt' && v.m && !v.m.svtT){ // at 180–200 /min the T wave would start right at the J point and read as ST elevation: smaller, later T
       v.m = Object.assign({}, v.m, { svtT: true, s1: v.m.s1 + 0.03, comps: v.m.comps.map(cp => cp.tag === 't' ? Object.assign({}, cp, { c: cp.c + 0.025, sl: cp.sl*0.55, p: cp.p.map(x => x*0.55) }) : cp) });
     }
+    if (f && f.loopQRS && v.m && !v.m.loop && ['cond', 'aber', 'cap', 'junc', 'escJ', 'avnrt'].includes(v.kind)) v.m = qrsLoop(v.m, this.e.tech);
     addV0.call(this, v);
     if (f && f.onV) f.onV(f, this, v);
   };
@@ -1156,6 +1161,15 @@ drawLadder = function(g, sim, t0, t1, xs, pxs, y0, h, col){
   }
   g.restore();
 };
+/* a real QRS vector loop is an ellipse, not a line: forces at right angles to the mean axis appear first one way, then the other.
+   Adding that pair makes the lead perpendicular to the axis show a sizeable R and S of equal size (isoelectric = net zero), not a flat line. */
+function qrsLoop(m, tech){
+  const main = m.comps.filter(cp => cp.tag === 'q' && cp.k === 'g' && !cp.rterm).sort((a, b) => Math.hypot(b.p[0], b.p[5]) - Math.hypot(a.p[0], a.p[5]))[0];
+  if (!main) return m;
+  const th = measureAxis(m)*Math.PI/180, A = 0.95*Math.hypot(main.p[0], main.p[5]);
+  const mk = (c, ang) => { const p = projectVec([Math.cos(ang), Math.sin(ang), 0], tech).map(x => x*A); return { k: 'g', c, sl: 0.011, sr: 0.011, a: A, v: null, tag: 'qx', p }; };
+  return Object.assign({}, m, { loop: true, comps: m.comps.concat([mk(main.c - 0.017, th - Math.PI/2), mk(main.c + 0.017, th + Math.PI/2)]) });
+}
 function later(f, at, fn){ f.events.push({ at, fn }); }
 function drawAnnot(g, f, X, t0, t1, H){
   if (!f.annot || !f.annot.length) return;
@@ -2408,10 +2422,11 @@ const CH = [
 <p>Work through each example below. Leads I and aVF are shaded red and lead II blue, and the steps are written out under the wheel.</p>
 <div data-fig="0"></div>
 <h3>Method 2, the isoelectric lead: getting within about 15°</h3>
-<ol><li>Find the limb lead with the smallest or most equally up-and-down QRS. That is the isoelectric lead.</li>
+<ol><li>Find the limb lead whose QRS is <b>equiphasic</b>: the positive deflection (R wave) is as tall as the negative deflections (Q and S waves) are deep, so they add up to zero. That is the isoelectric lead. Its QRS is <b>not</b> necessarily small: the R and S can each be large, they just cancel out.</li>
 <li>The axis is at right angles to it. On the hexaxial wheel the lead at right angles is always another limb lead: <b>I and aVF</b>, <b>II and aVL</b>, <b>III and aVR</b> are the perpendicular pairs.</li>
 <li>Look at that perpendicular lead. If its QRS is positive the axis points towards its positive pole; if negative, the axis points the opposite way.</li></ol>
-<p>If no lead is truly equiphasic, the axis lies between the two candidate answers, closer to the smaller lead's perpendicular. In the examples below the isoelectric lead is shaded red and its perpendicular partner blue.</p>
+<p>Why does a lead at right angles show both an R and an S? During the QRS the electrical vector does not stay pointing one way: it sweeps round in a loop. A lead at right angles to the <i>average</i> direction sees the loop come towards it first and then go away (or the reverse), so it records an R and an S of equal size. Its net area is zero, even though each wave can be several millimetres.</p>
+<p>If no lead is truly equiphasic, the axis lies between the two candidate answers, closer to the perpendicular of the lead whose net (R minus Q and S) is nearest zero. In the examples below the isoelectric lead is shaded red and its perpendicular partner blue.</p>
 <div data-fig="1"></div>
 <h3>Try it: turn the axis wheel</h3>
 <p>Grab the red axis line (or its knob) and rotate it around the wheel, or focus the wheel and use the arrow keys. The limb leads change as you turn it, and both methods are worked out live beside the wheel. The wheels in the worked examples above turn the same way.</p>
@@ -2429,21 +2444,21 @@ const CH = [
 <div class="tip"><b>What to do.</b> First check the electrodes: an unexpected extreme axis on a routine ECG is often a lead swap. If the QRS is wide and the patient is unwell, treat a broad-complex tachycardia with an extreme axis as VT until proven otherwise.</div>
 <div data-fig="3"></div>`,
   figs: [
-  { type: '12', title: 'Quick method: worked examples', hex: true, wheel: true, axisWork: 'quick', hlKey: 'Red: leads I and aVF. Blue: lead II, the tie-breaker.', opts: [
+  { type: '12', loopQRS: true, title: 'Quick method: worked examples', hex: true, wheel: true, axisWork: 'quick', hlKey: 'Red: leads I and aVF. Blue: lead II, the tie-breaker.', opts: [
     { label: 'Example 1 (+60°)', p: 'normal', set: { axis: 60 }, hl: { st: ['I','aVF'], rec: ['II'] }, hlKey: 'Red: leads I and aVF. Blue: lead II, the tie-breaker.' },
     { label: 'Example 2 (−15°)', p: 'normal', set: { axis: -15 }, hl: { st: ['I','aVF'], rec: ['II'] }, hlKey: 'Red: leads I and aVF. Blue: lead II, the tie-breaker.', note: 'Lead I and aVF alone would suggest left axis deviation. Lead II is still positive, so the axis lies between 0° and −30°: normal. This is why lead II matters.' },
     { label: 'Example 3 (−55°)', p: 'lafb', hl: { st: ['I','aVF'], rec: ['II'] }, hlKey: 'Red: leads I and aVF. Blue: lead II, the tie-breaker.', note: 'This is left anterior fascicular block, the commonest cause of left axis deviation.' },
     { label: 'Example 4 (+120°)', p: 'normal', set: { axis: 120 }, hl: { st: ['I','aVF'], rec: ['II'] }, hlKey: 'Red: leads I and aVF. Blue: lead II, the tie-breaker.' },
     { label: 'Example 5 (−150°)', p: 'normal', set: { axis: -150 }, hl: { st: ['I','aVF'], rec: ['aVR'] }, hlKey: 'Red: leads I and aVF. Blue: aVR, upright here.', note: 'Both negative, and aVR is upright: extreme axis. On a real ECG, check the electrodes first.' }] },
-  { type: '12', title: 'Isoelectric lead method: worked examples', hex: true, wheel: true, axisWork: 'iso', opts: [
+  { type: '12', loopQRS: true, title: 'Isoelectric lead method: worked examples', hex: true, wheel: true, axisWork: 'iso', opts: [
     { label: 'Example 1 (aVL)', p: 'normal', set: { axis: 60 }, hl: { st: ['aVL'], rec: ['II'] }, hlKey: 'Red: the isoelectric lead. Blue: the lead at right angles to it.' },
     { label: 'Example 2 (II)', p: 'normal', set: { axis: -30 }, hl: { st: ['II'], rec: ['aVL'] }, hlKey: 'Red: the isoelectric lead. Blue: the lead at right angles to it.', note: 'Lead II equiphasic means the axis sits exactly on −30°, the border between normal and left axis deviation.' },
     { label: 'Example 3 (I)', p: 'normal', set: { axis: 90 }, hl: { st: ['I'], rec: ['aVF'] }, hlKey: 'Red: the isoelectric lead. Blue: the lead at right angles to it.' },
     { label: 'Example 4 (aVR)', p: 'normal', set: { axis: -60 }, hl: { st: ['aVR'], rec: ['III'] }, hlKey: 'Red: the isoelectric lead. Blue: the lead at right angles to it.' },
     { label: 'Example 5 (II again)', p: 'normal', set: { axis: 150 }, hl: { st: ['II'], rec: ['aVL'] }, hlKey: 'Red: the isoelectric lead. Blue: the lead at right angles to it.', note: 'Lead II is equiphasic again, as in example 2, but this time aVL is negative, so the axis points the other way: +150°, right axis deviation.' }] },
-  { type: '12', title: 'Turn the wheel and watch the limb leads', hex: true, wheel: true, axisWork: 'both', opts: [{ label: 'Adjustable axis', p: 'normal', set: { axis: 60 }, hl: { st: ['I','aVF'] },
+  { type: '12', loopQRS: true, title: 'Turn the wheel and watch the limb leads', hex: true, wheel: true, axisWork: 'both', opts: [{ label: 'Adjustable axis', p: 'normal', set: { axis: 60 }, hl: { st: ['I','aVF'] },
     note: 'Watch I and aVF (highlighted). Find the axis where lead II becomes equally up and down: that is −30°, the border of left axis deviation. Where is aVL isoelectric?' }] },
-  { type: '12', title: 'Extreme axis: examples', opts: [
+  { type: '12', loopQRS: true, title: 'Extreme axis: examples', opts: [
     { label: 'Extreme axis (−150°)', p: 'normal', set: { axis: -150 }, hl: { st: ['aVR'], rec: ['I','aVF'] }, hlKey: 'Red: upright aVR. Blue: negative I and aVF.', note: 'Narrow QRS with I and aVF both negative and aVR upright. With a narrow QRS, suspect lead misplacement or dextrocardia before anything else.' },
     { label: 'Ventricular tachycardia', r: 'vt', hl: { st: ['aVR'], rec: ['I','aVF'] }, hlKey: 'Red: upright aVR. Blue: negative I and aVF.', note: 'A broad-complex tachycardia with the axis around −110°: the extreme axis strongly favours VT.' },
     { label: 'Left/right arm leads swapped', p: 'lara', hl: { st: ['I','aVR'] }, hlKey: 'Red: lead I and aVR.', note: 'Lead I is upside down (P wave, QRS and T all inverted) and aVR and aVL swap places, as do leads II and III, so aVR may look upright. Here it mimics right axis deviation; the chest leads are normal. Re-site the electrodes and repeat.' }] }],

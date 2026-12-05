@@ -429,7 +429,7 @@ function drawFig(f){
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.fillStyle = css('--paper'); g.fillRect(0, 0, W, H);
   const X = (t) => (X0MM + t*sp)*pxmm;
-  // leads to look at: outlined in red or blue on top of the grid (a tint behind it made the paper look patchy)
+  // leads to look at: the lead label is coloured red or blue (tints or boxes on the paper looked patchy)
   const hlBox = [], hlCol = {};
   if (compact && f.opt.hl){
     CROWS.forEach((row, r) => (row.leads || []).forEach(([lead, c]) => {
@@ -453,7 +453,6 @@ function drawFig(f){
   g.strokeStyle = major; g.lineWidth = 0.9; g.beginPath();
   for (let x = 0; x <= MMW; x += 5){ g.moveTo(x*pxmm, 0); g.lineTo(x*pxmm, H); }
   for (let y = 0; y <= Hmm; y += 5){ g.moveTo(0, y*pxmm); g.lineTo(W, y*pxmm); } g.stroke();
-  for (const [c, x, y, w, h] of hlBox){ g.strokeStyle = c; g.globalAlpha = 0.7; g.lineWidth = 1.6; g.setLineDash([]); g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, 4); else g.rect(x, y, w, h); g.stroke(); g.globalAlpha = 1; }
   const sim = f.sim, spikes = spikeTimes(sim), ink = css('--ink');
   const step = 1/(pxmm*25*2.2);
   const drawCal = (yb) => { g.strokeStyle = ink; g.lineWidth = 1.2; g.beginPath(); const a = 1.5*pxmm, c = a + 5*pxmm; g.moveTo(0.4*pxmm, yb); g.lineTo(a, yb); g.lineTo(a, yb - gain*pxmm); g.lineTo(c, yb - gain*pxmm); g.lineTo(c, yb); g.lineTo(c + 1.2*pxmm, yb); g.stroke(); };
@@ -543,7 +542,7 @@ function drawFig(f){
   const zoom = pxmm/3.78; // 3.78 px per mm is true size on a 96 dpi screen
   g.fillText(`${sp} mm/s   ${gain} mm/mV${sp !== 25 || gain !== 10 ? '   (standard is 25 mm/s, 10 mm/mV)' : ''}${zoom > 1.3 ? `   shown ×${zoom.toFixed(1)} enlarged` : ''}`, X(0), H - 2*pxmm);
   f.geom = { pxmm, secs, compact, half, rowH, topPad, rows: CROWS };
-  const hk = $('.hlkey', f.el); if (hk) hk.textContent = is12 && f.opt.hl ? (f.opt.hlKey || 'Outlined leads: where to look (red first, then blue).') : '';
+  const hk = $('.hlkey', f.el); if (hk) hk.textContent = is12 && f.opt.hl ? (f.opt.hlKey || 'Coloured lead names: where to look (red first, then blue).') : '';
   f.cv.setAttribute('aria-label', (is12 ? '12-lead ECG: ' : 'Rhythm strip: ') + (f.opt.label || f.title) + (f.opt.note ? '. ' + String(f.opt.note).replace(/<[^>]+>/g, '') : ''));
   if (f.hex) drawHex(f);
   if (f.qtZoom) drawQtZoom(f);
@@ -2173,7 +2172,7 @@ function makeTerritories(){
       // measure ST in every lead from the model and colour the lead map
       const STv = stByLead(f), stL = [], recL = [];
       for (const [l, mm] of Object.entries(STv)){ const lim = EXTRA.includes(l) ? 0.5 : 1; if (mm >= lim) stL.push(l); else if (mm <= -0.5) recL.push(l); }
-      o.hl = { st: stL, rec: recL }; o.hlKey = 'Red boxes: ST elevation. Blue boxes: reciprocal ST depression.';
+      o.hl = { st: stL, rec: recL }; o.hlKey = 'Red lead names: ST elevation. Blue lead names: reciprocal ST depression.';
       drawFig(f);
       box.querySelectorAll('.leadmap div').forEach(d => { const l = d.dataset.l; d.classList.toggle('st', stL.includes(l)); d.classList.toggle('rec', recL.includes(l)); d.setAttribute('aria-label', `${l}: ${stL.includes(l) ? 'ST elevation' : recL.includes(l) ? 'reciprocal ST depression' : 'no ST change'}`); d.setAttribute('role', 'img'); });
       box.querySelectorAll('.terrbtns button').forEach(b => { const t = TERRS[+b.dataset.t]; const s2 = typeof t.site === 'string' ? t.site : t.site[o.dom]; b.setAttribute('aria-pressed', String(st.tb != null ? +b.dataset.t === st.tb : s2 === o.site && !b.parentElement.querySelector(`button[data-t][aria-pressed="true"]`))); });
@@ -2481,14 +2480,14 @@ const CH = [
 <h3>Method 1, the quick method: leads I and aVF</h3>
 <div class="tbl"><table><tr><th>Lead I</th><th>aVF</th><th>Axis</th></tr><tr><td>Positive</td><td>Positive</td><td>Normal (0° to +90°)</td></tr><tr><td>Positive</td><td>Negative</td><td><b>Check lead II:</b> positive means still normal (0° to −30°); negative means left axis deviation</td></tr><tr><td>Negative</td><td>Positive</td><td>Right axis deviation</td></tr><tr><td>Negative</td><td>Negative</td><td>Extreme (northwest) axis</td></tr></table></div>
 <p>"Positive" means the QRS is more up than down overall: add the height of the R wave and subtract the depths of the Q and S waves. Lead I tells you left or right; aVF tells you up or down. Together they give the quadrant, and lead II splits the upper-left quadrant at −30°.</p>
-<p>Work through each example below. Leads I and aVF are boxed in red and lead II in blue, and the steps are written out under the wheel.</p>
+<p>Work through each example below. The labels of leads I and aVF are in red and lead II in blue, and the steps are written out under the wheel.</p>
 <div data-fig="0"></div>
 <h3>Method 2, the isoelectric lead: getting within about 15°</h3>
 <ol><li>Find the limb lead whose QRS is <b>equiphasic</b>: the positive deflection (R wave) is as tall as the negative deflections (Q and S waves) are deep, so they add up to zero. That is the isoelectric lead. Its QRS is <b>not</b> necessarily small: the R and S can each be large, they just cancel out.</li>
 <li>The axis is at right angles to it. On the hexaxial wheel the lead at right angles is always another limb lead: <b>I and aVF</b>, <b>II and aVL</b>, <b>III and aVR</b> are the perpendicular pairs.</li>
 <li>Look at that perpendicular lead. If its QRS is positive the axis points towards its positive pole; if negative, the axis points the opposite way.</li></ol>
 <p>Why does a lead at right angles show both an R and an S? During the QRS the electrical vector does not stay pointing one way: it sweeps round in a loop. A lead at right angles to the <i>average</i> direction sees the loop come towards it first and then go away (or the reverse), so it records an R and an S of equal size. Its net area is zero, even though each wave can be several millimetres.</p>
-<p>If no lead is truly equiphasic, the axis lies between the two candidate answers, closer to the perpendicular of the lead whose net (R minus Q and S) is nearest zero. In the examples below the isoelectric lead is boxed in red and its perpendicular partner in blue.</p>
+<p>If no lead is truly equiphasic, the axis lies between the two candidate answers, closer to the perpendicular of the lead whose net (R minus Q and S) is nearest zero. In the examples below the isoelectric lead is labelled in red and its perpendicular partner in blue.</p>
 <div data-fig="1"></div>
 <h3>Try it: turn the axis wheel</h3>
 <p>Grab the red axis line (or its knob) and rotate it around the wheel, or focus the wheel and use the arrow keys. The limb leads change as you turn it, and both methods are worked out live beside the wheel. The wheels in the worked examples above turn the same way.</p>
@@ -2915,7 +2914,7 @@ ${svtSVG()}
   { type: '12', title: 'P waves in II and V1', closeup: 'atria', opts: [
     { label: 'Normal', p: 'normal', set: { noise: 0, wander: 0 }, hl: { st: ['II','V1'] }, note: 'Small, rounded P in II; in V1 a small positive then a small negative part.' },
     { label: 'Right atrial enlargement', p: 'rae', set: { noise: 0, wander: 0 }, hl: { st: ['II','III','aVF','V1'] }, note: 'Tall, peaked P in II (and III, aVF) with a normal duration. In this model the V1 change is small; in patients the first, positive part of the P in V1 is often prominent.' },
-    { label: 'Left atrial enlargement', p: 'lae', set: { noise: 0, wander: 0 }, hl: { st: ['II','V1'] }, note: 'Broad, notched P in II (the two red dots mark the peaks) and a deep, wide negative second half in V1 (boxed).' }] },
+    { label: 'Left atrial enlargement', p: 'lae', set: { noise: 0, wander: 0 }, hl: { st: ['II','V1'] }, note: 'Broad, notched P in II (the two red dots mark the peaks) and a deep, wide negative second half in V1.' }] },
   { type: '12', title: 'Right ventricular hypertrophy', opts: [
     { label: 'RVH', p: 'rvh', hl: { st: ['V1'], rec: ['V5','V6','I'] }, note: 'Red: dominant R wave in V1 with T inversion. Blue: deep S waves in V5–V6 and a negative lead I (right axis deviation).' },
     { label: 'Normal (compare)', p: 'normal' }] }],
@@ -3007,8 +3006,8 @@ ${svtSVG()}
     { label: 'Evolved posterior MI', p: 'stemi_post', stage: 'evolved', extra: true, hl: { st: ['V1','V2'], rec: ['V7','V8','V9'] }, hlKey: 'Red: tall R waves in V1–V2. Blue: Q waves and T inversion in V7–V9.', note: 'Later the posterior wall loses its electrical activity: tall, broad R waves appear in V1–V2. Flipped, they become the Q waves of an old infarct.' },
     { label: 'Inferoposterior STEMI', p: 'stemi_infpost', stage: 'acute', extra: true, hl: { st: ['II','III','aVF','V7','V8','V9'], rec: ['V1','V2','V3'] }, note: 'The commonest setting: inferior ST elevation plus the posterior mirror image in V1–V3.' }] },
   { type: '12', title: 'Wellens syndrome', closeup: 'leads', closeTitle: 'Close-up of V2 and V3', closeLeads: [{ n: 'V2', t: 'V2' }, { n: 'V3', t: 'V3' }], opts: [
-    { label: 'Type A (biphasic)', p: 'wellens', stage: 'A', hl: { rec: ['V2','V3'] }, hlKey: 'Boxed: V2–V3.', note: 'Biphasic T waves in V2–V3: up first, then down. Little or no ST elevation and normal R waves.' },
-    { label: 'Type B (deep inversion)', p: 'wellens', stage: 'B', hl: { rec: ['V2','V3'] }, hlKey: 'Boxed: V2–V3.', note: 'Deep, symmetrical T inversion in V2–V3 (and here V1–V6).' },
+    { label: 'Type A (biphasic)', p: 'wellens', stage: 'A', hl: { rec: ['V2','V3'] }, hlKey: 'Look at V2–V3 (blue labels).', note: 'Biphasic T waves in V2–V3: up first, then down. Little or no ST elevation and normal R waves.' },
+    { label: 'Type B (deep inversion)', p: 'wellens', stage: 'B', hl: { rec: ['V2','V3'] }, hlKey: 'Look at V2–V3 (blue labels).', note: 'Deep, symmetrical T inversion in V2–V3 (and here V1–V6).' },
     { label: 'Normal (compare)', p: 'normal', note: 'Normal upright T waves in V2–V3 for comparison.' }] }],
   terr: true,
   quiz: [

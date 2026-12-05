@@ -1747,6 +1747,24 @@ signal = function(sim, t, li, opts){
   const add = [LA - RA, LL - RA, LL - LA, RA - (LA + LL)/2, LA - (RA + LL)/2, LL - (RA + LA)/2];
   return y + (li < 6 ? add[li] : -WCT);
 };
+/* artefact: skeletal-muscle (EMG) tremor from each limb electrode, and LVAD electromagnetic interference */
+const signalArt = signal;
+const EMG_F = [[13.9, 0.3], [23.1, 1.7], [31.7, 4.2], [41.3, 2.6], [57.1, 5.3], [19.3, 0.9]];
+signal = function(sim, t, li, opts){
+  let y = signalArt(sim, t, li, opts);
+  const p = sim.p || {};
+  if (p.emg){
+    const e = (ph) => { const env = Math.pow(0.55 + 0.45*Math.sin(2*Math.PI*0.53*t + ph) * Math.sin(2*Math.PI*0.21*t + 2*ph), 2); let n = 0; for (const [f0, q] of EMG_F) n += Math.sin(2*Math.PI*f0*(1 + 0.03*ph)*t + q*ph + q); return p.emg*env*n/2.2; };
+    const RA = e(1), LA = e(2.3), LL = e(3.7)*0.6, WCT = (RA + LA + LL)/3;
+    const add = [LA - RA, LL - RA, LL - LA, RA - (LA + LL)/2, LA - (RA + LL)/2, LL - (RA + LA)/2];
+    y += li < 6 ? add[li] : -WCT + 0.25*e(5 + li);
+  }
+  if (p.lvad){ // continuous-flow pump: high-frequency sinusoidal interference, largest in the leads over the pump (V2–V4, inferior leads)
+    const W = [0.06, 0.13, 0.08, -0.09, -0.02, 0.1, 0.12, 0.26, 0.3, 0.24, 0.13, 0.06, 0.08, 0.05, 0.04, 0.03][li] || 0;
+    y += p.lvad*W*(Math.sin(2*Math.PI*37*t) + 0.35*Math.sin(2*Math.PI*74*t + 0.8))*(0.85 + 0.15*Math.sin(2*Math.PI*0.4*t));
+  }
+  return y;
+};
 /* rate-related ST depression in re-entrant SVT (with ST elevation in aVR), so a fast T wave does not read as ST elevation */
 const SVT_ST = [-0.06, -0.15, -0.09, 0.11, 0.01, -0.12, 0.04, -0.05, -0.11, -0.16, -0.16, -0.12, 0.04, -0.07, -0.06, -0.05];
 const signalSt = signal;
@@ -2402,7 +2420,8 @@ const CH = [
     { type: '12', live: true, title: 'Artefact that mimics arrhythmia', opts: [
       { label: 'Clean recording', r: 'sinus', set: { noise: 5, wander: 5 }, note: 'Sinus rhythm with a clean baseline, for comparison.' },
       { label: 'Loose electrode', r: 'sinus', set: { wander: 100, noise: 40 }, note: 'Large wandering baseline: a poorly stuck or moving electrode. The QRS complexes are still there, at the normal rate.' },
-      { label: 'Muscle tremor', r: 'sinus', set: { noise: 120 }, note: 'Fine, fast, irregular noise from muscle activity (cold, anxiety, shivering). Ask the patient to relax and rest their arms.' },
+      { label: 'Muscle tremor', r: 'sinus', set: { emg: 0.16 }, note: 'Fast, irregular, fuzzy noise from skeletal muscle (cold, shivering, anxiety, a tense patient holding themselves up). It comes and goes in bursts and is worst in the limb leads, because it comes from the arm and leg electrodes; the QRS complexes keep marching through underneath at a normal rate. Keep the patient warm, let them rest their arms on the bed, and repeat.' },
+      { label: 'LVAD interference', r: 'sinus', set: { rate: 82, lvad: 1 }, note: 'A continuous-flow left ventricular assist device (LVAD) spins its rotor thousands of times a minute and emits electromagnetic interference: a fine, regular, high-frequency oscillation, largest in the leads over the pump (V2–V4 and the inferior leads). It can mimic flutter waves or VF, but the QRS complexes are unchanged. Patients with an LVAD may have no palpable pulse, so judge them by perfusion and the device readings, not by a pulse or a single lead.' },
       { label: 'Movement ("toothbrush VT")', r: 'sinus', set: { tremor: { hz: 6, RA: 0.45 } }, note: 'Rhythmic arm movement makes large regular waves at about 360 /min that look like VT on a monitor. Clues: the patient is well, the narrow QRS complexes march through at their normal rate, and lead III (which does not use the right arm) is clean.' }] }],
   quiz: [
     { q: 'An irregularly irregular narrow-complex rhythm with no visible P waves is most likely:', c: ['Sinus arrhythmia', 'Atrial fibrillation', 'Atrial flutter with 2:1 block', 'Junctional rhythm'], a: 1, why: 'No P waves plus an irregularly irregular rhythm is atrial fibrillation. Sinus arrhythmia has normal P waves.' },

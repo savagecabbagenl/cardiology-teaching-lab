@@ -146,6 +146,33 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .sv .sdot{ fill:var(--accent); stroke:var(--surface); stroke-width:1.2; filter:drop-shadow(0 0 3px var(--accent)); }
 .sv text.xs{ font-size:9.5px; } .sv .xx{ stroke-width:2.6; }
 @media (prefers-reduced-motion: reduce){ .sv .mov{ display:none; } }
+.lplace .lmwrap{ padding:6px 10px 0; }
+.lmsvg{ width:100%; max-width:820px; display:block; margin:0 auto; font-family:var(--font-body); }
+.lmsvg .sk{ fill:var(--surface-2); stroke:var(--muted); stroke-width:1.2; }
+.lmsvg .limb{ fill:none; stroke:var(--muted); stroke-width:28; stroke-linecap:round; stroke-linejoin:round; }
+.lmsvg .limb.leg{ stroke-width:36; }
+.lmsvg .limb.in{ stroke:var(--surface-2); stroke-width:25.6; } .lmsvg .limb.in.leg{ stroke-width:33.6; }
+.lmsvg .bone{ fill:none; stroke:var(--muted); stroke-width:1.3; opacity:.65; }
+.lmsvg .stern{ fill:var(--surface); }
+.lmsvg .rib{ fill:none; stroke:var(--muted); stroke-width:1; opacity:.45; }
+.lmsvg .spine{ stroke:var(--muted); stroke-width:2; opacity:.6; }
+.lmsvg .hrt{ fill:var(--accent-soft); stroke:var(--accent); stroke-width:1; opacity:.55; }
+.lmsvg .lmk line{ stroke:var(--info); stroke-width:1; stroke-dasharray:3 3; opacity:.7; }
+.lmsvg .lmk text{ font-size:8.5px; fill:var(--info); }
+.lmsvg .lmk text.ics{ font-size:8px; }
+.lmsvg.nolm .lmk{ display:none; }
+.lmsvg .ttl{ font-size:11px; fill:var(--muted); font-weight:600; }
+.lmsvg .el{ cursor:pointer; outline:none; }
+.lmsvg .el circle:first-child{ stroke:var(--fg); stroke-width:1.3; }
+.lmsvg .el text{ font-size:9.5px; font-weight:700; fill:var(--fg); paint-order:stroke; stroke:var(--surface); stroke-width:3px; }
+.lmsvg .el.on circle:first-child, .lmsvg .el:focus-visible circle:first-child{ stroke:var(--focus); stroke-width:3; }
+.lmsvg .el.ghost{ opacity:.3; pointer-events:none; } .lmsvg .el.ghost circle:first-child{ stroke-dasharray:2 2; }
+.lmsvg .el.done{ pointer-events:none; opacity:.85; } .lmsvg .el.done.miss text{ fill:var(--accent); }
+.lmsvg .el.ans{ pointer-events:none; }
+.lmsvg.quizzing{ cursor:crosshair; }
+.lmsvg .qok{ fill:none; stroke:var(--ok); stroke-width:3; } .lmsvg .qbad{ fill:none; stroke:var(--accent); stroke-width:3; } .lmsvg .qln{ stroke:var(--accent); stroke-width:1.5; stroke-dasharray:4 3; }
+.lminfo .ok{ color:var(--ok); } .lminfo .bad{ color:var(--accent); } .lminfo .muted{ color:var(--muted); }
+.lplace .qbtn{ font-weight:600; border-color:var(--accent); }
 .heartbox{ background:var(--mon-bg); display:flex; flex-wrap:wrap; gap:6px 18px; align-items:center; padding:8px 14px 12px; border-top:1px solid #163128; }
 .heartbox canvas{ flex:1 1 300px; max-width:540px; display:block; }
 .heartbox .hcap{ flex:1 1 220px; color:var(--mon-text); font:500 12.5px/1.55 var(--font-mono); }
@@ -1777,6 +1804,169 @@ function stByLead(f){
   for (const l of [...GRID.flat(), ...EXTRA]){ const li = LI[l], b = signal(f.sim, v.t - 0.012, li); out[l] = (signal(f.sim, v.t + v.m.D + 0.04, li) - b)*10; }
   return out;
 }
+/* ---------- electrode placement: body diagram, explore modes and a placement quiz ---------- */
+const LM = (() => {
+  const C = 150, B = 470; // front and back midlines
+  const icsY = (n, dx) => 83 + 22*n + 0.0022*dx*dx; // centre of an intercostal space, sloping down laterally
+  const y4 = icsY(4, 12), y5 = icsY(5, 48);
+  const P = {
+    V1: [C - 12, y4], V2: [C + 12, y4], V4: [C + 48, y5], V5: [C + 80, y5], V6: [C + 97, y5],
+    V4R: [C - 48, y5], V5R: [C - 80, y5], V6R: [C - 97, y5],
+    V7: [B - 88, y5], V8: [B - 54, y5], V9: [B - 20, y5],
+    RA: [17, 262], LA: [283, 262], RL: [122, 498], LL: [178, 498],
+  };
+  P.V3 = [(P.V2[0] + P.V4[0])/2, (P.V2[1] + P.V4[1])/2]; P.V3R = [(P.V1[0] + P.V4R[0])/2, (P.V1[1] + P.V4R[1])/2];
+  const COL = {
+    iec: { RA: ['#d62828', 'R'], LA: ['#f2c80f', 'L'], LL: ['#2a9d4b', 'F'], RL: ['#111', 'N'], V1: ['#d62828', 'C1'], V2: ['#f2c80f', 'C2'], V3: ['#2a9d4b', 'C3'], V4: ['#8a5a2b', 'C4'], V5: ['#111', 'C5'], V6: ['#7b3fb5', 'C6'] },
+    aha: { RA: ['#ffffff', 'RA'], LA: ['#111', 'LA'], LL: ['#d62828', 'LL'], RL: ['#2a9d4b', 'RL'], V1: ['#d62828', 'V1'], V2: ['#f2c80f', 'V2'], V3: ['#2a9d4b', 'V3'], V4: ['#2b6cd6', 'V4'], V5: ['#f08a24', 'V5'], V6: ['#7b3fb5', 'V6'] },
+  };
+  const INFO = {
+    V1: ['4th intercostal space, right sternal edge.', 'Septum and right ventricle.'],
+    V2: ['4th intercostal space, left sternal edge.', 'Septum. Find the angle of Louis (2nd rib), then count down to the 4th space.'],
+    V3: ['Halfway between V2 and V4.', 'Anterior wall. Place V4 first, then V3.'],
+    V4: ['5th intercostal space, midclavicular line.', 'Anterior wall, near the apex. In women, under the breast.'],
+    V5: ['Anterior axillary line, level with V4 (a horizontal line, not the 5th space).', 'Lateral wall.'],
+    V6: ['Midaxillary line, level with V4 and V5.', 'Lateral wall.'],
+    V3R: ['Halfway between V1 and V4R.', 'Right ventricle.'],
+    V4R: ['5th intercostal space, right midclavicular line: the mirror image of V4.', 'Right ventricle. ST elevation of 1 mm or more in V4R in an inferior STEMI means right ventricular infarction (proximal RCA).'],
+    V5R: ['Right anterior axillary line, level with V4R.', 'Right ventricle.'],
+    V6R: ['Right midaxillary line, level with V4R.', 'Right ventricle.'],
+    V7: ['Left posterior axillary line, level with V6.', 'Posterior wall.'],
+    V8: ['Below the tip of the left scapula, level with V6.', 'Posterior wall. Posterior ST elevation of 0.5 mm or more is significant (smaller than anterior because the electrode is further from the heart).'],
+    V9: ['Left paraspinal border, level with V6.', 'Posterior wall.'],
+    RA: ['Right arm: wrist or upper arm, away from bone.', 'Forms leads I, II and aVR with the others.'],
+    LA: ['Left arm: wrist or upper arm.', 'Forms leads I, III and aVL.'],
+    LL: ['Left leg: ankle or lower leg (or the lower abdomen in Mason–Likar placement for monitoring and exercise tests).', 'Forms leads II, III and aVF.'],
+    RL: ['Right leg: ankle or lower leg.', 'Ground (neutral) electrode: no lead uses it.'],
+  };
+  const NAME = { RA: 'right arm (RA)', LA: 'left arm (LA)', LL: 'left leg (LL)', RL: 'right leg (RL)' };
+  const SETS = {
+    std: { label: 'Standard 12-lead', els: ['RA', 'LA', 'LL', 'RL', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6'], ghost: [],
+      text: 'Ten electrodes give twelve leads: the four limb electrodes make the six limb leads, and each chest electrode is one chest lead. Click any electrode for where it goes and what it sees.' },
+    l15: { label: '15-lead', els: ['RA', 'LA', 'LL', 'RL', 'V1', 'V2', 'V3', 'V4R', 'V8', 'V9'], ghost: ['V4', 'V5', 'V6'], moved: { V4R: 'V4', V8: 'V5', V9: 'V6' },
+      text: 'After the standard 12-lead, <b>move</b> three electrodes and record again: V4 to V4R (right ventricle), V5 to V8 and V6 to V9 (posterior wall, level with V6). The machine still labels them V4, V5 and V6, so relabel the printout. Faded circles show where they came from.' },
+    post: { label: 'Posterior (V7–V9)', els: ['RA', 'LA', 'LL', 'RL', 'V1', 'V2', 'V3', 'V7', 'V8', 'V9'], ghost: ['V4', 'V5', 'V6'], moved: { V7: 'V4', V8: 'V5', V9: 'V6' },
+      text: 'For suspected posterior MI (ST depression in V1–V3): move V4–V6 round the back to V7, V8 and V9, all level with V6. The patient can lie on their right side or sit forward.' },
+    right: { label: 'Right-sided', els: ['RA', 'LA', 'LL', 'RL', 'V1', 'V2', 'V3R', 'V4R', 'V5R', 'V6R'], ghost: ['V3', 'V4', 'V5', 'V6'], moved: { V3R: 'V3', V4R: 'V4', V5R: 'V5', V6R: 'V6' },
+      text: 'A right-sided ECG mirrors the chest electrodes onto the right chest. V4R is the most useful: in an inferior STEMI, ST elevation there means right ventricular involvement, so avoid nitrates and give fluids for hypotension.' },
+  };
+  const QPOOL = ['V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'RA', 'LA', 'LL', 'RL', 'V4R', 'V7', 'V8', 'V9', 'V3R'];
+  return { C, B, icsY, P, COL, INFO, NAME, SETS, QPOOL };
+})();
+function leadBodySVG(){
+  const { C, B, icsY } = LM;
+  const body = (cx, back) => {
+    const T = `M${cx-14} 76 L${cx+14} 76 Q${cx+70} 80 ${cx+92} 98 Q${cx+103} 110 ${cx+100} 135 L${cx+95} 235 Q${cx+80} 280 ${cx+88} 330 L${cx-88} 330 Q${cx-80} 280 ${cx-95} 235 L${cx-100} 135 Q${cx-103} 110 ${cx-92} 98 Q${cx-70} 80 ${cx-14} 76 Z`;
+    let s = `<g class="bd">`;
+    for (const c of ['limb', 'limb in']){
+      s += `<polyline points="${cx-88},100 ${cx-125},190 ${cx-140},275" class="${c}"/><polyline points="${cx+88},100 ${cx+125},190 ${cx+140},275" class="${c}"/>`;
+      s += `<polyline points="${cx-27},325 ${cx-28},505" class="${c} leg"/><polyline points="${cx+27},325 ${cx+28},505" class="${c} leg"/>`;
+    }
+    s += `<circle cx="${cx-142}" cy="${288}" r="9" class="sk"/><circle cx="${cx+142}" cy="${288}" r="9" class="sk"/>`;
+    s += `<path d="${T}" class="sk"/><rect x="${cx-12}" y="56" width="24" height="26" class="sk"/><circle cx="${cx}" cy="36" r="26" class="sk"/>`;
+    if (!back){
+      s += `<path class="hrt" d="M140 150 Q118 160 126 195 Q148 224 207 210 Q216 175 188 152 Q166 140 140 150 Z"/>`;
+      s += `<path class="bone" d="M${C-8} 88 L${C-78} 84 M${C+8} 88 L${C+78} 84"/>`; // clavicles
+      for (let n = 1; n <= 7; n++){ for (const sg of [-1, 1]){ const pts = []; for (let dx = 12; dx <= (n < 7 ? 96 : 70); dx += 6) pts.push(`${C + sg*dx},${(icsY(n, dx) - 11).toFixed(1)}`); s += `<polyline class="rib" points="${pts.join(' ')}"/>`; } }
+      s += `<rect x="${C-11}" y="86" width="22" height="128" rx="6" class="bone stern"/><path class="bone" d="M${C-11} ${icsY(2, 0) - 11} h22"/>`;
+    } else {
+      s += `<path class="hrt" d="M${B-5} 150 Q${B-25} 160 ${B-17} 195 Q${B+5} 224 ${B+64} 210 Q${B+73} 175 ${B+45} 152 Q${B+23} 140 ${B-5} 150 Z" transform="translate(${2*B} 0) scale(-1 1)"/>`;
+      s += `<path class="bone" d="M${B-18} 108 L${B-74} 98 Q${B-72} 150 ${B-54} 188 Q${B-30} 150 ${B-18} 108 Z M${B+18} 108 L${B+74} 98 Q${B+72} 150 ${B+54} 188 Q${B+30} 150 ${B+18} 108 Z"/>`;
+      s += `<line class="spine" x1="${B}" y1="70" x2="${B}" y2="320"/>`;
+      for (let y = 80; y < 320; y += 13) s += `<line class="bone" x1="${B-5}" y1="${y}" x2="${B+5}" y2="${y}"/>`;
+    }
+    return s + `</g>`;
+  };
+  let lm = `<g class="lmk">`;
+  for (const [x, t] of [[C - 48, 'MCL'], [C + 48, 'MCL'], [C + 80, 'AAL'], [C + 97, 'MAL'], [C - 80, 'AAL'], [C - 97, 'MAL']]) lm += `<line x1="${x}" y1="100" x2="${x}" y2="${t === 'MAL' ? 262 : 250}"/><text x="${x}" y="${t === 'MAL' ? 273 : 261}" text-anchor="middle">${t}</text>`;
+  for (let n = 1; n <= 6; n++) lm += `<text x="${C - 64}" y="${(icsY(n, 64) + 3).toFixed(1)}" text-anchor="middle" class="ics">${n}</text>`;
+  lm += `<text x="${C + 15}" y="${icsY(2, 0) - 13}" class="ics">angle of Louis (2nd rib)</text><text x="${C - 64}" y="${icsY(1, 64) - 14}" text-anchor="middle" class="ics">space</text>`;
+  for (const [x, t] of [[B - 88, 'PAL'], [B - 54, 'scapular'], [B - 20, 'paraspinal']]) lm += `<line x1="${x}" y1="160" x2="${x}" y2="250"/><text x="${x}" y="262" text-anchor="middle">${t}</text>`;
+  lm += `<text x="${B - 54}" y="182" text-anchor="middle" class="ics">tip of scapula</text></g>`;
+  return `<svg class="lmsvg" viewBox="-8 -4 636 552" role="img" aria-label="Front and back of a body showing where ECG electrodes are placed">
+    <text x="${C}" y="540" text-anchor="middle" class="ttl">Front (patient's right on your left)</text><text x="${B}" y="540" text-anchor="middle" class="ttl">Back (patient's left on your left)</text>
+    ${body(C, false)}${body(B, true)}${lm}<g class="els"></g><g class="qz"></g></svg>`;
+}
+function makeLeadMap(){
+  const el = document.createElement('div'); el.className = 'fig lplace';
+  const st = { set: 'std', cs: 'aha', lm: true, sel: null, quiz: null };
+  el.innerHTML = `<div class="fig-head"><h4>Where the electrodes go</h4><label><input type="checkbox" class="lmk-t" checked> Landmarks</label><label>Cable colours <select class="cs"><option value="aha">AHA (North America)</option><option value="iec">IEC (Europe, UK)</option></select></label></div>
+    <div class="opts" role="group" aria-label="Electrode sets">${Object.entries(LM.SETS).map(([k, s]) => `<button type="button" data-s="${k}">${s.label}</button>`).join('')}<button type="button" data-s="quiz" class="qbtn">Quiz me: place the electrodes</button></div>
+    <div class="lmwrap">${leadBodySVG()}</div><div class="caption lminfo" aria-live="polite"></div>`;
+  const svg = $('svg', el), gE = $('.els', el), gQ = $('.qz', el), info = $('.lminfo', el);
+  const colOf = (k) => { const base = k.replace(/R$/, '').replace(/^V[789]$/, ''); const m = (LM.SETS[st.set] && LM.SETS[st.set].moved) || {}; const src = m[k] || (LM.COL.aha[k] ? k : null); return LM.COL[st.cs][src || 'V5'] || ['#999', k]; };
+  const dot = (k, x, y, cls, lab, col) => {
+    const dark = ['#111', '#2b6cd6', '#7b3fb5', '#8a5a2b', '#d62828', '#2a9d4b'].includes(col[0]);
+    const above = /^V[1-3]$|^V3R$/.test(k) ? -12 : 19;
+    return `<g class="el ${cls || ''}" data-k="${k}" tabindex="0" role="button" aria-label="${k}"><circle cx="${x}" cy="${y}" r="7.5" fill="${col[0]}"/><circle cx="${x}" cy="${y}" r="2.2" fill="${dark ? '#fff' : '#333'}"/><text x="${x}" y="${y + above}" text-anchor="middle">${lab || k}</text></g>`;
+  };
+  function renderExplore(){
+    const S = LM.SETS[st.set]; let s = '';
+    for (const k of S.ghost) s += dot(k, LM.P[k][0], LM.P[k][1], 'ghost', k, LM.COL[st.cs][k]);
+    for (const k of S.els){ const [x, y] = LM.P[k]; const lab = /^(RA|LA|LL|RL)$/.test(k) ? LM.COL[st.cs][k][1] : k; s += dot(k, x, y, st.sel === k ? 'on' : '', lab + (S.moved && S.moved[k] ? ` (was ${S.moved[k]})` : ''), /^(RA|LA|LL|RL)$/.test(k) ? LM.COL[st.cs][k] : colOf(k)); }
+    gE.innerHTML = s; gQ.innerHTML = '';
+    const k = st.sel;
+    info.innerHTML = `<p style="margin:0">${S.text}</p>` + (k ? `<p style="margin:8px 0 0"><b>${LM.NAME[k] || k}:</b> ${LM.INFO[k][0]} <span class="muted">${LM.INFO[k][1]}</span></p>` : '');
+    gE.querySelectorAll('.el:not(.ghost)').forEach(g => { const go = () => { st.sel = g.dataset.k; renderExplore(); }; g.addEventListener('click', go); g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } }); });
+  }
+  // ----- quiz -----
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function startQuiz(){
+    const must = ['V1', 'V2', 'V4', 'V6'], rest = shuffle(LM.QPOOL.filter(k => !must.includes(k))).slice(0, 6);
+    st.quiz = { q: shuffle(must.concat(rest)), i: 0, score: 0, done: [], wait: false }; renderQuiz();
+  }
+  function describe(x, y){ // where the student actually clicked, in landmark terms
+    const { C, B, icsY } = LM;
+    if (x > 320){
+      if (y < 140 || y > 260) return 'away from the level of V6';
+      const dx = B - x; const side = dx > 0 ? 'left' : 'right';
+      const line = Math.abs(dx) < 34 ? 'beside the spine' : Math.abs(dx) < 72 ? 'over the scapula' : 'near the posterior axillary line';
+      return `on the patient's ${side} back, ${line}`;
+    }
+    if (x < 45 || x > 255 || y > 330) return y > 330 ? 'on a leg' : 'on an arm';
+    const dx = x - C, side = dx < 0 ? 'right' : 'left', ad = Math.abs(dx);
+    const n = Math.round((y - 83 - 0.0022*ad*ad)/22);
+    const line = ad < 22 ? 'at the sternal edge' : ad < 64 ? 'near the midclavicular line' : ad < 89 ? 'near the anterior axillary line' : 'near the midaxillary line';
+    return n >= 1 && n <= 7 ? `in the patient's ${side} ${['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th'][n]} intercostal space, ${line}` : `on the patient's ${side} ${y < 92 ? 'shoulder' : 'abdomen'}`;
+  }
+  function renderQuiz(){
+    const Q = st.quiz, k = Q.q[Q.i]; let s = '';
+    for (const d of Q.done) s += dot(d.k, LM.P[d.k][0], LM.P[d.k][1], d.ok ? 'done' : 'done miss', /^(RA|LA|LL|RL)$/.test(d.k) ? LM.COL[st.cs][d.k][1] : d.k, /^(RA|LA|LL|RL)$/.test(d.k) ? LM.COL[st.cs][d.k] : (LM.COL[st.cs][d.k.replace(/R$/, '')] || ['#888']));
+    gE.innerHTML = s; gQ.innerHTML = '';
+    if (Q.i >= Q.q.length){
+      info.innerHTML = `<p style="margin:0"><b>You placed ${Q.score} of ${Q.q.length} correctly.</b> ${Q.score >= 9 ? 'Excellent.' : Q.score >= 7 ? 'Good: review the ones in red.' : 'Count the spaces from the angle of Louis and try again.'}</p><p style="margin:8px 0 0"><button type="button" class="btn again">Try another 10</button></p>`;
+      $('.again', info).addEventListener('click', startQuiz); return;
+    }
+    const nm = /^(RA|LA|LL|RL)$/.test(k) ? `the <b>${LM.NAME[k]}</b> electrode (${st.cs === 'aha' ? 'AHA' : 'IEC'} colour: ${LM.COL[st.cs][k][1]})` : `<b>${k}</b>`;
+    info.innerHTML = `<p style="margin:0">Question ${Q.i + 1} of ${Q.q.length} · score ${Q.score}. Click on the body where you would place ${nm}.${/^V[789]$/.test(k) ? ' (Use the back view.)' : ''}</p>`;
+  }
+  function answer(x, y){
+    const Q = st.quiz; if (!Q || Q.wait || Q.i >= Q.q.length) return;
+    const k = Q.q[Q.i], [tx, ty] = LM.P[k], limb = /^(RA|LA|LL|RL)$/.test(k);
+    const d = Math.hypot(x - tx, y - ty), ok = d <= (limb ? 48 : 11);
+    Q.wait = true; if (ok) Q.score++;
+    Q.done.push({ k, ok });
+    gQ.innerHTML = `<circle cx="${x}" cy="${y}" r="6" class="${ok ? 'qok' : 'qbad'}"/>` + (ok ? '' : `<line x1="${x}" y1="${y}" x2="${tx}" y2="${ty}" class="qln"/>`) + dot(k, tx, ty, 'ans', limb ? LM.COL[st.cs][k][1] : k, limb ? LM.COL[st.cs][k] : (LM.COL[st.cs][k.replace(/R$/, '')] || ['#888']));
+    info.innerHTML = `<p style="margin:0">${ok ? '<b class="ok">Correct.</b>' : `<b class="bad">Not quite.</b> You placed it ${describe(x, y)}.`} <b>${LM.NAME[k] || k}</b>: ${LM.INFO[k][0]}${limb && ok ? ' Anywhere along the limb is acceptable; the wrist or ankle is conventional.' : ''}</p><p style="margin:8px 0 0"><button type="button" class="btn primary nxt">${Q.i + 1 < Q.q.length ? 'Next electrode' : 'See score'}</button></p>`;
+    $('.nxt', info).addEventListener('click', () => { Q.i++; Q.wait = false; renderQuiz(); });
+    $('.nxt', info).focus({ preventScroll: true });
+  }
+  svg.addEventListener('click', (e) => {
+    if (st.set !== 'quiz') return;
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    answer(p.x, p.y);
+  });
+  function setMode(k){
+    st.set = k; st.sel = null;
+    el.querySelectorAll('.opts button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === k)));
+    svg.classList.toggle('quizzing', k === 'quiz');
+    if (k === 'quiz') startQuiz(); else { st.quiz = null; renderExplore(); }
+  }
+  el.querySelectorAll('.opts button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.s)));
+  $('.lmk-t', el).addEventListener('change', (e) => { svg.classList.toggle('nolm', !e.target.checked); });
+  $('.cs', el).addEventListener('change', (e) => { st.cs = e.target.value; if (st.set === 'quiz') renderQuiz(); else renderExplore(); });
+  return { el, init(){ setMode('std'); } };
+}
 function makeTerritories(){
   const box = document.createElement('div');
   const keys = Object.keys(SITES), opts = [], idx = {};
@@ -1961,14 +2151,16 @@ const CH = [
 <p>The step at the start of each row is the <b>calibration mark</b>: 10 mm tall means 1 mV. Always check it, and the paper speed, before measuring anything. A tracing recorded at 50 mm/s or 5 mm/mV gives wrong measurements if you do not notice it.</p>
 <h3>What changing the settings does</h3>
 <ul><li><b>Paper speed 50 mm/s:</b> everything is stretched sideways to twice the width. Each small square is now 20 ms, the heart rate looks half as fast, and the PR, QRS and QT look twice as long. Used to see fine detail such as P waves in a fast rhythm.</li><li><b>Paper speed 12.5 mm/s:</b> squashed to half the width, so each small square is 80 ms and the rate looks doubled. Used for long rhythm recordings.</li><li><b>Gain 20 mm/mV:</b> every wave is twice as tall, which helps with small complexes (for example in obesity or a pericardial effusion) but can make normal voltages look like hypertrophy.</li><li><b>Gain 5 mm/mV:</b> every wave is half as tall. Machines often switch to this automatically when complexes are very large, so a half-height calibration step is a warning that voltages are bigger than they look.</li></ul>
-<p>Try each setting on the ECG below and use the calipers: the time in milliseconds stays the same, only the number of squares changes.</p>
+<p>Try each setting on the ECG below (the tabs show each one, or use the Paper speed and Gain menus) and use the calipers: the time in milliseconds stays the same, only the number of squares changes.</p>
 <h3>The 15-lead ECG</h3>
 <p>The standard 12 leads have no direct view of the right ventricle or the back of the left ventricle. A <b>15-lead ECG</b> looks at both. On most machines it is not three extra cables: after the standard 12-lead you <b>move three of the chest electrodes</b> and record a second tracing. Usually V4 goes to <b>V4R</b> (5th intercostal space, right midclavicular line) for the right ventricle, and V5 and V6 go to <b>V8</b> (tip of the left scapula) and <b>V9</b> (between the scapula and the spine), level with V6, for the posterior wall. Some teams use V7–V9 or V3R–V4R instead. Record it in an inferior STEMI, or when V1–V3 show ST depression that could be a posterior MI. The machine still prints those channels as V4, V5 and V6, so relabel the tracing by hand. The toggle above shows that second tracing.</p>
 <h3>Limb leads look at the frontal plane</h3>
 <p>Four electrodes on the limbs (right leg is only the ground) give six leads that look at the heart from the front, like the face of a clock: <b>I, II, III, aVR, aVL and aVF</b>.</p>
 <h3>Chest leads look at the horizontal plane</h3>
 <ul><li><b>V1:</b> 4th intercostal space, right sternal edge. <b>V2:</b> 4th intercostal space, left sternal edge.</li><li><b>V3:</b> midway between V2 and V4. <b>V4:</b> 5th intercostal space, midclavicular line.</li><li><b>V5:</b> anterior axillary line, level with V4. <b>V6:</b> midaxillary line, level with V4.</li></ul>
-<div class="key"><b>Recording a good ECG</b><ul><li>Check the patient's identity, explain the test and expose the chest; ask them to lie still and relaxed, arms resting.</li><li>Prepare the skin if needed: clean, dry, and shave or clip hair where an electrode will go.</li><li><b>Limb electrodes</b> go on the arms and legs (wrists and ankles, or the upper arms and lower torso when needed), away from bone and big muscles: red right arm, yellow left arm, green left leg, black right leg (IEC colours; AHA colours differ).</li><li>Place the chest electrodes by counting rib spaces, not by eye. In women, place V4–V6 under the breast, not on it.</li><li>Check speed (25 mm/s) and gain (10 mm/mV) before printing; record any symptoms and the time on the tracing.</li></ul></div>
+<div data-leadmap></div>
+<p>Use the buttons to compare the standard 12-lead with the 15-lead, posterior and right-sided placements, then press <b>Quiz me</b> and place each electrode yourself. The commonest real-world errors are V1 and V2 placed too high (in the 2nd or 3rd space), which can mimic an old septal infarct, and V5 and V6 following the curve of the 5th space instead of staying level with V4.</p>
+<div class="key"><b>Recording a good ECG</b><ul><li>Check the patient's identity, explain the test and expose the chest; ask them to lie still and relaxed, arms resting.</li><li>Prepare the skin if needed: clean, dry, and shave or clip hair where an electrode will go.</li><li><b>Limb electrodes</b> go on the arms and legs (wrists and ankles, or the upper arms and lower torso when needed), away from bone and big muscles: in North America (AHA colours) white right arm, black left arm, red left leg, green right leg ("white on right, smoke over fire"); in Europe and the UK (IEC) red right arm, yellow left arm, green left leg, black right leg.</li><li>Place the chest electrodes by counting rib spaces, not by eye. In women, place V4–V6 under the breast, not on it.</li><li>Check speed (25 mm/s) and gain (10 mm/mV) before printing; record any symptoms and the time on the tracing.</li></ul></div>
 <h3>Which leads look where</h3>
 <div class="tbl"><table><tr><th>Wall</th><th>Leads</th></tr><tr><td>Inferior</td><td>II, III, aVF</td></tr><tr><td>High lateral</td><td>I, aVL</td></tr><tr><td>Low lateral</td><td>V5, V6</td></tr><tr><td>Septal</td><td>V1, V2</td></tr><tr><td>Anterior</td><td>V3, V4</td></tr><tr><td>Right ventricle</td><td>V1, V4R (right-sided leads)</td></tr><tr><td>Posterior</td><td>No direct view; mirror image in V1–V3, direct view in V7–V9</td></tr></table></div>
 <p>aVR looks into the cavity of the heart from the right shoulder, so in a normal ECG almost everything in aVR points down.</p>
@@ -1976,7 +2168,12 @@ const CH = [
 <div data-fig="0"></div>`,
   figs: [{ type: '12', title: 'Standard 12-lead layout', paperCtrls: true, opts: [
     { label: 'Normal ECG', p: 'normal', note: 'At the standard 25 mm/s and 10 mm/mV: four columns of 2.5 s each (I–III, aVR–aVF, V1–V3, V4–V6) and a 10 s lead II rhythm strip along the bottom. Note the upright P, QRS and T in II, everything negative in aVR, and the R wave growing from V1 to V6.' },
-    { label: 'Arm leads swapped', p: 'lara', note: 'Left and right arm electrodes swapped: lead I is completely inverted (P, QRS and T) and aVR looks upright, but the chest leads are normal. Repeat the ECG before diagnosing anything.' }] }],
+    { label: 'Arm leads swapped', p: 'lara', note: 'Left and right arm electrodes swapped: lead I is completely inverted (P, QRS and T) and aVR looks upright, but the chest leads are normal. Repeat the ECG before diagnosing anything.' },
+    { label: 'Paper speed 50 mm/s', p: 'normal', paper: [50, 10], note: 'The same normal heart recorded at 50 mm/s. Everything is twice as wide: the R–R interval covers twice as many squares, so the rate looks like about 38 instead of 75, and the PR, QRS and QT look twice as long. Each strip now holds only 1.25 s. Check the speed printed at the bottom before measuring.' },
+    { label: 'Paper speed 12.5 mm/s', p: 'normal', paper: [12.5, 10], note: 'Recorded at 12.5 mm/s: everything is squashed to half the width. The rate looks doubled (about 150) and every interval looks half as long. Useful for long rhythm recordings, misleading on a 12-lead.' },
+    { label: 'Gain 20 mm/mV', p: 'normal', paper: [25, 20], note: 'Double gain: the calibration step is 20 mm tall and every wave is twice as tall. Normal voltages now meet the voltage criteria for LVH. Timing is unchanged.' },
+    { label: 'Gain 5 mm/mV', p: 'normal', paper: [25, 5], note: 'Half gain: the calibration step is only 5 mm tall and every wave is half as tall. Machines switch to this automatically when complexes are very large, so a half-height step means the real voltages are double what they look.' }],
+    onSelect: (f) => { const [sp, gn] = f.opt.paper || [25, 10]; f.speed = sp; f.gain = gn; const a = $('.spd', f.el), b = $('.gn', f.el); if (a) a.value = String(sp); if (b) b.value = String(gn); f.rebuild(); } }],
   quiz: [
     { q: 'At 25 mm/s, how long is one small square?', c: ['20 ms', '40 ms', '100 ms', '200 ms'], a: 1, why: '25 mm per second means 1 mm = 1/25 s = 40 ms. A large square is 200 ms.' },
     { q: 'An ECG is accidentally recorded at 50 mm/s. What happens to the apparent heart rate and QRS width?', c: ['Rate looks doubled, QRS looks narrower', 'Rate looks halved, QRS looks wider', 'Both unchanged', 'Only the voltages change'], a: 1, why: 'At 50 mm/s each beat is spread over twice as much paper, so R–R intervals look twice as long (rate halved) and every interval looks twice as wide.' },
@@ -2867,6 +3064,7 @@ function show(id, scroll){
     const w = c.mystery ? mysteryFig() : makeFig(c.figs[n]);
     ph.replaceWith(w.el); inits.push(w.init);
   });
+  const lmp = sec.querySelector('[data-leadmap]'); if (lmp){ const w = makeLeadMap(); lmp.replaceWith(w.el); inits.push(w.init); }
   const tp = sec.querySelector('[data-terr]'); if (tp){ const w = makeTerritories(); tp.replaceWith(w.el); inits.push(w.init); }
   glossify(sec);
   if (i < CH.findIndex(x => x.id === 'rhythm')) sec.querySelectorAll('.lad').forEach(x => { x.parentElement.hidden = true; });

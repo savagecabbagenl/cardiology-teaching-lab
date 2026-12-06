@@ -1,5 +1,5 @@
 // Offline support: every page is cached on first visit, pages refresh from the network when online.
-const VERSION = 'ctl-v43';
+const VERSION = 'ctl-v44';
 const PRECACHE = [
   "./",
   "index.html",

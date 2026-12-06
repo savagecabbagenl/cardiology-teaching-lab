@@ -160,7 +160,6 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .dpath .blkbar{ stroke:var(--fg); stroke-width:5; stroke-linecap:round; } .dpath .colx{ fill:none; stroke:var(--accent); stroke-width:2; }
 .dpath .strip{ fill:var(--surface-2); stroke:var(--line); } .dpath .ecg{ fill:none; stroke:var(--fg); stroke-width:1.5; stroke-linejoin:round; } .dpath .cur{ stroke:var(--accent); stroke-width:1.5; opacity:.8; }
 .dpath .fig-head button{ font:inherit; font-size:12.5px; padding:3px 10px; border-radius:6px; border:1px solid var(--ctl-line); background:var(--surface); color:var(--fg); cursor:pointer; min-height:28px; }
-.dpath .ring{ fill:var(--muted); opacity:.35; } .dpath .apw{ fill:none; stroke:var(--ladder-ap); stroke-width:3.4; stroke-linecap:round; opacity:.75; } .dpath svg text.apt{ fill:var(--ladder-ap); }
 .dpath .dpstat{ min-height:3.2em; padding:6px 14px 0; } .dpath .dpnote{ padding:0 14px 10px; color:var(--muted); }
 .lplace .lmwrap{ padding:6px 10px 0; }
 .lmsvg{ width:100%; max-width:820px; display:block; margin:0 auto; font-family:var(--font-body); }
@@ -2361,68 +2360,6 @@ function makeDualPath(){
       note: 'Uncommon (about 10%). A long-RP tachycardia: the differential is atrial tachycardia and PJRT (a slowly conducting accessory pathway).' },
   ] });
 }
-/* AVRT: AV node and His bundle in the middle, an accessory pathway crossing the AV ring on the right (viewBox -40 0 440 446) */
-function makeAvrtFig(){
-  const { rev, pl } = PF;
-  const NODE = [[150, 66], [150, 112]], HIS = [[150, 112], [150, 196]], LB = [[150, 196], [104, 296]], RB = [[150, 196], [196, 296]];
-  const AP = [[292, 66], [292, 296]];
-  const SIN = [[92, 44], [150, 50], [150, 66]], SINAP = [[92, 44], [150, 50], [292, 50], [292, 66]];
-  const PAC = [[236, 44], [150, 50], [150, 66]], PACAP = [[236, 44], [292, 50], [292, 66]];
-  const RETA = [[292, 66], [292, 50], [150, 50], [70, 44]], RETN = [[292, 50], [150, 50], [150, 66]];
-  const VAP = [[196, 296], [292, 296]];                         // ventricular muscle from the bundle branches to the pathway
-  const VPRE = [[292, 296], [292, 318], [60, 318]];             // muscle-to-muscle spread from the pathway insertion
-  const VUP = [[292, 296], [196, 296]], UPH = [[196, 296], [150, 196], [150, 112]], UPN = [[150, 112], [150, 66]], RETN2 = [[150, 66], [150, 50], [292, 50], [292, 66]];
-  const fire = (s, p, a, b) => s.seg.push({ p, a, b });
-  const NOD = 100, HV = 60, APT = 30, MUS = 40, AT = 40;
-  const down = (s, tn, d) => { fire(s, NODE, tn, tn + (d || NOD)); const th = tn + (d || NOD); fire(s, HIS, th, th + 25); fire(s, LB, th + 25, th + HV); fire(s, RB, th + 25, th + HV); return th + HV; };
-  const sinusWPW = (s, t) => {
-    fire(s, SIN, t, t + AT); fire(s, SINAP, t, t + AT + 20); s.atr.push(t + 5); s.P.push([t + 40, 1]);
-    const ta = t + AT + 20; fire(s, AP, ta, ta + APT); s.ref.push({ k: 'AP', a: ta, b: ta + 420 });
-    const tins = ta + APT; fire(s, VPRE, tins, tins + 140); s.ven.push(tins);
-    const tv = down(s, t + AT, 60); s.ref.push({ k: 'N', a: t + AT, b: t + AT + 300 });
-    s.Q.push([tv + 22, 'pre', tv + 22 - tins]);
-    return tv;
-  };
-  const lap = (s, tn, end) => { // orthodromic laps from a node entry time; returns nothing
-    let t = tn;
-    while (t < end){ const tv = down(s, t, 90); s.ven.push(tv); s.Q.push(tv + 22); s.ref.push({ k: 'N', a: t, b: t + 240 });
-      fire(s, VAP, tv, tv + MUS); const tu = tv + MUS; fire(s, rev(AP), tu, tu + APT); s.ref.push({ k: 'AP', a: tu, b: tu + 300 });
-      const tt = tu + APT; fire(s, RETA, tt, tt + 50); fire(s, RETN, tt, tt + 40); s.atr.push(tt + 5); s.P.push([tt + 30, -1]); t = tt + 40; }
-  };
-  return pathwayPlayer({
-    title: 'Accessory pathway: how AVRT works',
-    aria: 'Schematic with the atria at the top, the ventricles at the bottom and the insulating AV ring between them. The AV node and His bundle cross the ring in the middle; an accessory pathway crosses it on the right. A lead II rhythm strip is underneath. The impulse is animated travelling round the circuit.',
-    refPaths: { N: NODE, AP }, refLab: { N: [176, 80], AP: [300, 180] },
-    staticSVG: `<rect class="band at" x="40" y="22" width="280" height="28" rx="8"/><text x="50" y="17" class="sm mut">Atria</text>
-    <rect class="ring" x="30" y="150" width="300" height="12" rx="4"/><text x="36" y="146" class="sm mut">AV ring (insulating)</text>
-    <polyline class="pw" points="${pl(SIN.slice(1))}"/><ellipse class="nd" cx="150" cy="89" rx="20" ry="26"/><polyline class="pw" points="${pl(NODE)}"/>
-    <polyline class="pw" points="${pl(HIS)}"/><polyline class="pw bb" points="${pl(LB)}"/><polyline class="pw bb" points="${pl(RB)}"/>
-    <polyline class="apw" points="${pl([[292, 50], ...AP, [292, 318]])}"/>
-    <line class="ld" x1="128" y1="89" x2="60" y2="89"/><text x="56" y="86" text-anchor="end" class="b">AV node</text><text x="56" y="100" text-anchor="end" class="sm mut">slows the impulse</text>
-    <text x="158" y="188" class="sm mut">His bundle</text>
-    <text x="304" y="214" class="b apt">Accessory</text><text x="304" y="228" class="b apt">pathway</text><text x="304" y="244" class="sm mut">fast, no delay</text>
-    <rect class="band vn" x="40" y="296" width="280" height="30" rx="8"/><text x="170" y="341" text-anchor="middle" class="sm mut">Ventricles</text>`,
-    scripts: [
-    { label: 'Sinus beat (WPW)', period: 900, build(s){ sinusWPW(s, 0);
-        s.msg.push([0, 'A sinus impulse spreads across the atria to the AV node <b>and</b> to the accessory pathway.'], [55, 'The pathway has no delay: it reaches the ventricles first and starts activating them slowly, muscle to muscle. That early slur is the <b>delta wave</b>, and the PR is short.'], [140, 'Meanwhile the impulse clears the AV node and races down the His–Purkinje system, catching up: the QRS is a <b>fusion</b> of the two.']); },
-      note: 'The WPW pattern: short PR, delta wave, slightly wide QRS. If the pathway only conducts backwards (a <b>concealed</b> pathway), this beat looks normal, but orthodromic AVRT can still happen.' },
-    { label: 'Early PAC starts AVRT', period: 1600, build(s){ sinusWPW(s, 0);
-        const tp = 330; fire(s, PAC, tp, tp + AT); fire(s, PACAP, tp, tp + 25); s.atr.push(tp + 5); s.P.push([tp + 40, 0.8]);
-        s.blk.push({ p: AP, at: 0.06, a: tp + 25, b: tp + 450, lx: -12, an: 'end' });
-        lap(s, tp + AT, 1560);
-        s.msg.push([0, 'A normal pre-excited sinus beat.'], [330, 'An <b>early atrial ectopic (PAC)</b> arrives…'], [355, '…the accessory pathway is still refractory: <b>blocked</b>. The AV node has recovered, so the impulse goes down it.'], [470, 'Only the normal route is used: <b>no delta wave</b>, a narrow QRS.'], [530, 'The impulse travels through the ventricles to the pathway, which has now recovered, and goes <b>back up it</b> to the atria.'], [620, 'The atria are activated late (retrograde P in the ST segment) and the impulse re-enters the AV node: <b>orthodromic AVRT</b>.']); },
-      note: 'Usually started by a PAC (or a PVC) that finds one limb of the circuit refractory and the other ready.' },
-    { label: 'Orthodromic AVRT', period: 1040, build(s){ lap(s, 0, 1000);
-        s.msg.push([0, 'Down the AV node, through the ventricles, <b>back up the accessory pathway</b>, across the atria and into the node again. The QRS is narrow (no delta wave), and the retrograde P sits clearly in the ST segment because the impulse must cross the ventricles first: a short RP, but over 70 ms.']); },
-      note: 'About 95% of AVRT. The AV node is part of the circuit, so adenosine or a vagal manoeuvre stops it. Ablating the pathway cures it.' },
-    { label: 'Antidromic AVRT', period: 1040, build(s){ for (let k = 0; k < 4; k++){ const t = k*260;
-        fire(s, AP, t, t + APT); s.ref.push({ k: 'AP', a: t, b: t + 240 }); fire(s, VPRE, t + APT, t + APT + 140); s.ven.push(t + APT); s.Q.push([t + APT + 55, 'full']);
-        fire(s, VUP, t + APT, t + APT + MUS); fire(s, UPH, t + APT + MUS, t + APT + MUS + 50); fire(s, UPN, t + APT + MUS + 50, t + APT + MUS + 130); s.ref.push({ k: 'N', a: t + APT + MUS + 50, b: t + APT + MUS + 290 });
-        const tt = t + APT + MUS + 130; fire(s, RETN2, tt, tt + 50); s.atr.push(tt + 5); s.P.push([tt + 30, -1]); }
-        s.msg.push([0, 'The circuit the other way round: <b>down the accessory pathway</b>, so the whole ventricle is activated muscle to muscle from the pathway (fully pre-excited, broad QRS), then back up the His bundle and AV node to the atria.']); },
-      note: 'Rare (under 5%). A regular broad-complex tachycardia that looks like VT: if in doubt, treat it as VT.' },
-  ] });
-}
 function ladderSVG(){
   const T = [20, 60, 120, 160], ln = (x1, y1, x2, y2, c, d) => `<line class="p ${c || ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"${d ? ' stroke-dasharray="4 3"' : ''}/>`;
   const bar = (x, y) => `<line class="p blk" x1="${x-7}" y1="${y}" x2="${x+7}" y2="${y}"/>`, dot = (x, y) => `<circle cx="${x}" cy="${y}" r="3.6" class="dot"/>`;
@@ -2901,7 +2838,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <li>Commoner in women; often first appears in young adults. Patients may feel pounding in the neck (atria contracting against closed valves) and pass a lot of urine afterwards.</li></ul>
 <h3>AVRT: AV re-entry using an accessory pathway (about 30%)</h3>
 <p>An <b>accessory pathway</b> is an extra strand of muscle crossing the insulating AV ring. It conducts fast and has no decremental delay.</p>
-<div data-avrt></div>
+<div data-fig="1"></div>
 <ul><li>If it also conducts forwards in sinus rhythm, the ventricles are activated early through it: a <b>short PR and a delta wave</b>. That is the WPW pattern (Wolff–Parkinson–White syndrome once there are arrhythmias). If it only conducts backwards it is <b>concealed</b> and the resting ECG is normal.</li>
 <li><b>Orthodromic AVRT</b> (about 95%): down the AV node, through the ventricles, back up the accessory pathway. The QRS is narrow, and because the impulse has to travel through the ventricles before reaching the atria, the retrograde P wave sits clearly <b>in the ST segment</b> (RP over 70 ms). The delta wave disappears during the tachycardia.</li>
 <li><b>Antidromic AVRT</b>: down the pathway, back up the node. The QRS is broad and fully pre-excited; it looks like VT and should be treated as such if in doubt.</li></ul>
@@ -2930,7 +2867,11 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { label: 'WPW in sinus rhythm', r: 'sinus', p: 'wpw', acts: [], note: 'The same patient between attacks if the pathway conducts forwards: short PR, delta wave (slurred QRS upstroke) and a broad QRS. Ladder: the amber dashed line is the accessory pathway.', site: 'Each sinus impulse reaches the ventricles early through the accessory pathway, then also through the AV node: the QRS is a fusion of the two.' },
     { label: 'Sinus tachycardia', r: 'sinus', set: { rate: 135 }, note: 'Regular, with a normal P wave before every QRS. Rate usually under 150 and changes gradually, not abruptly.' },
     { label: 'Flutter 2:1', r: 'flutter', note: 'Regular at 150 /min: can look like AVNRT. Give adenosine and watch the sawtooth appear while the node is blocked.', site: 'The flutter wave circles the right atrium. The AV node only lets every second one through.' },
-    { label: 'AF, fast', r: 'af', set: { avnERP: 220 }, note: 'Irregularly irregular. Adenosine slows it briefly and shows the f waves; it does not convert AF.' }] }],
+    { label: 'AF, fast', r: 'af', set: { avnERP: 220 }, note: 'Irregularly irregular. Adenosine slows it briefly and shows the f waves; it does not convert AF.' }] },
+    { type: '12', live: true, ladder: true, heart: true, tspeed: 0.5, acts: ['vagal', 'aden'], title: 'AVRT: the accessory pathway in the circuit', opts: [
+    { label: 'WPW in sinus rhythm', r: 'sinus', p: 'wpw', acts: [], note: 'Short PR, delta wave and a slightly broad QRS: the accessory pathway (amber) reaches the ventricles before the AV node lets the impulse through, then the normal route catches up (fusion). A concealed pathway only conducts backwards, so this ECG would look normal.', site: 'Watch the impulse cross the accessory pathway early and start activating the ventricle muscle to muscle, while the normal route is still held up in the AV node.' },
+    { label: 'Orthodromic AVRT', r: 'avrt', note: 'Regular narrow complexes at 195 /min. No delta wave during the tachycardia. The inverted retrograde P sits in the ST segment of II, III and aVF, clearly separate from the QRS (RP over 70 ms).', site: 'Down the AV node and His bundle, through the ventricles, back up the accessory pathway, across the atria and into the node again. Try adenosine: the node is part of the circuit, so it stops.' },
+    { label: 'Antidromic AVRT', r: 'avrta', note: 'Regular broad complexes at 190 /min: every QRS is fully pre-excited through the accessory pathway and can look exactly like VT. If in doubt, treat as VT.', site: 'Down the accessory pathway, through the ventricles muscle to muscle, back up the His bundle and AV node to the atria.' }] }],
   quiz: [
     { q: 'Regular narrow-complex tachycardia at 190 /min; a small r′ in V1 that is absent in sinus rhythm. Most likely?', c: ['Sinus tachycardia', 'Typical AVNRT', 'Atrial flutter 2:1', 'Orthodromic AVRT'], a: 1, why: 'In typical AVNRT the retrograde P occurs at the same time as the end of the QRS, creating a pseudo-r′ in V1.' },
     { q: 'After 12 mg adenosine the ventricular rate drops for 5 seconds, showing regular sawtooth waves at 300 /min, then returns to 150 /min. Diagnosis?', c: ['AVNRT', 'Atrial flutter with 2:1 block', 'VT', 'AVRT'], a: 1, why: 'Adenosine blocked the AV node but the atrial circuit carried on, revealing the flutter waves. An AV-node-dependent tachycardia would have stopped.' },
@@ -2959,6 +2900,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <p>A history of myocardial infarction, heart failure or cardiomyopathy makes VT much more likely, whatever the ECG.</p>
 <h3>Broad-complex tachycardia at the bedside: a step-by-step approach</h3>
 <ol class="steps"><li><b>Is there a pulse, and is the patient stable?</b> No pulse: arrest algorithm. Shock, syncope, chest pain or heart failure: synchronised cardioversion now.</li>
+<li><b>Is it real?</b> <b>Artefact</b> can look exactly like VT on a monitor: tremor, shivering, brushing teeth, chest physiotherapy or a loose electrode ("toothbrush VT"). Clues: the patient is well with a normal pulse, normal QRS complexes keep marching through the "tachycardia" at the underlying rate, and some leads are clean (lead III when the movement is in the right arm). Look at the patient before you shock.</li>
 <li><b>Regular or irregular?</b> Regular: treat as VT. Irregular: think of AF with bundle branch block, <b>pre-excited AF</b> (very fast, varying QRS width; avoid AV-node blockers and amiodarone) or polymorphic VT (chapter 12).</li>
 <li><b>Compare with an old ECG.</b> The same QRS shape in sinus rhythm (a known bundle branch block) makes SVT with aberration more likely; a new shape favours VT.</li>
 <li><b>Look for other causes of a broad QRS:</b> <b>hyperkalaemia</b> (check a blood gas for potassium), <b>sodium-channel blocker poisoning</b> such as tricyclic antidepressants (terminal R in aVR), a <b>paced rhythm</b> (look for spikes), and antidromic AVRT (chapter 10).</li>
@@ -2972,7 +2914,8 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { label: 'Slower VT (130 /min)', r: 'vt', set: { vrate: 130 }, note: 'At slower rates there is more time between beats, so dissociated P waves and capture beats are easier to see.' },
     { label: 'Pre-excited AF (irregular)', r: 'af', p: 'wpw', set: { avnERP: 320, apERP: 180, vERP: 170 }, note: 'Irregular, very fast and broad, with QRS width varying beat to beat: AF conducting down an accessory pathway. Do not give adenosine, AV-node blockers or amiodarone: cardiovert, or give procainamide.' },
     { label: 'SVT with LBBB (compare)', r: 'avnrt', p: 'lbbb', set: { vrate: 170 }, note: 'A supraventricular tachycardia conducted with left bundle branch block: broad and regular, but with a typical LBBB shape, a normal-looking axis and no AV dissociation. Even so, when in doubt treat as VT. Try adenosine here and on the VT: only this one stops.' },
-    { label: 'AIVR', r: 'aivr', note: 'Accelerated idioventricular rhythm: a ventricular rhythm at 50–110 /min, often after reperfusion. Usually benign; not true VT.' }] }],
+    { label: 'AIVR', r: 'aivr', note: 'Accelerated idioventricular rhythm: a ventricular rhythm at 50–110 /min, often after reperfusion. Usually benign; not true VT.' },
+    { label: 'Artefact ("toothbrush VT")', r: 'sinus', acts: [], set: { tremor: { hz: 6, RA: 0.45 } }, note: 'Not a tachycardia at all: rhythmic right-arm movement makes large regular waves at about 360 /min that look like VT. Clues: the patient is well, the narrow QRS complexes march through at their normal rate (look between the waves), and lead III, which does not use the right arm, is clean.' }] }],
   quiz: [
     { q: 'A regular broad-complex tachycardia at 180 /min in a man with a previous MI. The most likely diagnosis is:', c: ['SVT with aberration', 'Ventricular tachycardia', 'Sinus tachycardia with BBB', 'Atrial flutter 2:1'], a: 1, why: 'After an MI, a regular broad-complex tachycardia is VT in the vast majority of cases. Treat it as VT.' },
     { q: 'Which finding most specifically supports VT in a broad-complex tachycardia?', c: ['Rate over 200', 'Capture or fusion beats', 'Left axis deviation', 'QRS of 130 ms'], a: 1, why: 'Capture and fusion beats show a separate sinus rhythm reaching the ventricles: the tachycardia must be ventricular.' },
@@ -3000,7 +2943,8 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { label: 'Torsades de pointes', r: 'tdp', note: 'Fast polymorphic VT whose QRS axis twists around the baseline, giving a spindle-shaped envelope.' },
     { label: 'Polymorphic VT, normal QT', r: 'tdp', set: { qtc: 420 }, note: 'During the arrhythmia it can look the same: the difference is the normal QT on the sinus beats before it. Think acute ischaemia.' },
     { label: 'Ventricular fibrillation', r: 'vf', note: 'No organised QRS at all: chaotic, irregular deflections. Cardiac arrest; defibrillate.' },
-    { label: 'Monomorphic VT (compare)', r: 'vt', note: 'Compare: every QRS the same shape.' }] }],
+    { label: 'Monomorphic VT (compare)', r: 'vt', note: 'Compare: every QRS the same shape.' },
+    { label: 'Artefact (compare)', r: 'sinus', acts: [], set: { emg: 0.3 }, note: 'Muscle tremor or movement can mimic polymorphic VT or VF on a monitor. Check the patient first: someone talking to you is not in VF. The real QRS complexes keep marching through the noise at a normal rate, and some leads are much cleaner than others.' }] }],
   quiz: [
     { q: 'Polymorphic VT with a QTc of 560 ms on the preceding sinus beats. First drug?', c: ['Amiodarone', 'IV magnesium', 'Adenosine', 'Sotalol'], a: 1, why: 'This is torsades de pointes. IV magnesium is first-line; amiodarone and sotalol prolong the QT further.' },
     { q: 'Polymorphic VT in a patient with chest pain and a normal QT before the episode suggests:', c: ['Congenital long QT', 'Acute myocardial ischaemia', 'Hypokalaemia', 'Digoxin toxicity'], a: 1, why: 'Polymorphic VT with a normal QT is most often due to acute ischaemia: treat the ischaemia urgently.' },
@@ -3392,7 +3336,6 @@ function show(id, scroll){
   });
   const lmp = sec.querySelector('[data-leadmap]'); if (lmp){ const w = makeLeadMap(); lmp.replaceWith(w.el); inits.push(w.init); }
   const dpp = sec.querySelector('[data-dualpath]'); if (dpp){ const w = makeDualPath(); dpp.replaceWith(w.el); inits.push(w.init); window.__dp = w; }
-  const avp = sec.querySelector('[data-avrt]'); if (avp){ const w = makeAvrtFig(); avp.replaceWith(w.el); inits.push(w.init); window.__av = w; }
   const tp = sec.querySelector('[data-terr]'); if (tp){ const w = makeTerritories(); tp.replaceWith(w.el); inits.push(w.init); }
   glossify(sec);
   if (i < CH.findIndex(x => x.id === 'rhythm')) sec.querySelectorAll('.lad').forEach(x => { x.parentElement.hidden = true; });

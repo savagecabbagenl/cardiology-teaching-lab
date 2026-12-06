@@ -53,6 +53,7 @@ header.top{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; mar
 .rail h2{ font-family:var(--font-head); font-weight:600; font-size:12px; letter-spacing:0.09em; text-transform:uppercase; color:var(--muted); margin:4px 8px 8px; }
 .rail ol{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; }
 .rail a{ display:flex; gap:8px; align-items:baseline; padding:6px 8px; border-radius:7px; color:var(--fg); text-decoration:none; font-size:14px; line-height:1.3; }
+.fig-head .ladhelp{ font-size:12px; color:var(--muted); margin-left:-8px; } .fig-head .ladhelp:hover{ color:var(--accent); } .chapter.appx .ladhelp{ display:none; }
 .rail a .n{ font-family:var(--font-mono); font-size:12px; color:var(--muted); min-width:1.6em; }
 .rail a .tick{ margin-left:auto; color:var(--ok); font-size:12px; visibility:hidden; }
 .rail a.done .tick{ visibility:visible; }
@@ -981,7 +982,7 @@ function makeFig(spec){
   const f = Object.assign({ el, cal: [], seed: 7, ladder: state.ladder, idx: 0 }, spec);
   f.opts = spec.opts || [{ label: spec.title }];
   const paper = spec.paperCtrls ? `<label>Paper speed <select class="spd"><option value="12.5">12.5 mm/s</option><option value="25" selected>25 mm/s</option><option value="50">50 mm/s</option></select></label><label>Gain <select class="gn"><option value="5">5 mm/mV</option><option value="10" selected>10 mm/mV</option><option value="20">20 mm/mV</option></select></label><label title="Second tracing with the V4–V6 electrodes moved to V4R, V8 and V9"><input type="checkbox" class="l15"> 15-lead</label>` : '';
-  el.innerHTML = `<div class="fig-head"><h4>${spec.title}</h4>${paper}<label><input type="checkbox" class="lad"> Ladder diagram</label></div>` +
+  el.innerHTML = `<div class="fig-head"><h4>${spec.title}</h4>${paper}<label><input type="checkbox" class="lad"> Ladder diagram</label><a class="ladhelp" href="#ladder" title="Appendix: how to read a ladder diagram">How to read it</a></div>` +
     (spec.matrix ? spec.matrix.map((m, gi) => `<div class="opts" role="group" aria-label="${m[0]}"><b style="font-size:13px;align-self:center;margin-right:4px">${m[0]}</b>${m[1].map((l, i) => `<button type="button" data-g="${gi}" data-v="${i}">${l}</button>`).join('')}</div>`).join('') : '') +
     (f.opts.length > 1 && !spec.hideOpts && !spec.matrix ? `<div class="opts" role="group" aria-label="Examples">${f.opts.map((o, i) => `<button type="button" data-i="${i}">${o.label}</button>`).join('')}</div>` : '') +
     `<div class="ctrls"></div>` + (spec.hex ? `<div class="side">${wheelSVG(spec.wheel)}<div class="axwork"></div></div>` : '') +
@@ -2403,7 +2404,7 @@ const CH = [
 <h3>Naming the bits of a QRS</h3>
 <ul><li><b>Q wave:</b> any downward deflection <em>before</em> the first upward one.</li><li><b>R wave:</b> the first upward deflection. A second one is <b>R′</b> (R prime).</li><li><b>S wave:</b> a downward deflection <em>after</em> an R wave.</li><li>Big waves get capital letters, small ones lower case: <span class="mono">qRs</span>, <span class="mono">rS</span>, <span class="mono">rsR′</span>. A complex that is entirely negative is called <b>QS</b>.</li></ul>
 <h3>The method this course builds</h3>
-<p>Experienced readers look at every ECG in the same order, so nothing is missed. Each chapter teaches one or more of these 10 steps; the numbered circles at the top of each chapter show where you are. Chapter 19 puts them together.</p>
+<p>Experienced readers look at every ECG in the same order, so nothing is missed. Each chapter teaches one or more of these 10 steps; the numbered circles at the top of each chapter show where you are. Chapter 18 puts them together.</p>
 <ol class="steps"><li><a href="#recording">Basics</a>: right patient, paper speed and calibration, old ECG to compare</li><li><a href="#rate">Rate</a></li><li><a href="#rhythm">Rhythm</a></li><li><a href="#axis">Axis</a></li><li><a href="#intervals">Intervals</a>: PR, QRS, QT</li><li><a href="#hypertrophy">P waves</a></li><li><a href="#bbb">QRS</a>: blocks, hypertrophy, Q waves</li><li><a href="#ischaemia">ST segments</a></li><li><a href="#misc">T and U waves</a></li><li><a href="#practice">Summary</a> in one line</li></ol>`,
   figs: [{ type: 'strip', title: 'One beat, labelled (4 s, enlarged)', annotate: true, secs: 4, opts: [{ label: 'Sinus rhythm', set: { rate: 66, noise: 0, wander: 0 } }] }],
   quiz: [
@@ -2528,7 +2529,7 @@ const CH = [
 <p>Bedside and ambulance monitors use 3 or 5 electrodes (right arm, left arm, left leg; a 5-lead set adds a right leg and one chest electrode) and usually show lead II, which shows P waves well. Monitors filter the signal more heavily than a 12-lead machine in diagnostic mode, which can distort the ST segment, so never judge ST elevation from a monitor: record a 12-lead ECG.</p>
 <p><b>Artefact</b> is the commonest cause of alarming-looking rhythms on telemetry. Clues: the patient is well; the patient's own QRS complexes can be seen marching through the "arrhythmia" at their normal rate; and the artefact is in some leads but not others. Brushing teeth, shivering, tremor, chest physiotherapy and loose electrodes can all mimic VT or VF.</p>
 <div data-fig="4"></div>
-<div class="tip"><b>Optional: the ladder diagram.</b> Each strip can show a ladder diagram: the atria (A), the AV junction (AV) and the ventricles (V) as three tiers, with each impulse as a line. It shows where each beat started and whether it got through. It is explained fully in chapter 17; you can ignore it until then.</div>`,
+<div class="tip"><b>Optional: the ladder diagram.</b> Each strip can show a ladder diagram: the atria (A), the AV junction (AV) and the ventricles (V) as three tiers, with each impulse as a line. It shows where each beat started and whether it got through. It is explained fully in the <a href="#ladder">appendix on ladder diagrams</a>, which you can read at any point; otherwise ignore it for now.</div>`,
   figs: [
     { type: '12', live: true, heart: true, title: 'Sinus rhythms and ectopic beats', opts: [
       { label: 'Sinus rhythm', r: 'sinus' }, { label: 'Sinus arrhythmia', r: 'sinus_arr' }, { label: 'PACs', r: 'sinus_pac' }, { label: 'PVCs (bigeminy)', r: 'sinus_pvc' }, { label: 'PVCs (occasional)', r: 'sinus', set: { pvc: 'occasional' } }, { label: 'Junctional rhythm', r: 'junctional' }] },
@@ -2909,7 +2910,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <ul><li><b>Ventricular tachycardia</b>: about 80% overall and over 90% after a myocardial infarction. Includes the idiopathic VTs of structurally normal hearts: <b>fascicular VT</b> (young patient, RBBB-like QRS of only 120–140 ms with left axis deviation; often mistaken for SVT with aberration; stops with IV verapamil) and <b>outflow-tract VT</b> (LBBB-like with an inferior axis).</li>
 <li><b>SVT with aberration</b>: any SVT (AVNRT, <b>orthodromic AVRT</b>, atrial tachycardia, flutter) conducted with a pre-existing or rate-related bundle branch block.</li>
 <li><b>Pre-excited tachycardia</b>: <b>antidromic AVRT</b>, or AF, flutter or atrial tachycardia conducted down an accessory pathway (pre-excited AF is irregular and very fast).</li>
-<li><b>Paced rhythms</b>: ventricular pacing tracking a fast atrial rhythm, or pacemaker-mediated tachycardia (chapter 18).</li>
+<li><b>Paced rhythms</b>: ventricular pacing tracking a fast atrial rhythm, or pacemaker-mediated tachycardia (chapter 17).</li>
 <li><b>Metabolic and drugs</b>: hyperkalaemia, and sodium-channel blockers such as tricyclic antidepressants or flecainide.</li>
 <li><b>Artefact</b>: tremor or rhythmic movement that mimics VT on a monitor.</li>
 <li>Irregular and changing shape: <b>polymorphic VT, torsades or VF</b> (chapter 12).</li></ul>
@@ -3171,44 +3172,6 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { q: 'Widespread concave ST elevation with PR depression and ST depression only in aVR suggests:', c: ['Inferior STEMI', 'Acute pericarditis', 'Hypokalaemia', 'Left main occlusion'], a: 1, why: 'Diffuse ST elevation crossing territories, PR depression and reciprocal change only in aVR favour pericarditis.' },
     {"q": "A patient on dialysis has this ECG. What is the most likely cause?", "c": ["Hyperkalaemia", "Hypercalcaemia", "Anterior STEMI", "Digoxin effect"], "a": 0, "why": "Tall, narrow, peaked T waves with flattened P waves and a widening QRS: hyperkalaemia. Give IV calcium and check potassium urgently.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "p": "hyperk", "sev": 7.5}]}} ] },
 
-{ id: 'ladder', t: 'Advanced: reading ladder diagrams', lede: 'A ladder diagram is a map of where each impulse started, where it went and where it stopped. Once you can read one, complex rhythms become logical.',
-  body: `
-<h3>The idea</h3>
-<p>The surface ECG shows when the atria and ventricles depolarise, but not what happens in between: the AV node and His bundle are too small to register. A ladder diagram, drawn under the strip on the same time scale, fills in the missing part. It was popularised by Sir Thomas Lewis in the 1920s and is still the clearest way to explain an arrhythmia.</p>
-<ul><li><b>Three tiers</b>: <b>A</b> (atria), <b>AV</b> (AV node and His bundle) and <b>V</b> (ventricles). Time runs left to right, exactly lined up with the ECG above.</li>
-<li><b>Each impulse is a line.</b> In A it starts at the onset of the P wave; in V it starts at the onset of the QRS. The line in the AV tier joins them.</li>
-<li><b>The slope is the speed.</b> A nearly vertical line means fast conduction; a flatter line means slow conduction. In the AV tier, the horizontal distance roughly follows the PR interval (strictly the PR runs from the start of the A tier to the start of the V tier), so first-degree block is a flatter line and Wenckebach is a line getting flatter beat by beat.</li>
-<li><b>A short bar across the end of a line</b> means the impulse was blocked there. Where the bar sits tells you the level of the block: high in the AV tier for the AV node, low for the His–Purkinje system.</li>
-<li><b>A dot</b> marks where an impulse started if it was not the sinus node: in A for a PAC, in AV for a junctional beat, in V for a PVC or VT. Lines run away from the dot in both directions.</li>
-<li><b>Lines going up</b> (from V towards A) show retrograde conduction. A <b>dashed line that ends in a bar</b> is concealed conduction: the impulse got partway into the AV node, made it refractory, but did not reach the other side. You only know it happened from its effect on the next beat.</li></ul>
-${ladderSVG()}
-<h3>How to draw one yourself</h3>
-<ol class="steps">
-<li>Mark every P wave you can find in the A tier (check that they are evenly spaced using calipers; look for hidden ones in T waves).</li>
-<li>Mark every QRS in the V tier. Use a dot for any QRS that looks different from the conducted ones.</li>
-<li>Join each P to the QRS it caused, if any. A constant short PR suggests conduction; a PR that changes randomly means the two are unrelated.</li>
-<li>For each P that did not conduct, draw a short line into the AV tier ending in a bar.</li>
-<li>Check that the result obeys the physiology: no tissue conducts twice within its refractory period, and every impulse has one origin.</li></ol>
-<p>In this course, every live strip can show its ladder (tick <b>Ladder diagram</b>), drawn from the same model that makes the ECG. Abbreviations on the ladder: <b>C</b> capture beat, <b>F</b> fusion beat, <b>ab</b> aberrant conduction; amber lines are accessory pathways or pacing.</p>
-<div data-fig="0"></div>
-<div class="tip"><b>Read each one before looking at the explanation.</b> Cover the strip, look only at the ladder, and say what the rhythm is. Then do the reverse: look at the strip and predict the ladder.</div>`,
-  figs: [{ type: '12', live: true, ladder: true, heart: true, tspeed: 0.5, title: 'Ladder diagrams, worked examples', opts: [
-    { label: 'Sinus rhythm', r: 'sinus', note: 'Every A line is followed by a steep AV line and a V line: one impulse, same path, every beat.' },
-    { label: '1st-degree block', r: 'avb1', note: 'The AV line is flatter: slow conduction through the node, but every impulse gets through. The number next to it is the PR in ms.' },
-    { label: 'Wenckebach', r: 'mobitz1', note: 'The AV line gets flatter with each beat until one ends in a bar high in the AV tier (block in the AV node). After the pause the first AV line is steep again.' },
-    { label: 'Mobitz II', r: 'mobitz2', note: 'All AV lines have the same slope. Then one P is blocked with no warning, and the bar sits low in the AV tier: block below the node.' },
-    { label: 'Complete block', r: 'chb', note: 'Every A line ends in a bar. The V tier has its own regular lines starting from dots in the junction: the escape rhythm. Atria and ventricles are dissociated.' },
-    { label: 'PACs', r: 'sinus_pac', note: 'Watch for a dot in the A tier: an early atrial beat. A very early one ends in a bar (non-conducted PAC) or conducts aberrantly (ab).' },
-    { label: 'PVC bigeminy', r: 'sinus_pvc', note: 'Dots in the V tier: each PVC starts in the ventricle. The dashed line going up ends in a bar: concealed retrograde conduction into the node, which is why the next sinus P is blocked and the pause is compensatory.' },
-    { label: 'Junctional rhythm', r: 'junctional', note: 'Dots in the AV tier: the impulse starts in the junction and goes both ways at once: down to the ventricles and up to the atria (a retrograde, inverted P).' },
-    { label: 'AVNRT', r: 'avnrt', note: 'A loop drawn entirely in the AV tier: a dashed line down (slow pathway) and a solid line up (fast pathway), with the atria and ventricles activated almost together.' },
-    { label: 'VT with captures', r: 'vt', set: { vrate: 130 }, note: 'Regular dots in the V tier (VT) while the A lines march on independently and mostly stop in the AV tier. Occasionally one gets through between VT beats: a capture beat (C).' },
-    { label: 'WPW', r: 'sinus', p: 'wpw', note: 'Two routes from A to V: the normal AV line and an amber dashed line for the accessory pathway, which arrives first. The QRS is a fusion of both.' }] }],
-  quiz: [
-    { q: 'On a ladder diagram, an AV-tier line that gets progressively flatter and then ends in a bar shows:', c: ['Mobitz II', 'Wenckebach (Mobitz I)', 'Complete heart block', 'A PVC'], a: 1, why: 'A flatter line means slower conduction: the PR lengthens until one impulse is blocked in the node.' },
-    { q: 'A dot in the V tier with a dashed line going up into the AV tier ending in a bar means:', c: ['A PAC with aberration', 'A PVC with concealed retrograde conduction', 'A junctional escape', 'A capture beat'], a: 1, why: 'The dot marks a ventricular origin. The impulse entered the AV node backwards but did not reach the atria (concealed conduction).' },
-    { q: 'Where is the block if the bar is low in the AV tier with constant PR intervals before it?', c: ['AV node', 'His–Purkinje system', 'Sinus node', 'Atria'], a: 1, why: 'A low bar means block below the node, typical of Mobitz II, which carries a risk of sudden complete block.' } ] },
-
 { id: 'pacing', t: 'Pacemakers and defibrillators', lede: 'A pacemaker is a timer that watches the heart and fills in missing beats. Understand the timers and every paced ECG makes sense.',
   body: `
 <h3>The parts</h3>
@@ -3331,11 +3294,49 @@ ${ladderSVG()}
 <p>Each mystery ECG is generated fresh. Work through the steps above, use the calipers and the measurement panel, then reveal the diagnosis. Press <b>New strip</b> for another one.</p>
 <div data-fig="0"></div>`,
   figs: [], mystery: true, quiz: [] },
+{ id: 'ladder', appendix: true, t: 'Appendix: reading ladder diagrams', lede: 'A ladder diagram is a map of where each impulse started, where it went and where it stopped. Once you can read one, complex rhythms become logical.',
+  body: `
+<h3>The idea</h3>
+<p>The surface ECG shows when the atria and ventricles depolarise, but not what happens in between: the AV node and His bundle are too small to register. A ladder diagram, drawn under the strip on the same time scale, fills in the missing part. It was popularised by Sir Thomas Lewis in the 1920s and is still the clearest way to explain an arrhythmia.</p>
+<ul><li><b>Three tiers</b>: <b>A</b> (atria), <b>AV</b> (AV node and His bundle) and <b>V</b> (ventricles). Time runs left to right, exactly lined up with the ECG above.</li>
+<li><b>Each impulse is a line.</b> In A it starts at the onset of the P wave; in V it starts at the onset of the QRS. The line in the AV tier joins them.</li>
+<li><b>The slope is the speed.</b> A nearly vertical line means fast conduction; a flatter line means slow conduction. In the AV tier, the horizontal distance roughly follows the PR interval (strictly the PR runs from the start of the A tier to the start of the V tier), so first-degree block is a flatter line and Wenckebach is a line getting flatter beat by beat.</li>
+<li><b>A short bar across the end of a line</b> means the impulse was blocked there. Where the bar sits tells you the level of the block: high in the AV tier for the AV node, low for the His–Purkinje system.</li>
+<li><b>A dot</b> marks where an impulse started if it was not the sinus node: in A for a PAC, in AV for a junctional beat, in V for a PVC or VT. Lines run away from the dot in both directions.</li>
+<li><b>Lines going up</b> (from V towards A) show retrograde conduction. A <b>dashed line that ends in a bar</b> is concealed conduction: the impulse got partway into the AV node, made it refractory, but did not reach the other side. You only know it happened from its effect on the next beat.</li></ul>
+${ladderSVG()}
+<h3>How to draw one yourself</h3>
+<ol class="steps">
+<li>Mark every P wave you can find in the A tier (check that they are evenly spaced using calipers; look for hidden ones in T waves).</li>
+<li>Mark every QRS in the V tier. Use a dot for any QRS that looks different from the conducted ones.</li>
+<li>Join each P to the QRS it caused, if any. A constant short PR suggests conduction; a PR that changes randomly means the two are unrelated.</li>
+<li>For each P that did not conduct, draw a short line into the AV tier ending in a bar.</li>
+<li>Check that the result obeys the physiology: no tissue conducts twice within its refractory period, and every impulse has one origin.</li></ol>
+<p>In this course, every live strip can show its ladder (tick <b>Ladder diagram</b>), drawn from the same model that makes the ECG. Abbreviations on the ladder: <b>C</b> capture beat, <b>F</b> fusion beat, <b>ab</b> aberrant conduction; amber lines are accessory pathways or pacing.</p>
+<div data-fig="0"></div>
+<div class="tip"><b>Read each one before looking at the explanation.</b> Cover the strip, look only at the ladder, and say what the rhythm is. Then do the reverse: look at the strip and predict the ladder.</div>`,
+  figs: [{ type: '12', live: true, ladder: true, heart: true, tspeed: 0.5, title: 'Ladder diagrams, worked examples', opts: [
+    { label: 'Sinus rhythm', r: 'sinus', note: 'Every A line is followed by a steep AV line and a V line: one impulse, same path, every beat.' },
+    { label: '1st-degree block', r: 'avb1', note: 'The AV line is flatter: slow conduction through the node, but every impulse gets through. The number next to it is the PR in ms.' },
+    { label: 'Wenckebach', r: 'mobitz1', note: 'The AV line gets flatter with each beat until one ends in a bar high in the AV tier (block in the AV node). After the pause the first AV line is steep again.' },
+    { label: 'Mobitz II', r: 'mobitz2', note: 'All AV lines have the same slope. Then one P is blocked with no warning, and the bar sits low in the AV tier: block below the node.' },
+    { label: 'Complete block', r: 'chb', note: 'Every A line ends in a bar. The V tier has its own regular lines starting from dots in the junction: the escape rhythm. Atria and ventricles are dissociated.' },
+    { label: 'PACs', r: 'sinus_pac', note: 'Watch for a dot in the A tier: an early atrial beat. A very early one ends in a bar (non-conducted PAC) or conducts aberrantly (ab).' },
+    { label: 'PVC bigeminy', r: 'sinus_pvc', note: 'Dots in the V tier: each PVC starts in the ventricle. The dashed line going up ends in a bar: concealed retrograde conduction into the node, which is why the next sinus P is blocked and the pause is compensatory.' },
+    { label: 'Junctional rhythm', r: 'junctional', note: 'Dots in the AV tier: the impulse starts in the junction and goes both ways at once: down to the ventricles and up to the atria (a retrograde, inverted P).' },
+    { label: 'AVNRT', r: 'avnrt', note: 'A loop drawn entirely in the AV tier: a dashed line down (slow pathway) and a solid line up (fast pathway), with the atria and ventricles activated almost together.' },
+    { label: 'VT with captures', r: 'vt', set: { vrate: 130 }, note: 'Regular dots in the V tier (VT) while the A lines march on independently and mostly stop in the AV tier. Occasionally one gets through between VT beats: a capture beat (C).' },
+    { label: 'WPW', r: 'sinus', p: 'wpw', note: 'Two routes from A to V: the normal AV line and an amber dashed line for the accessory pathway, which arrives first. The QRS is a fusion of both.' }] }],
+  quiz: [
+    { q: 'On a ladder diagram, an AV-tier line that gets progressively flatter and then ends in a bar shows:', c: ['Mobitz II', 'Wenckebach (Mobitz I)', 'Complete heart block', 'A PVC'], a: 1, why: 'A flatter line means slower conduction: the PR lengthens until one impulse is blocked in the node.' },
+    { q: 'A dot in the V tier with a dashed line going up into the AV tier ending in a bar means:', c: ['A PAC with aberration', 'A PVC with concealed retrograde conduction', 'A junctional escape', 'A capture beat'], a: 1, why: 'The dot marks a ventricular origin. The impulse entered the AV node backwards but did not reach the atria (concealed conduction).' },
+    { q: 'Where is the block if the bar is low in the AV tier with constant PR intervals before it?', c: ['AV node', 'His–Purkinje system', 'Sinus node', 'Atria'], a: 1, why: 'A low bar means block below the node, typical of Mobitz II, which carries a risk of sudden complete block.' } ] },
 ];
 
 /* ---------- render ---------- */
 const toc = $('#toc'), main = $('#main');
-toc.innerHTML = CH.map((c, i) => `<li><a href="#${c.id}" data-id="${c.id}"><span class="n">${i+1}</span><span>${c.t}</span><span class="tick" aria-label="done">✓</span></a></li>`).join('');
+const NCH = CH.filter(c => !c.appendix).length;
+toc.innerHTML = CH.map((c, i) => `<li><a href="#${c.id}" data-id="${c.id}"><span class="n">${c.appendix ? 'A' : i+1}</span><span>${c.t}</span><span class="tick" aria-label="done">✓</span></a></li>`).join('');
 function markToc(id){
   toc.querySelectorAll('a').forEach(a => { a.toggleAttribute('aria-current', false); if (a.dataset.id === id) a.setAttribute('aria-current', 'page'); a.classList.toggle('done', !!state.done[a.dataset.id]); });
   const cur = toc.querySelector('[aria-current]'); if (cur && cur.scrollIntoView && window.innerWidth <= 900) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -3345,8 +3346,8 @@ function show(id, scroll){
   const i = Math.max(0, CH.findIndex(c => c.id === id)); const c = CH[i];
   for (const f of FIGS) if (f.io) f.io.disconnect();
   FIGS.length = 0;
-  const sec = document.createElement('article'); sec.className = 'chapter';
-  sec.innerHTML = `<div class="eyebrow">Chapter ${i+1} of ${CH.length}</div><h2 tabindex="-1">${c.t}</h2><p class="lede">${c.lede}</p>${metaHTML(c)}${c.body}`;
+  const sec = document.createElement('article'); sec.className = 'chapter' + (c.appendix ? ' appx' : '');
+  sec.innerHTML = `<div class="eyebrow">${c.appendix ? 'Appendix' : `Chapter ${i+1} of ${NCH}`}</div><h2 tabindex="-1">${c.t}</h2><p class="lede">${c.lede}</p>${metaHTML(c)}${c.body}`;
   const inits = [];
   sec.querySelectorAll('[data-fig]').forEach(ph => {
     const n = +ph.dataset.fig;
@@ -3357,7 +3358,7 @@ function show(id, scroll){
   const dpp = sec.querySelector('[data-dualpath]'); if (dpp){ const w = makeDualPath(); dpp.replaceWith(w.el); inits.push(w.init); window.__dp = w; }
   const tp = sec.querySelector('[data-terr]'); if (tp){ const w = makeTerritories(); tp.replaceWith(w.el); inits.push(w.init); }
   glossify(sec);
-  if (i < CH.findIndex(x => x.id === 'rhythm')) sec.querySelectorAll('.lad').forEach(x => { x.parentElement.hidden = true; });
+  if (i < CH.findIndex(x => x.id === 'rhythm')) sec.querySelectorAll('.lad, .ladhelp').forEach(x => { (x.classList.contains('lad') ? x.parentElement : x).hidden = true; });
   if (c.quiz && c.quiz.length) sec.appendChild(makeQuiz(c.quiz, c.id, inits));
   const nav = document.createElement('div'); nav.className = 'nav';
   const prev = CH[i-1], next = CH[i+1];

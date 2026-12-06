@@ -822,6 +822,37 @@ PATHOLOGIES.pericarditis.apply = function(c){ const d = this.stDir;
   else if (c.stage === '2') c.scale('t', 0.3);
   else if (c.stage === '3') c.scale('t', -0.8);
 };
+/* ---------- inherited and congenital conditions (chapter 'inherited') ---------- */
+// T-wave shapes of the three commonest long QT genotypes (QTc set by the option)
+PATHOLOGIES.lqt1 = { group: 'Inherited', name: 'Long QT type 1', preset: { qtc: 520 }, features: [],
+  apply(c){ c.scale('t', 0); c.add(G(c.tPeak - 0.01, 0.11, 0.075, 0.36, c.Tdir, 't')); } };            // broad-based T from early in the ST segment
+PATHOLOGIES.lqt2 = { group: 'Inherited', name: 'Long QT type 2', preset: { qtc: 520 }, features: [],
+  apply(c){ c.scale('t', 0); c.add(G(c.tPeak - 0.045, 0.045, 0.03, 0.19, c.Tdir, 't')); c.add(G(c.tPeak + 0.045, 0.03, 0.05, 0.2, c.Tdir, 't')); } }; // low, notched (bifid) T
+PATHOLOGIES.lqt3 = { group: 'Inherited', name: 'Long QT type 3', preset: { qtc: 520 }, features: [],
+  apply(c){ c.scale('t', 0); c.add(G(c.tPeak + 0.015, 0.045, 0.04, 0.4, c.Tdir, 't')); } };            // long flat ST, then a late, narrow, peaked T
+PATHOLOGIES.sqts = { group: 'Inherited', name: 'Short QT syndrome', preset: { qtc: 310, rate: 64 }, features: [],
+  apply(c){ c.broaden('t', 0.72); c.scale('t', 1.6); } };                                                // T starts almost at the J point: tall, narrow, peaked
+PATHOLOGIES.arvc = { group: 'Inherited', name: 'Arrhythmogenic right ventricular cardiomyopathy', preset: { qrs: 105 }, features: [],
+  apply(c){ c.add(G(c.D + 0.018, 0.006, 0.008, 1, { V1: 0.16, V2: 0.13, V3: 0.07 }, 'q'));            // epsilon wave
+    c.add(G(c.tPeak, 0.075, 0.045, 1, { V1: -0.42, V2: -0.95, V3: -0.85, V4: -0.25 }, 't')); } };       // T inversion V1–V3
+PATHOLOGIES.hcm = { group: 'Inherited', name: 'Hypertrophic cardiomyopathy', preset: { qrs: 104 }, features: [],
+  pmod(c){ c.lae = true; },
+  apply(c){ const v = dir(0.6, 0.35, -0.72);
+    c.add(G(0.5*c.D, 0.12*c.D, 0.12*c.D, 1.7, v, 'q'));                                                     // high voltage
+    c.add(G(0.12*c.D, 0.008, 0.01, 1, { I: -0.3, aVL: -0.32, V5: -0.5, V6: -0.45, II: -0.28, III: -0.22, aVF: -0.26 }, 'q')); // deep narrow septal Q waves
+    c.add(PLAT(c.D + 0.01, c.tPeak, 0.015, 0.04, 0.07, neg(v), 'st')); c.scale('t', 0.3); c.add(G(c.tPeak, 0.07, 0.035, 0.32, neg(v), 't')); } };
+PATHOLOGIES.ahcm = { group: 'Inherited', name: 'Apical hypertrophic cardiomyopathy', preset: { qrs: 100 }, features: [],
+  apply(c){ c.add(G(0.5*c.D, 0.12*c.D, 0.12*c.D, 1.2, dir(0.55, 0.3, -0.6), 'q')); c.scale('t', 0.1);
+    c.add(G(c.tPeak, 0.07, 0.05, 1, { V2: -0.45, V3: -1.05, V4: -1.25, V5: -0.95, V6: -0.5, I: -0.3, aVL: -0.22, II: -0.3, aVF: -0.2 }, 't')); } }; // giant T inversion
+PATHOLOGIES.amyloid = { group: 'Inherited', name: 'Cardiac amyloidosis', preset: { pr: 220, qrs: 100 }, features: [],
+  apply(c){ c.scale('q', 0.38); c.scale('t', 0.55);                                                       // low voltage despite a thick heart on echo
+    c.add(G(0.3*c.D, 0.1*c.D, 0.12*c.D, 1, { V1: -0.25, V2: -0.32, V3: -0.22 }, 'q')); } };               // pseudo-infarct: QS in V1–V3
+const asdQRS = (c) => { c.add(G(c.D - 0.018, 0.011, 0.012, 1, { V1: 0.42, V2: 0.24, I: -0.08, aVL: -0.06, V5: -0.08, V6: -0.11 }, 'q')); // rsR′: incomplete RBBB
+  c.add(G(0.4*c.D, 0.004, 0.004, 1, { II: -0.16, III: -0.16, aVF: -0.17 }, 'q')); };                    // crochetage notch on the inferior R wave
+PATHOLOGIES.asd2 = { group: 'Inherited', name: 'Secundum ASD', preset: { axis: 105, qrs: 104 }, features: [], pmod(c){ c.rae = true; }, apply(c){ asdQRS(c); } };
+PATHOLOGIES.asd1 = { group: 'Inherited', name: 'Primum ASD', preset: { axis: -55, qrs: 104, pr: 220 }, features: [], apply(c){ asdQRS(c); } };
+// CPVT: bidirectional VT, the QRS axis flipping beat to beat (RBBB with alternating left and right axis)
+RHYTHMS.bivt = Object.assign({}, RHYTHMS.vt, { name: 'Bidirectional VT', preset: { rate: 120, vrate: 175 } });
 
 const mmOf = (mv) => Math.round(mv*10*10)/10;
 function beatFor(f){ return f.sim.ven.find((x, i) => i > 0 && x.m && x.t > 0.6 && x.kind === 'cond') || f.sim.ven.find(x => x.m); }
@@ -1157,6 +1188,11 @@ function hookSim(sim, f){
     if (this.p.rhythm === 'fvt' && v.kind === 'vt' && !v.fasc){
       v.fasc = true; const rr = v.t - this.lastV > 0.2 && v.t - this.lastV < 2 ? v.t - this.lastV : 0.375;
       v.m = buildConducted(Object.assign({}, this.e, { path: PATHOLOGIES.bifasc, axis: -75, qrs: 0.13 }), { rr });
+    }
+    // CPVT / digoxin: bidirectional VT, alternating between two left-ventricular origins (RBBB pattern with left, then right axis)
+    if (this.p.rhythm === 'bivt' && v.kind === 'vt' && !v.bi){
+      this.biN = (this.biN || 0) + 1; v.bi = this.biN % 2 ? 'p' : 'a'; const rr = v.t - this.lastV > 0.2 && v.t - this.lastV < 2 ? v.t - this.lastV : 0.34;
+      v.m = buildConducted(Object.assign({}, this.e, { path: PATHOLOGIES.rbbb, axis: v.bi === 'p' ? -70 : 115, qrs: 0.13 }), { rr });
     }
     if (v.kind === 'avnrt' && v.m && !v.m.svtT && !v.anti){ // at 180–200 /min the T wave would start right at the J point and read as ST elevation: smaller, later T
       v.m = Object.assign({}, v.m, { svtT: true, s1: v.m.s1 + 0.03, comps: v.m.comps.map(cp => cp.tag === 't' ? Object.assign({}, cp, { c: cp.c + 0.025, sl: cp.sl*0.55, p: cp.p.map(x => x*0.55) }) : cp) });
@@ -1592,7 +1628,7 @@ function drawHeart(f){
     }
     else if (v.kind === 'escV') ring(196, 190, v.t, D, 'ventricular escape');
     else if (v.kind === 'aivr') ring(196, 190, v.t, D, 'idioventricular focus');
-    else if (v.kind === 'vt'){ if (v.fasc){ burst(206, 209, v.t - 0.03, 'fascicle'); seg([[206, 209], [190, 203], [172, 192]], v.t - 0.03, v.t, 2.6, amb); ring(196, 205, v.t, D*0.75, ''); } else ring(194, 196, v.t, D, 'VT exit'); }
+    else if (v.kind === 'vt'){ if (v.bi){ const o = v.bi === 'p' ? [206, 209] : [196, 133]; ring(o[0], o[1], v.t, D*0.8, v.bi === 'p' ? 'origin 1' : 'origin 2'); } else if (v.fasc){ burst(206, 209, v.t - 0.03, 'fascicle'); seg([[206, 209], [190, 203], [172, 192]], v.t - 0.03, v.t, 2.6, amb); ring(196, 205, v.t, D*0.75, ''); } else ring(194, 196, v.t, D, 'VT exit'); }
     else if (v.kind === 'pvc'){ const o = P.pvcOrigin === 'lv' ? [222, 165] : [118, 160]; ring(o[0], o[1], v.t, D, 'PVC'); }
     else if (v.kind === 'tdp'){ const th = v.t*2.4; ring(172 + 42*Math.cos(th), 186 + 24*Math.sin(th), v.t, D, ''); }
     else if (v.kind === 'vpace'){
@@ -1610,6 +1646,7 @@ function drawHeart(f){
   let vline = vfOn ? '<b>VF:</b> chaotic wavelets, no organised activation, no output' : '';
   if (!vline && lastV && now - lastV.t < 1.5){
     if (lastV.kind === 'avnrt') vline = lastV.anti ? '<b>Antidromic AVRT:</b> down the accessory pathway, so the whole ventricle is pre-excited and the QRS is broad, then back up the AV node' : lastV.avrt ? '<b>AVRT:</b> down the AV node, back up the accessory pathway' : '<b>AVNRT:</b> down the slow pathway, back up the fast pathway, inside the AV node';
+    else if (lastV.bi) vline = '<b>Bidirectional VT:</b> the beats come alternately from two sites, so the QRS axis flips every beat';
     else if (lastV.fasc) vline = '<b>Fascicular VT:</b> a circuit in the left posterior fascicle, so the ventricles are entered partly through the conduction system: QRS only modestly broad, RBBB-like with left axis';
     else if (VL[lastV.kind]) vline = VL[lastV.kind];
   }
@@ -1668,6 +1705,7 @@ const META = {
   territories: { level: 'core', step: 7, obj: ['Link each lead group to a wall and a coronary artery', 'Recognise posterior and right ventricular infarction', 'Tell STEMI from its mimics'] },
   misc: { level: 'core', step: 8, obj: ['Recognise electrolyte, drug and pericardial patterns', 'Act on hyperkalaemia', 'Recognise the can\'t-miss ECGs in syncope'] },
   ladder: { level: 'advanced', step: 2, obj: ['Read a three-tier ladder diagram', 'Use a ladder to explain AV block, ectopics and VT', 'Draw your own ladder for a difficult strip'] },
+  inherited: { level: 'core', step: 8, obj: ['Recognise the resting-ECG clues to Brugada, long and short QT, HCM, ARVC and amyloidosis', 'Know which conditions hide at rest (CPVT) and how to unmask them', 'Know when to refer and screen the family'] },
   pacing: { level: 'advanced', step: 2, obj: ['Read the pacemaker code and recognise paced rhythms', 'Recognise failure to capture, sense or output', 'Know what a magnet does and the device safety rules'] },
   practice: { level: 'core', step: 9, obj: ['Read any ECG in the same 10 steps', 'Write a one-line summary that answers the clinical question'] },
 };
@@ -2404,7 +2442,7 @@ const CH = [
 <h3>Naming the bits of a QRS</h3>
 <ul><li><b>Q wave:</b> any downward deflection <em>before</em> the first upward one.</li><li><b>R wave:</b> the first upward deflection. A second one is <b>R′</b> (R prime).</li><li><b>S wave:</b> a downward deflection <em>after</em> an R wave.</li><li>Big waves get capital letters, small ones lower case: <span class="mono">qRs</span>, <span class="mono">rS</span>, <span class="mono">rsR′</span>. A complex that is entirely negative is called <b>QS</b>.</li></ul>
 <h3>The method this course builds</h3>
-<p>Experienced readers look at every ECG in the same order, so nothing is missed. Each chapter teaches one or more of these 10 steps; the numbered circles at the top of each chapter show where you are. Chapter 18 puts them together.</p>
+<p>Experienced readers look at every ECG in the same order, so nothing is missed. Each chapter teaches one or more of these 10 steps; the numbered circles at the top of each chapter show where you are. Chapter 19 puts them together.</p>
 <ol class="steps"><li><a href="#recording">Basics</a>: right patient, paper speed and calibration, old ECG to compare</li><li><a href="#rate">Rate</a></li><li><a href="#rhythm">Rhythm</a></li><li><a href="#axis">Axis</a></li><li><a href="#intervals">Intervals</a>: PR, QRS, QT</li><li><a href="#hypertrophy">P waves</a></li><li><a href="#bbb">QRS</a>: blocks, hypertrophy, Q waves</li><li><a href="#ischaemia">ST segments</a></li><li><a href="#misc">T and U waves</a></li><li><a href="#practice">Summary</a> in one line</li></ol>`,
   figs: [{ type: 'strip', title: 'One beat, labelled (4 s, enlarged)', annotate: true, secs: 4, opts: [{ label: 'Sinus rhythm', set: { rate: 66, noise: 0, wander: 0 } }] }],
   quiz: [
@@ -2910,7 +2948,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <ul><li><b>Ventricular tachycardia</b>: about 80% overall and over 90% after a myocardial infarction. Includes the idiopathic VTs of structurally normal hearts: <b>fascicular VT</b> (young patient, RBBB-like QRS of only 120–140 ms with left axis deviation; often mistaken for SVT with aberration; stops with IV verapamil) and <b>outflow-tract VT</b> (LBBB-like with an inferior axis).</li>
 <li><b>SVT with aberration</b>: any SVT (AVNRT, <b>orthodromic AVRT</b>, atrial tachycardia, flutter) conducted with a pre-existing or rate-related bundle branch block.</li>
 <li><b>Pre-excited tachycardia</b>: <b>antidromic AVRT</b>, or AF, flutter or atrial tachycardia conducted down an accessory pathway (pre-excited AF is irregular and very fast).</li>
-<li><b>Paced rhythms</b>: ventricular pacing tracking a fast atrial rhythm, or pacemaker-mediated tachycardia (chapter 17).</li>
+<li><b>Paced rhythms</b>: ventricular pacing tracking a fast atrial rhythm, or pacemaker-mediated tachycardia (chapter 18).</li>
 <li><b>Metabolic and drugs</b>: hyperkalaemia, and sodium-channel blockers such as tricyclic antidepressants or flecainide.</li>
 <li><b>Artefact</b>: tremor or rhythmic movement that mimics VT on a monitor.</li>
 <li>Irregular and changing shape: <b>polymorphic VT, torsades or VF</b> (chapter 12).</li></ul>
@@ -3172,6 +3210,63 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { q: 'Widespread concave ST elevation with PR depression and ST depression only in aVR suggests:', c: ['Inferior STEMI', 'Acute pericarditis', 'Hypokalaemia', 'Left main occlusion'], a: 1, why: 'Diffuse ST elevation crossing territories, PR depression and reciprocal change only in aVR favour pericarditis.' },
     {"q": "A patient on dialysis has this ECG. What is the most likely cause?", "c": ["Hyperkalaemia", "Hypercalcaemia", "Anterior STEMI", "Digoxin effect"], "a": 0, "why": "Tall, narrow, peaked T waves with flattened P waves and a widening QRS: hyperkalaemia. Give IV calcium and check potassium urgently.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "p": "hyperk", "sev": 7.5}]}} ] },
 
+{ id: 'inherited', t: 'Inherited and congenital conditions', lede: 'A handful of inherited conditions show up on a resting ECG long before they cause collapse or sudden death. Spotting them can protect a whole family.',
+  body: `
+<h3>Why they matter</h3>
+<p>Most of these conditions are rare, but they are a leading cause of sudden cardiac death in people under 40, and many are autosomal dominant, so each first-degree relative has a 1 in 2 chance of carrying the gene. The resting ECG is often the first clue. Think of them in a young person with <b>syncope on exertion or with a startle</b>, a <b>seizure that does not fit</b>, palpitations with collapse, or a <b>family history of sudden death</b>, drowning or unexplained car accidents under 40. Refer to an inherited cardiac conditions clinic, and screen the family.</p>
+<div class="tbl"><table><tr><th>Condition</th><th>ECG clue</th><th>Notes</th></tr>
+<tr><td colspan="3"><b>Channelopathies</b> (structurally normal heart)</td></tr>
+<tr><td><b>Brugada syndrome</b></td><td>Type 1: coved ST elevation ≥ 2 mm in V1–V2 falling into an inverted T wave. Type 2 (saddleback) is only suggestive</td><td>SCN5A in some. VF at rest or in sleep. Pattern comes and goes: unmasked by <b>fever</b>, sodium-channel blockers and high V1–V2 placement. Treat fevers promptly; avoid listed drugs (brugadadrugs.org)</td></tr>
+<tr><td><b>Long QT syndrome</b></td><td>QTc ≥ 480 ms (≥ 460 ms with unexplained syncope). T shape hints at the gene: <b>LQT1</b> broad-based T, <b>LQT2</b> low notched T, <b>LQT3</b> long flat ST with a late peaked T</td><td>Torsades. Triggers: LQT1 exercise (especially swimming), LQT2 sudden noise or emotion (alarm clock), LQT3 sleep. Beta-blockers; avoid QT-prolonging drugs (crediblemeds.org); keep potassium up</td></tr>
+<tr><td><b>Short QT syndrome</b></td><td>QTc under about 340 ms (≤ 320 ms is diagnostic), tall peaked T waves starting almost at the J point, short or absent ST segment</td><td>Very rare. AF and VF, even in infants</td></tr>
+<tr><td><b>CPVT</b> (catecholaminergic polymorphic VT)</td><td><b>Normal resting ECG</b>, often a slow sinus rate. On exercise or a treadmill: ectopics, then <b>bidirectional VT</b> (QRS axis flips every beat), then polymorphic VT</td><td>RYR2 (dominant) or CASQ2. Syncope with exercise or emotion in a child or teenager. An exercise test is the key investigation. Beta-blockers (nadolol), flecainide</td></tr>
+<tr><td><b>Early repolarisation</b></td><td>J-point notching or slurring ≥ 1 mm in two inferior or lateral leads</td><td>Very common and usually benign. Only matters as "early repolarisation syndrome" in a survivor of unexplained VF, or with a strong family history</td></tr>
+<tr><td colspan="3"><b>Cardiomyopathies</b></td></tr>
+<tr><td><b>Hypertrophic cardiomyopathy</b></td><td>Large voltages with strain; <b>deep narrow Q waves</b> in lateral or inferior leads; left atrial enlargement. The <b>apical</b> form gives <b>giant T inversion</b> (often over 10 mm) in V3–V5</td><td>Sarcomere genes, dominant. The ECG is abnormal in over 90%, often before the echo. Exertional syncope or chest pain; sudden death in young athletes</td></tr>
+<tr><td><b>ARVC</b> (arrhythmogenic cardiomyopathy)</td><td><b>T inversion in V1–V3</b> after age 14 (without RBBB), an <b>epsilon wave</b> (small notch just after the QRS in V1–V3), prolonged S-wave upstroke; LBBB-like VT, frequent PVCs</td><td>Desmosome genes (PKP2 commonest). Fibro-fatty replacement of the RV. Exercise accelerates it: endurance sport is discouraged</td></tr>
+<tr><td><b>Cardiac amyloidosis</b></td><td><b>Low voltage</b> in the limb leads despite a thick-walled heart on echo; pseudo-infarct Q waves (QS in V1–V3); AV block, AF</td><td>Hereditary transthyretin (ATTRv, for example V122I in people of West African descent) as well as wild-type and AL. A voltage–mass mismatch should prompt the diagnosis</td></tr>
+<tr><td><b>Lamin A/C and other dilated cardiomyopathies</b></td><td>Long PR and progressive AV block in a young adult, then AF and VT</td><td>Conduction disease before 50 without a cause: ask about family history. Pacing alone may not protect: an ICD is often needed</td></tr>
+<tr><td><b>Fabry disease</b></td><td>Short PR, LVH, later conduction disease</td><td>X-linked. Treatable (enzyme replacement): think of it in "HCM" with kidney disease or neuropathic pain</td></tr>
+<tr><td colspan="3"><b>Neuromuscular disease</b></td></tr>
+<tr><td><b>Myotonic dystrophy, Duchenne and Becker</b></td><td>Myotonic: long PR, wide QRS, AV block, sudden death. Duchenne: tall R in V1 and deep narrow Q waves in I, aVL, V5–V6 (posterolateral scarring)</td><td>Annual ECG; low threshold for an EP study and pacing</td></tr>
+<tr><td colspan="3"><b>Congenital heart disease</b></td></tr>
+<tr><td><b>Atrial septal defect</b></td><td><b>Secundum:</b> incomplete RBBB (rsR′ in V1) with <b>right axis</b>; a notch near the top of the R wave in II, III, aVF ("crochetage"). <b>Primum:</b> incomplete RBBB with <b>left axis</b> and often a long PR</td><td>Often found in adults: breathlessness, AF, a fixed split second heart sound. Holt–Oram syndrome (ASD with hand and arm anomalies) runs in families</td></tr>
+<tr><td><b>Congenital complete heart block</b></td><td>Complete AV block with a <b>narrow-complex junctional escape</b> at 40–80 /min, usually from birth</td><td>Strongly linked to maternal anti-Ro/La antibodies (lupus, Sjögren's). Pacing for symptoms, a slow or broad escape, long QT or pauses</td></tr>
+<tr><td><b>Ebstein anomaly</b></td><td>Giant P waves, RBBB, and in up to 1 in 4 <b>WPW</b> (right-sided pathway)</td><td>Displaced tricuspid valve; AVRT and atrial arrhythmias</td></tr>
+<tr><td><b>WPW</b></td><td>Short PR and delta wave (chapter 10)</td><td>Familial in a few (PRKAG2, often with LVH and conduction disease)</td></tr>
+<tr><td><b>Dextrocardia</b></td><td>Inverted P, QRS and T in lead I; R waves get smaller from V1 to V6 (chapter 2)</td><td>With situs inversus in Kartagener syndrome. Repeat with reversed limb and right-sided chest leads</td></tr></table></div>
+<div data-fig="0"></div>
+<div class="key"><b>Patterns that change with circumstance</b>Several of these ECGs are not fixed. Brugada appears with fever and disappears again; the QT lengthens with low potassium, slow rates and drugs; CPVT is invisible at rest. <b>One normal ECG does not exclude them</b>: repeat it, look at old tracings, and when the story fits, ask for an exercise test, ambulatory monitoring or a drug challenge in a specialist centre.</div>
+<h3>Rhythms to recognise</h3>
+<p>Bidirectional VT is almost specific to two causes: <b>CPVT</b> and <b>digoxin toxicity</b> (also Andersen–Tawil syndrome, a rare long QT form). Congenital heart block usually has a narrow, steady junctional escape, unlike acquired block in older adults.</p>
+<div data-fig="1"></div>`,
+  figs: [{ type: '12', title: 'Inherited patterns on the resting ECG', opts: [
+    { label: 'Brugada type 1', p: 'brugada', stage: '1', hl: { st: ['V1', 'V2'] }, note: 'Coved ST elevation of 2 mm or more in V1–V2, sloping down into an inverted T wave. Only type 1 is diagnostic, and it may only appear with a fever or a sodium-channel blocker challenge.' },
+    { label: 'Brugada type 2', p: 'brugada', stage: '2', hl: { st: ['V1', 'V2'] }, note: 'Saddleback ST elevation in V2: suggestive only. Repeat with V1–V2 one or two rib spaces higher.' },
+    { label: 'LQT1', p: 'lqt1', hl: { st: ['II', 'V3', 'V4', 'V5'] }, note: 'Long QT with a broad-based T wave that starts early. Events with exercise, especially swimming.' },
+    { label: 'LQT2', p: 'lqt2', hl: { st: ['II', 'V3', 'V4', 'V5'] }, note: 'Long QT with low-amplitude, notched (bifid) T waves. Events with sudden noise or emotion, and after childbirth.' },
+    { label: 'LQT3', p: 'lqt3', set: { rate: 58 }, hl: { st: ['II', 'V3', 'V4', 'V5'] }, note: 'A long flat ST segment, then a late, narrow, peaked T wave. Events at rest or asleep.' },
+    { label: 'Short QT', p: 'sqts', hl: { st: ['II', 'V2', 'V3', 'V4'] }, note: 'QTc about 310 ms: the T wave starts almost at the J point and is tall and peaked. Compare with hyperkalaemia, which also peaks the T but widens the QRS.' },
+    { label: 'Early repolarisation', p: 'ber', note: 'J-point notching and slurring with concave ST elevation in a young, fit person. Usually benign; it matters only after unexplained VF or with a strong family history.' },
+    { label: 'HCM', p: 'hcm', hl: { st: ['I', 'aVL', 'V5', 'V6'] }, note: 'Very large voltages with strain, deep narrow Q waves in I, aVL, V5–V6 and the inferior leads (septal hypertrophy), and left atrial enlargement.' },
+    { label: 'Apical HCM', p: 'ahcm', hl: { rec: ['V3', 'V4', 'V5'] }, note: 'Giant T-wave inversion in V3–V5 with tall R waves. Can be mistaken for Wellens or ischaemia; the echo or MRI shows a spade-shaped LV cavity.' },
+    { label: 'ARVC', p: 'arvc', hl: { rec: ['V1', 'V2', 'V3'] }, note: 'T inversion in V1–V3 in an adult without RBBB, and a small epsilon wave just after the QRS in V1–V2. Look for LBBB-shaped ectopics or VT.' },
+    { label: 'Amyloidosis', p: 'amyloid', set: { rate: 78 }, note: 'Low voltage in the limb leads, a long PR and QS complexes in V1–V3 (pseudo-infarct). The echo shows thick walls: the voltage does not match the mass.' },
+    { label: 'Secundum ASD', p: 'asd2', note: 'Incomplete RBBB (rsR′ in V1, QRS just over 100 ms) with right axis deviation and a notch near the top of the R wave in II, III and aVF (crochetage).' },
+    { label: 'Primum ASD', p: 'asd1', note: 'Incomplete RBBB with left axis deviation and a long PR: the defect sits near the AV node and the anterior fascicle.' },
+    { label: 'Dextrocardia', p: 'dextro', note: 'Everything upside down in lead I and the R wave shrinks across the chest leads. True dextrocardia, or swapped arm leads (check V1–V6).' }] },
+    { type: '12', live: true, heart: true, ladder: true, title: 'Rhythms in inherited conditions', opts: [
+    { label: 'CPVT: bidirectional VT', r: 'bivt', set: { rate: 120, vrate: 180 }, site: 'Calcium leaks from the sarcoplasmic reticulum during adrenaline surges and triggers beats alternately from two sites in the left ventricle (near the two fascicles), so the axis flips every beat.', note: 'Regular broad-complex tachycardia whose QRS axis alternates every beat (look at the limb leads). In a young person on exertion this is CPVT until proven otherwise; in an older patient think of digoxin toxicity.' },
+    { label: 'Congenital heart block', r: 'chb', set: { rate: 110, vrate: 55 }, site: 'Complete block in the AV node, damaged before birth (maternal anti-Ro antibodies). A junctional pacemaker below it takes over: narrow QRS.', note: 'P waves at 110 /min and narrow QRS complexes at 55 /min with no relationship between them. Narrow escape and a steady rate are typical of the congenital form.' },
+    { label: 'Long QT: torsades', r: 'sinus', p: 'lqt2', set: { rate: 62 }, acts: ['tdp'], status0: 'Sinus rhythm with LQT2. Press the button to see how torsades starts.', note: 'In LQTS torsades is often pause-dependent: an ectopic, a pause, then an ectopic on the T wave.' },
+    { label: 'WPW (Ebstein, PRKAG2)', r: 'sinus', p: 'wpw', note: 'Short PR and a delta wave. Look for a structural cause in the family: Ebstein anomaly or PRKAG2 cardiomyopathy.' }] }],
+  quiz: [
+    { q: 'A 16-year-old faints while swimming. The resting ECG shows a QTc of 510 ms with broad-based T waves. Most likely:', c: ['Brugada syndrome', 'Long QT type 1', 'CPVT', 'Short QT syndrome'], a: 1, why: 'Exercise, especially swimming, is the classic trigger in LQT1, and broad-based T waves fit that genotype.' },
+    { q: 'A 12-year-old collapses during a race. The resting ECG is normal. On a treadmill test, ectopics appear, then a tachycardia whose QRS axis flips every beat. Diagnosis?', c: ['ARVC', 'CPVT', 'Brugada syndrome', 'Hypertrophic cardiomyopathy'], a: 1, why: 'A normal resting ECG with exercise-induced bidirectional VT is the hallmark of catecholaminergic polymorphic VT.' },
+    { q: 'Which ECG finding suggests arrhythmogenic right ventricular cardiomyopathy in a 30-year-old?', c: ['Giant T inversion in V3–V5', 'T inversion in V1–V3 with an epsilon wave', 'Coved ST elevation in V1–V2', 'J-point notching in V4–V6'], a: 1, why: 'T inversion in V1–V3 beyond adolescence (without RBBB) and an epsilon wave are the ECG criteria for ARVC. Giant T inversion in V3–V5 suggests apical HCM.' },
+    { q: 'A man with a febrile illness has a new coved ST elevation of 3 mm in V1–V2. The pattern is gone when the fever settles. What should happen next?', c: ['Nothing: it was the fever', 'Refer to cardiology: fever-unmasked type 1 Brugada', 'Start a beta-blocker', 'Coronary angiography'], a: 1, why: 'Fever unmasks Brugada syndrome. A type 1 pattern, even transient, needs specialist assessment, family screening and advice to treat future fevers promptly.' },
+    { q: 'Thick ventricular walls on echo but low QRS voltage on the ECG should make you think of:', c: ['Hypertrophic cardiomyopathy', 'Cardiac amyloidosis', 'Athlete’s heart', 'Hypertensive LVH'], a: 1, why: 'Infiltration thickens the walls without adding electrically active muscle: the voltage–mass mismatch is a classic clue to amyloidosis.' },
+    { q: 'An incomplete RBBB with right axis deviation and a notch near the top of the inferior R waves suggests:', c: ['Primum ASD', 'Secundum ASD', 'Ebstein anomaly', 'Brugada syndrome'], a: 1, why: 'Secundum ASD: RV volume load gives incomplete RBBB and right axis; the crochetage notch is a specific clue. A primum ASD has left axis deviation.' }] },
 { id: 'pacing', t: 'Pacemakers and defibrillators', lede: 'A pacemaker is a timer that watches the heart and fills in missing beats. Understand the timers and every paced ECG makes sense.',
   body: `
 <h3>The parts</h3>

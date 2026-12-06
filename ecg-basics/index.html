@@ -161,6 +161,11 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .dpath .blkbar{ stroke:var(--fg); stroke-width:5; stroke-linecap:round; } .dpath .colx{ fill:none; stroke:var(--accent); stroke-width:2; }
 .dpath .strip{ fill:var(--surface-2); stroke:var(--line); } .dpath .ecg{ fill:none; stroke:var(--fg); stroke-width:1.5; stroke-linejoin:round; } .dpath .cur{ stroke:var(--accent); stroke-width:1.5; opacity:.8; }
 .dpath .fig-head button{ font:inherit; font-size:12.5px; padding:3px 10px; border-radius:6px; border:1px solid var(--ctl-line); background:var(--surface); color:var(--fg); cursor:pointer; min-height:28px; }
+.zoomfig .zsc{ font-size:12px; color:var(--muted); } .zoomfig .zrow{ display:flex; flex-wrap:wrap; gap:14px; justify-content:center; padding:10px 12px 0; }
+.zcell{ margin:0; flex:1 1 360px; max-width:640px; } .zcell figcaption{ font:600 12px var(--font-mono); color:var(--fg); margin:0 0 3px 2px; } .zcell svg{ width:100%; display:block; }
+.zcell .zg{ stroke:var(--grid-minor); stroke-width:.5; } .zcell .zG{ stroke:var(--grid-major); stroke-width:1; } .zcell .zb{ stroke:#1f5f9e; stroke-width:1; stroke-dasharray:4 4; opacity:.5; }
+.zcell .zt{ fill:none; stroke:#17232b; stroke-width:2.4; stroke-linejoin:round; stroke-linecap:round; } .zcell .zp{ fill:#b3261e; } .zcell .za{ stroke:#b3261e; stroke-width:1.3; }
+.zcell .zs{ stroke:#1f5f9e; stroke-width:1.6; } .zcell .zl{ font:600 15px var(--font-body); fill:#b3261e; paint-order:stroke; stroke:var(--paper); stroke-width:4px; }
 .dpath .dpstat{ min-height:3.2em; padding:6px 14px 0; } .dpath .dpnote{ padding:0 14px 10px; color:var(--muted); }
 .lplace .lmwrap{ padding:6px 10px 0; }
 .lmsvg{ width:100%; max-width:820px; display:block; margin:0 auto; font-family:var(--font-body); }
@@ -833,7 +838,7 @@ PATHOLOGIES.lqt3 = { group: 'Inherited', name: 'Long QT type 3', preset: { qtc: 
 PATHOLOGIES.sqts = { group: 'Inherited', name: 'Short QT syndrome', preset: { qtc: 310, rate: 64 }, features: [],
   apply(c){ c.broaden('t', 0.72); c.scale('t', 1.6); } };                                                // T starts almost at the J point: tall, narrow, peaked
 PATHOLOGIES.arvc = { group: 'Inherited', name: 'Arrhythmogenic right ventricular cardiomyopathy', preset: { qrs: 105 }, features: [],
-  apply(c){ c.add(G(c.D + 0.018, 0.006, 0.008, 1, { V1: 0.16, V2: 0.13, V3: 0.07 }, 'q'));            // epsilon wave
+  apply(c){ c.add(G(c.D + 0.018, 0.006, 0.008, 1, { V1: 0.11, V2: 0.09, V3: 0.05 }, 'q'));            // epsilon wave
     c.add(G(c.tPeak, 0.075, 0.045, 1, { V1: -0.42, V2: -0.95, V3: -0.85, V4: -0.25 }, 't')); } };       // T inversion V1–V3
 PATHOLOGIES.hcm = { group: 'Inherited', name: 'Hypertrophic cardiomyopathy', preset: { qrs: 104 }, features: [],
   pmod(c){ c.lae = true; },
@@ -851,6 +856,11 @@ const asdQRS = (c) => { c.add(G(c.D - 0.018, 0.011, 0.012, 1, { V1: 0.42, V2: 0.
   c.add(G(0.4*c.D, 0.004, 0.004, 1, { II: -0.16, III: -0.16, aVF: -0.17 }, 'q')); };                    // crochetage notch on the inferior R wave
 PATHOLOGIES.asd2 = { group: 'Inherited', name: 'Secundum ASD', preset: { axis: 105, qrs: 104 }, features: [], pmod(c){ c.rae = true; }, apply(c){ asdQRS(c); } };
 PATHOLOGIES.asd1 = { group: 'Inherited', name: 'Primum ASD', preset: { axis: -55, qrs: 104, pr: 220 }, features: [], apply(c){ asdQRS(c); } };
+PATHOLOGIES.asdsv = { group: 'Inherited', name: 'Sinus venosus ASD', preset: { axis: 100, qrs: 104, pr: 140 }, features: [],
+  pmod(c){ const Pd = c.Pd; // replace the sinus P with a low atrial one: negative in II, III, aVF
+    c.add(G(Pd*0.36, Pd*0.17, Pd*0.17, -0.11, dir(0.25, 0.9, 0.45), 'p')); c.add(G(Pd*0.62, Pd*0.18, Pd*0.18, -0.09, dir(0.75, 0.5, -0.5), 'p'));
+    c.add(G(Pd*0.5, Pd*0.22, Pd*0.22, 0.2, dir(0.55, -0.8, 0.25), 'p')); },
+  apply(c){ asdQRS(c); } };
 // CPVT: bidirectional VT, the QRS axis flipping beat to beat (RBBB with alternating left and right axis)
 RHYTHMS.bivt = Object.assign({}, RHYTHMS.vt, { name: 'Bidirectional VT', preset: { rate: 120, vrate: 175 } });
 
@@ -2406,6 +2416,77 @@ function makeDualPath(){
       note: 'Uncommon (about 10%). A long-RP tachycardia: the differential is atrial tachycardia and PJRT (a slowly conducting accessory pathway).' },
   ] });
 }
+/* ---------- zoomed, labelled single beats drawn from the ECG model ---------- */
+// item: { label, p, stage, set, leads: [{ L, w: [t0, t1] (s from QRS onset), marks: [{ at(m) → s, txt, up, dx }], spans: [{ a(m), b(m), txt }] }], note }
+function zoomBeat(o, L, w){
+  const P = mkP({ p: o.p, stage: o.stage, r: o.r, set: Object.assign({ noise: 0, wander: 0, rsa: 0 }, o.set || {}) });
+  const sim = new Sim(P, 7, -9); sim.advance(8);
+  const v = sim.ven.find(x => x.t > 4 && x.m) || sim.ven[sim.ven.length - 1];
+  const li = LI[L], pts = []; for (let t = w[0]; t <= w[1] + 1e-9; t += 0.002) pts.push([t, signal(sim, v.t + t, li, { clean: true })]);
+  const base = signal(sim, v.t - 0.03, li, { clean: true }); // PR segment = baseline
+  return { m: v.m, pts, base, y: (t) => signal(sim, v.t + t, li, { clean: true }) };
+}
+function zoomSVG(o, ld){
+  const mm = 20, W0 = ld.w[1] - ld.w[0], Wmm = W0*25, z = zoomBeat(o, ld.L, ld.w);
+  const ys = z.pts.map(p => p[1]); const top = Math.max(...ys, z.base + 0.3) + 0.35, bot = Math.min(...ys, z.base - 0.3) - 0.35;
+  const Hmm = Math.ceil((top - bot)*10), W = Wmm*mm, H = Hmm*mm, X = (t) => (t - ld.w[0])*25*mm, Y = (u) => (top - u)*10*mm;
+  let g = `<rect x="0" y="0" width="${W}" height="${H}" fill="var(--paper)"/>`;
+  for (let i = 0; i <= Wmm; i++) g += `<line x1="${i*mm}" y1="0" x2="${i*mm}" y2="${H}" class="${i % 5 ? 'zg' : 'zG'}"/>`;
+  for (let j = 0; j <= Hmm; j++) g += `<line x1="0" y1="${j*mm}" x2="${W}" y2="${j*mm}" class="${j % 5 ? 'zg' : 'zG'}"/>`;
+  g += `<line x1="0" y1="${Y(z.base).toFixed(1)}" x2="${W}" y2="${Y(z.base).toFixed(1)}" class="zb"/>`;
+  g += `<polyline class="zt" points="${z.pts.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ')}"/>`;
+  for (const s of ld.spans || []){ const a = s.a(z.m), b = s.b(z.m), yy = H - 7;
+    g += `<line class="zs" x1="${X(a)}" y1="${yy}" x2="${X(b)}" y2="${yy}"/><line class="zs" x1="${X(a)}" y1="${yy - 5}" x2="${X(a)}" y2="${yy + 5}"/><line class="zs" x1="${X(b)}" y1="${yy - 5}" x2="${X(b)}" y2="${yy + 5}"/><text x="${(X(a) + X(b))/2}" y="${yy - 7}" text-anchor="middle" class="zl">${s.txt}</text>`; }
+  for (const mk of ld.marks || []){ const t = mk.at(z.m), px = X(t), py = Y(z.y(t)), up = mk.up !== false, ty = up ? Math.max(-14, py - 50) : Math.min(H + 8, py + 56), tx = px + (mk.dx || 0)*2.2;
+    g += `<line class="za" x1="${tx}" y1="${up ? ty + 4 : ty - 13}" x2="${px.toFixed(1)}" y2="${(py + (up ? -5 : 5)).toFixed(1)}"/><circle class="zp" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.2"/><text x="${tx}" y="${ty}" text-anchor="${mk.dx > 0 ? 'start' : mk.dx < 0 ? 'end' : 'middle'}" class="zl">${mk.txt}</text>`; }
+  return `<figure class="zcell"><figcaption>${ld.L}</figcaption><svg viewBox="-150 -34 ${W + 300} ${H + 52}" style="max-width:${Math.round(W + 300)}px" role="img" aria-label="Enlarged beat in lead ${ld.L}: ${(ld.marks || []).map(x => x.txt).concat((ld.spans || []).map(x => x.txt)).join(', ')}">${g}</svg></figure>`;
+}
+function makeZoom(items, title){
+  const el = document.createElement('div'); el.className = 'fig zoomfig';
+  el.innerHTML = `<div class="fig-head"><h4>${title}</h4><span class="zsc">5× normal size · 1 small square = 40 ms, 0.1 mV</span></div>
+    <div class="opts" role="group" aria-label="Condition">${items.map((it, i) => `<button type="button" data-i="${i}">${it.label}</button>`).join('')}</div><div class="zrow"></div><div class="caption znote"></div>`;
+  const row = $('.zrow', el), nt = $('.znote', el);
+  const sel = (i) => { const it = items[i]; row.innerHTML = it.leads.map(ld => zoomSVG(it, ld)).join(''); nt.innerHTML = it.note; el.querySelectorAll('.opts button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i))); };
+  el.querySelectorAll('.opts button').forEach(b => b.addEventListener('click', () => sel(+b.dataset.i)));
+  return { el, init: () => sel(0) };
+}
+const tP = (m) => m.QT - 0.1; // approximate T peak from the QRS onset
+const ZOOM_INH = [
+  { label: 'Brugada type 1', p: 'brugada', stage: '1', leads: [{ L: 'V1', w: [-0.12, 0.5], marks: [{ at: m => m.D + 0.004, txt: 'high J point (≥ 2 mm)', dx: -14 }, { at: m => m.D + 0.09, txt: 'coved ST, sloping down', dx: 22 }, { at: m => tP(m) + 0.03, txt: 'inverted T', up: false, dx: 10 }] },
+      { L: 'V2', w: [-0.12, 0.5], marks: [{ at: m => m.D + 0.004, txt: 'J point', dx: 10 }, { at: m => tP(m) + 0.03, txt: 'inverted T', up: false }] }],
+    note: 'Type 1 Brugada: the ST rises steeply to a high J point (≥ 2 mm), then curves down like a dome straight into a negative T wave, with no isoelectric gap. It looks like an RBBB r′ but there is no broad S wave in I and V6.' },
+  { label: 'Brugada type 2', p: 'brugada', stage: '2', leads: [{ L: 'V2', w: [-0.12, 0.5], marks: [{ at: m => m.D + 0.002, txt: 'high take-off (r′)', dx: -16 }, { at: m => m.D + 0.07, txt: 'ST dips (saddle)', up: false, dx: 6 }, { at: m => tP(m) + 0.03, txt: 'upright T', dx: 30 }] }],
+    note: 'Saddleback: high take-off, the ST sags, then rises into a positive T. Only suggestive: repeat with V1–V2 placed higher, or refer for a drug challenge.' },
+  { label: 'ARVC', p: 'arvc', leads: [{ L: 'V2', w: [-0.12, 0.5], marks: [{ at: m => m.D + 0.018, txt: 'epsilon wave', dx: 16 }, { at: m => tP(m), txt: 'T inversion (V1–V3)', up: false, dx: 12 }] },
+      { L: 'V1', w: [-0.12, 0.5], marks: [{ at: m => m.D + 0.018, txt: 'epsilon wave', dx: 14 }] }],
+    note: 'The epsilon wave is a small, low-amplitude notch just after the end of the QRS in V1–V3: late activation of scarred right ventricle. T inversion in V1–V3 after age 14 (without RBBB) is the commoner clue.' },
+  { label: 'LQT1', p: 'lqt1', leads: [{ L: 'II', w: [-0.15, 0.72], marks: [{ at: m => tP(m) - 0.08, txt: 'broad-based T, starts early', dx: -10 }], spans: [{ a: () => 0, b: m => m.QT, txt: 'QT' }] }],
+    note: 'LQT1: a long QT with a smooth, broad-based T wave that rises early. Events with exercise, especially swimming.' },
+  { label: 'LQT2', p: 'lqt2', leads: [{ L: 'II', w: [-0.15, 0.72], marks: [{ at: m => tP(m) + 0.0, txt: 'notched (bifid) T', dx: 10 }], spans: [{ a: () => 0, b: m => m.QT, txt: 'QT' }] }],
+    note: 'LQT2: low-amplitude T wave with a notch or two humps. Events with sudden noise (an alarm clock) or emotion, and after childbirth.' },
+  { label: 'LQT3', p: 'lqt3', set: { rate: 58 }, leads: [{ L: 'II', w: [-0.15, 0.72], marks: [{ at: m => m.D + 0.1, txt: 'long flat ST', dx: -6, up: false }, { at: m => tP(m) + 0.015, txt: 'late, narrow T', dx: 10 }], spans: [{ a: () => 0, b: m => m.QT, txt: 'QT' }] }],
+    note: 'LQT3: a long isoelectric ST segment, then a late, narrow, peaked T. Events at rest or asleep.' },
+  { label: 'Short QT', p: 'sqts', leads: [{ L: 'V3', w: [-0.15, 0.5], marks: [{ at: m => m.D + 0.01, txt: 'almost no ST segment', dx: -10, up: false }, { at: m => tP(m) + 0.02, txt: 'tall, peaked T', dx: 12 }], spans: [{ a: () => 0, b: m => m.QT, txt: 'QT ≈ 300 ms' }] }],
+    note: 'Short QT: the T wave starts almost at the J point, and the QT is short whatever the heart rate (QTc under about 340 ms).' },
+  { label: 'Early repolarisation', p: 'ber', leads: [{ L: 'V4', w: [-0.12, 0.55], marks: [{ at: m => m.D + 0.006, txt: 'J-point notch', dx: 16 }, { at: m => m.D + 0.06, txt: 'concave ST elevation', up: false, dx: 12 }] }],
+    note: 'A notch or slur on the end of the QRS (the "fish-hook") with concave ST elevation and a tall T. Common and usually benign.' },
+  { label: 'HCM', p: 'hcm', leads: [{ L: 'V6', w: [-0.12, 0.5], marks: [{ at: m => 0.012, txt: 'deep, narrow Q', up: false, dx: -10 }, { at: m => tP(m), txt: 'strain (T inversion)', up: false, dx: 14 }] },
+      { L: 'aVL', w: [-0.12, 0.5], marks: [{ at: m => 0.012, txt: 'narrow Q', up: false, dx: -10 }] }],
+    note: 'Deep but narrow (under 40 ms) Q waves from a thick septum, unlike the broad Q waves of an old infarct. Large voltages with strain.' },
+  { label: 'Apical HCM', p: 'ahcm', leads: [{ L: 'V4', w: [-0.12, 0.55], marks: [{ at: m => tP(m), txt: 'giant T inversion (> 10 mm)', up: false, dx: 14 }, { at: m => 0.045, txt: 'tall R', dx: -10 }] }],
+    note: 'Giant, symmetrical T inversion in the mid-chest leads with tall R waves. Not ischaemia: it is stable over time.' },
+  { label: 'Amyloidosis', p: 'amyloid', set: { rate: 78 }, leads: [{ L: 'I', w: [-0.25, 0.45], marks: [{ at: m => 0.045, txt: 'small QRS (< 5 mm in limb leads)', dx: 16 }], spans: [{ a: () => -0.22, b: () => 0, txt: 'long PR' }] },
+      { L: 'V2', w: [-0.12, 0.45], marks: [{ at: m => 0.04, txt: 'QS (pseudo-infarct)', up: false, dx: 14 }] }],
+    note: 'Low voltage with a thick heart on echo, pseudo-infarct QS waves and a long PR.' },
+  { label: 'Secundum ASD', p: 'asd2', leads: [{ L: 'V1', w: [-0.12, 0.45], marks: [{ at: m => m.D - 0.018, txt: 'r′ (incomplete RBBB)', dx: 14 }] },
+      { L: 'II', w: [-0.12, 0.45], marks: [{ at: m => 0.4*m.D, txt: 'crochetage notch', dx: 16 }] }],
+    note: 'rsR′ in V1 with a QRS just over 100 ms, right axis deviation, and a notch near the top of the R wave in the inferior leads (crochetage).' },
+  { label: 'Sinus venosus ASD', p: 'asdsv', leads: [{ L: 'II', w: [-0.24, 0.45], marks: [{ at: () => -0.095, txt: 'inverted P (low atrial rhythm)', up: false, dx: 10 }] },
+      { L: 'V1', w: [-0.12, 0.45], marks: [{ at: m => m.D - 0.018, txt: 'r′', dx: 12 }] }],
+    note: 'The superior sinus venosus defect sits next to the SA node: the atria are often driven from a low or ectopic focus, so the P wave is negative in II, III and aVF.' },
+  { label: 'WPW', p: 'wpw', leads: [{ L: 'II', w: [-0.2, 0.45], marks: [{ at: m => 0.035, txt: 'delta wave', dx: -16 }], spans: [{ a: () => -0.1, b: () => 0, txt: 'short PR' }] }],
+    note: 'Short PR and a slurred upstroke (delta wave): early activation through an accessory pathway. Look for Ebstein anomaly or PRKAG2 in the family.' },
+];
 function ladderSVG(){
   const T = [20, 60, 120, 160], ln = (x1, y1, x2, y2, c, d) => `<line class="p ${c || ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"${d ? ' stroke-dasharray="4 3"' : ''}/>`;
   const bar = (x, y) => `<line class="p blk" x1="${x-7}" y1="${y}" x2="${x+7}" y2="${y}"/>`, dot = (x, y) => `<circle cx="${x}" cy="${y}" r="3.6" class="dot"/>`;
@@ -3231,11 +3312,13 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <tr><td><b>Myotonic dystrophy, Duchenne and Becker</b></td><td>Myotonic: long PR, wide QRS, AV block, sudden death. Duchenne: tall R in V1 and deep narrow Q waves in I, aVL, V5–V6 (posterolateral scarring)</td><td>Annual ECG; low threshold for an EP study and pacing</td></tr>
 <tr><td colspan="3"><b>Congenital heart disease</b></td></tr>
 <tr><td><b>Atrial septal defect</b></td><td><b>Secundum:</b> incomplete RBBB (rsR′ in V1) with <b>right axis</b>; a notch near the top of the R wave in II, III, aVF ("crochetage"). <b>Primum:</b> incomplete RBBB with <b>left axis</b> and often a long PR</td><td>Often found in adults: breathlessness, AF, a fixed split second heart sound. Holt–Oram syndrome (ASD with hand and arm anomalies) runs in families</td></tr>
+<tr><td><b>Sinus venosus ASD</b></td><td><b>Inverted P waves in II, III and aVF</b> (a low or ectopic atrial rhythm) with incomplete RBBB</td><td>The superior defect sits beside the SVC and SA node, and often comes with anomalous right pulmonary venous drainage. Easily missed on a transthoracic echo</td></tr>
 <tr><td><b>Congenital complete heart block</b></td><td>Complete AV block with a <b>narrow-complex junctional escape</b> at 40–80 /min, usually from birth</td><td>Strongly linked to maternal anti-Ro/La antibodies (lupus, Sjögren's). Pacing for symptoms, a slow or broad escape, long QT or pauses</td></tr>
 <tr><td><b>Ebstein anomaly</b></td><td>Giant P waves, RBBB, and in up to 1 in 4 <b>WPW</b> (right-sided pathway)</td><td>Displaced tricuspid valve; AVRT and atrial arrhythmias</td></tr>
 <tr><td><b>WPW</b></td><td>Short PR and delta wave (chapter 10)</td><td>Familial in a few (PRKAG2, often with LVH and conduction disease)</td></tr>
 <tr><td><b>Dextrocardia</b></td><td>Inverted P, QRS and T in lead I; R waves get smaller from V1 to V6 (chapter 2)</td><td>With situs inversus in Kartagener syndrome. Repeat with reversed limb and right-sided chest leads</td></tr></table></div>
 <div data-fig="0"></div>
+<div data-zoom="inh"></div>
 <div class="key"><b>Patterns that change with circumstance</b>Several of these ECGs are not fixed. Brugada appears with fever and disappears again; the QT lengthens with low potassium, slow rates and drugs; CPVT is invisible at rest. <b>One normal ECG does not exclude them</b>: repeat it, look at old tracings, and when the story fits, ask for an exercise test, ambulatory monitoring or a drug challenge in a specialist centre.</div>
 <h3>Rhythms to recognise</h3>
 <p>Bidirectional VT is almost specific to two causes: <b>CPVT</b> and <b>digoxin toxicity</b> (also Andersen–Tawil syndrome, a rare long QT form). Congenital heart block usually has a narrow, steady junctional escape, unlike acquired block in older adults.</p>
@@ -3253,6 +3336,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { label: 'ARVC', p: 'arvc', hl: { rec: ['V1', 'V2', 'V3'] }, note: 'T inversion in V1–V3 in an adult without RBBB, and a small epsilon wave just after the QRS in V1–V2. Look for LBBB-shaped ectopics or VT.' },
     { label: 'Amyloidosis', p: 'amyloid', set: { rate: 78 }, note: 'Low voltage in the limb leads, a long PR and QS complexes in V1–V3 (pseudo-infarct). The echo shows thick walls: the voltage does not match the mass.' },
     { label: 'Secundum ASD', p: 'asd2', note: 'Incomplete RBBB (rsR′ in V1, QRS just over 100 ms) with right axis deviation and a notch near the top of the R wave in II, III and aVF (crochetage).' },
+    { label: 'Sinus venosus ASD', p: 'asdsv', hl: { rec: ['II', 'III', 'aVF'] }, note: 'Negative P waves in II, III and aVF from a low atrial rhythm, with incomplete RBBB. The defect sits beside the SA node.' },
     { label: 'Primum ASD', p: 'asd1', note: 'Incomplete RBBB with left axis deviation and a long PR: the defect sits near the AV node and the anterior fascicle.' },
     { label: 'Dextrocardia', p: 'dextro', note: 'Everything upside down in lead I and the R wave shrinks across the chest leads. True dextrocardia, or swapped arm leads (check V1–V6).' }] },
     { type: '12', live: true, heart: true, ladder: true, title: 'Rhythms in inherited conditions', opts: [
@@ -3451,6 +3535,7 @@ function show(id, scroll){
   });
   const lmp = sec.querySelector('[data-leadmap]'); if (lmp){ const w = makeLeadMap(); lmp.replaceWith(w.el); inits.push(w.init); }
   const dpp = sec.querySelector('[data-dualpath]'); if (dpp){ const w = makeDualPath(); dpp.replaceWith(w.el); inits.push(w.init); window.__dp = w; }
+  const zp = sec.querySelector('[data-zoom]'); if (zp){ const w = makeZoom(ZOOM_INH, 'Zoom in: the beats that give it away'); zp.replaceWith(w.el); inits.push(w.init); }
   const tp = sec.querySelector('[data-terr]'); if (tp){ const w = makeTerritories(); tp.replaceWith(w.el); inits.push(w.init); }
   glossify(sec);
   if (i < CH.findIndex(x => x.id === 'rhythm')) sec.querySelectorAll('.lad, .ladhelp').forEach(x => { (x.classList.contains('lad') ? x.parentElement : x).hidden = true; });

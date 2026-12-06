@@ -160,6 +160,7 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .dpath .blkbar{ stroke:var(--fg); stroke-width:5; stroke-linecap:round; } .dpath .colx{ fill:none; stroke:var(--accent); stroke-width:2; }
 .dpath .strip{ fill:var(--surface-2); stroke:var(--line); } .dpath .ecg{ fill:none; stroke:var(--fg); stroke-width:1.5; stroke-linejoin:round; } .dpath .cur{ stroke:var(--accent); stroke-width:1.5; opacity:.8; }
 .dpath .fig-head button{ font:inherit; font-size:12.5px; padding:3px 10px; border-radius:6px; border:1px solid var(--ctl-line); background:var(--surface); color:var(--fg); cursor:pointer; min-height:28px; }
+.dpath .ring{ fill:var(--muted); opacity:.35; } .dpath .apw{ fill:none; stroke:var(--ladder-ap); stroke-width:3.4; stroke-linecap:round; opacity:.75; } .dpath svg text.apt{ fill:var(--ladder-ap); }
 .dpath .dpstat{ min-height:3.2em; padding:6px 14px 0; } .dpath .dpnote{ padding:0 14px 10px; color:var(--muted); }
 .lplace .lmwrap{ padding:6px 10px 0; }
 .lmsvg{ width:100%; max-width:820px; display:block; margin:0 auto; font-family:var(--font-body); }
@@ -2242,143 +2243,52 @@ function arrowSVG(x1, y1, x2, y2, cls, dash){
   const p = [[x2, y2], [bx + w*Math.sin(a), by - w*Math.cos(a)], [bx - w*Math.sin(a), by + w*Math.cos(a)]].map(q => q.map(n => n.toFixed(1)).join(',')).join(' ');
   return `<line class="p ${cls || ''}" x1="${x1}" y1="${y1}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}"${dash ? ' stroke-dasharray="5 4"' : ''}/><polygon class="ah ${cls || ''}" points="${p}"/>`;
 }
-function svtSVG(){
-  const P = (pts) => 'M' + pts.map(q => q.join(' ')).join(' L');
-  const sample = (fn) => { const kt = [], v = []; for (let i = 0; i <= 40; i++){ kt.push((i/40).toFixed(3)); v.push(fn(i/40).toFixed(2)); } return `values="${v.join(';')}" keyTimes="${kt.join(';')}"`; };
-  const flashAt = (ta, dur) => sample(t => { const d = ((t - ta) % 1 + 1) % 1; return d < dur ? 0.4*(1 - d/dur) : 0; });
-  const arrowAt = (pts, fr, cls) => {
-    const [x, y, i0] = polyAt(pts, fr), i = Math.min(i0, pts.length - 1), a = Math.atan2(pts[i][1] - pts[i-1][1], pts[i][0] - pts[i-1][0]), L = 7, w = 4;
-    const q = [[x + L/2*Math.cos(a), y + L/2*Math.sin(a)], [x - L/2*Math.cos(a) + w*Math.sin(a), y - L/2*Math.sin(a) - w*Math.cos(a)], [x - L/2*Math.cos(a) - w*Math.sin(a), y - L/2*Math.sin(a) + w*Math.cos(a)]];
-    return `<polygon class="ah ${cls || ''}" points="${q.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ')}"/>`;
-  };
-  // a dot that travels along pts; kp/kt shape its speed, vis = [from, to] fraction of the lap when it is shown
-  const dot = (pts, dur, kp, kt, vis, cls) => `<circle r="4.2" class="sdot mov ${cls || ''}" cx="0" cy="0"><animateMotion dur="${dur}s" repeatCount="indefinite" path="${P(pts)}" calcMode="linear" keyPoints="${kp}" keyTimes="${kt}"/>${vis ? `<animate attributeName="opacity" dur="${dur}s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;${vis[0]};${vis[1]}"/>` : ''}</circle>`;
-  const RA = 'M22 106 L22 52 Q22 32 42 32 L103 32 L103 106 Z', LA = 'M117 106 L117 32 L178 32 Q198 32 198 52 L198 106 Z';
-  const RV = 'M22 116 L103 116 L116 204 Q70 212 40 182 Q22 162 22 116 Z', LV = 'M117 116 L198 116 Q200 170 168 200 Q146 218 124 210 Z';
-  const X = (x, y) => `<path class="xx" d="M${x-5} ${y-5}L${x+5} ${y+5}M${x+5} ${y-5}L${x-5} ${y+5}"/>`;
-  const heart = (dur, atF, venF, node, ap) => `
-    <path class="ch at" d="${RA}"/><path class="ch at" d="${LA}"/><path class="ch" d="${RV}"/><path class="ch" d="${LV}"/>
-    <path class="fl mov" d="${RA}${LA}"><animate attributeName="opacity" dur="${dur}s" repeatCount="indefinite" ${atF}/></path>
-    <path class="fl mov" d="${RV}${LV}"><animate attributeName="opacity" dur="${dur}s" repeatCount="indefinite" ${venF}/></path>
-    <rect class="avr" x="18" y="106" width="184" height="10" rx="3"/><text x="40" y="113.5" class="xs mut">AV ring</text>
-    <text x="32" y="50" class="sm mut">RA</text><text x="188" y="50" class="sm mut" text-anchor="end">LA</text><text x="50" y="160" class="sm mut">RV</text><text x="170" y="160" class="sm mut" text-anchor="end">LV</text>
-    <path class="bb" d="M110 120 L108 160 L100 192 M112 122 L122 160 L142 192"/>
-    ${node}${ap ? `<line class="apl" x1="190" y1="94" x2="190" y2="128"/><text x="208" y="111" text-anchor="middle" class="xs apt" transform="rotate(-90 208 111)">accessory pathway</text>` : ''}`;
-  const panel = (ox, title, sub1, sub2, inner) => `<g transform="translate(${ox},0)"><text x="110" y="18" text-anchor="middle" class="b">${title}</text>${inner}
-    <text x="110" y="234" text-anchor="middle" class="sm">${sub1}</text><text x="110" y="249" text-anchor="middle" class="sm">${sub2}</text></g>`;
-  // typical AVNRT: down the slow pathway, up the fast one, all inside an enlarged AV node
-  const lapN = 2.4, loop = [[78, 70], [62, 74], [55, 86], [62, 98], [78, 102], [94, 98], [101, 86], [94, 74], [78, 70]];
-  const downN = [[78, 102], [96, 108], [110, 122], [110, 142]], upN = [[78, 70], [66, 48]], upN2 = [[78, 70], [110, 60], [150, 54]];
-  const avnrt = heart(lapN, flashAt(0.0, 0.32), flashAt(0.86, 0.32), `<ellipse class="node" cx="78" cy="86" rx="30" ry="21"/>
-    <path class="cir" d="${P(loop.slice(0, 5))}" stroke-dasharray="3 3"/><path class="cir" d="${P(loop.slice(4))}"/>
-    ${arrowAt(loop.slice(0, 5), 0.5)}${arrowAt(loop.slice(4), 0.5)}
-    <text x="46" y="80" text-anchor="end" class="xs">slow</text><text x="106" y="90" class="xs">fast</text><text x="84" y="49" text-anchor="middle" class="xs mut">AV node</text><text x="84" y="59" text-anchor="middle" class="xs mut">(enlarged)</text>${X(57, 93)}
-    ${dot(loop, lapN, '0;0.5;1', '0;0.75;1')}${dot(downN, lapN, '0;0;1;1', '0;0.75;0.86;1', [0.75, 0.86])}${dot(upN, lapN, '0;1;1', '0;0.12;1', [0, 0.12])}${dot(upN2, lapN, '0;1;1', '0;0.14;1', [0, 0.14])}`);
-  // orthodromic AVRT: down the AV node and His bundle, through the ventricles, up the accessory pathway, across the atria
-  const lapO = 2.8, ortho = [[96, 98], [104, 106], [110, 122], [116, 152], [134, 176], [164, 172], [184, 146], [190, 128], [190, 94], [176, 72], [140, 62], [104, 70], [96, 98]];
-  const oFr = (pt) => { let a = 0; for (let i = 1; i < ortho.length; i++){ a += Math.hypot(ortho[i][0] - ortho[i-1][0], ortho[i][1] - ortho[i-1][1]); if (ortho[i] === pt) break; } return a/polyLen(ortho); };
-  const fV = oFr(ortho[2]), fA = oFr(ortho[8]);
-  const node = `<ellipse class="node" cx="96" cy="98" rx="8" ry="6"/><text x="80" y="99" text-anchor="end" class="xs mut">AV node</text>`;
-  const orthoG = heart(lapO, flashAt(fA, 0.3), flashAt(fV, 0.3), node + `<path class="cir" d="${P(ortho)}"/>${X(96, 98)}`, true) +
-    `<line class="apl hot" x1="190" y1="94" x2="190" y2="128"/>${[0.08, 0.3, 0.55, 0.72, 0.9].map(fr => arrowAt(ortho, fr, fr > 0.55 && fr < 0.62 ? 'ap' : '')).join('')}${dot(ortho, lapO, '0;1', '0;1')}`;
-  // antidromic AVRT: the same loop the other way, so the ventricles are entered from the accessory pathway
-  const anti = ortho.slice().reverse();
-  const orthoGA = heart(lapO, flashAt(1 - fA, 0.3), flashAt(1 - oFr(ortho[7]) + 0.0, 0.3), node + `<path class="cir" d="${P(anti)}"/>${X(96, 98)}`, true) +
-    `<line class="apl hot" x1="190" y1="94" x2="190" y2="128"/>${[0.1, 0.3, 0.45, 0.7, 0.92].map(fr => arrowAt(anti, fr)).join('')}${dot(anti, lapO, '0;1', '0;1')}`;
-  return `<svg class="dia sv" viewBox="0 0 660 256" role="img" aria-label="Animated re-entry circuits on a four-chamber heart. Typical AVNRT: a small loop inside the AV node, down the slow pathway and up the fast one, activating atria and ventricles at the same time. Orthodromic AVRT: down the AV node to the ventricles, up a left-sided accessory pathway to the atria. Antidromic AVRT: the reverse, down the accessory pathway and up the AV node. A red cross marks the AV node in each, where adenosine and vagal manoeuvres act.">
-    ${panel(0, 'Typical AVNRT', 'Loop inside the AV node: atria and', 'ventricles fire together, P hidden', avnrt)}
-    ${panel(220, 'Orthodromic AVRT', 'Down the node, up the pathway:', 'narrow QRS, then P in the ST segment', orthoG)}
-    ${panel(440, 'Antidromic AVRT', 'Down the pathway, up the node:', 'broad pre-excited QRS (looks like VT)', orthoGA)}</svg>
-  <p class="caption" style="margin-top:0;text-align:center">Slowed down about eight times. The chambers light up as the impulse reaches them. The red ✕ marks the AV node, where adenosine and vagal manoeuvres act: every one of these circuits runs through it, so one blocked impulse stops the tachycardia.</p>`;
-}
-/* AVNRT physiology: the conventional dual-pathway diagram (atria, AV node with a slow and a fast pathway, His bundle, ventricles),
-   animated step by step with a lead II strip underneath. Timings are in milliseconds of physiology and played slowed down. */
-function makeDualPath(){
-  const el = document.createElement('div'); el.className = 'fig dpath';
-  const sub = (pts, f0, f1) => { const out = [], L = polyLen(pts); let acc = 0; const a = polyAt(pts, f0), b = polyAt(pts, f1); out.push([a[0], a[1]]);
+/* Re-entry teaching diagrams in the conventional schematic style (atria at the top, AV node, His bundle, ventricles; dual AV-nodal
+   pathways for AVNRT, an accessory pathway for AVRT), animated step by step with a lead II strip. Timings are milliseconds of physiology. */
+const PF = {
+  sub(pts, f0, f1){ const out = [], L = polyLen(pts); let acc = 0; const a = polyAt(pts, f0), b = polyAt(pts, f1); out.push([a[0], a[1]]);
     for (let i = 1; i < pts.length; i++){ acc += Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]); const fr = acc/L; if (fr > f0 && fr < f1) out.push(pts[i]); }
-    out.push([b[0], b[1]]); return out; };
-  const wavy = (pts, amp, n) => { const out = [], N = 120; for (let i = 0; i <= N; i++){ const fr = i/N, [x, y] = polyAt(pts, fr), p2 = polyAt(pts, Math.min(1, fr + 0.01)), p1 = polyAt(pts, Math.max(0, fr - 0.01));
-    const a = Math.atan2(p2[1] - p1[1], p2[0] - p1[0]), o = amp*Math.sin(fr*n*2*Math.PI)*Math.min(1, fr*7, (1 - fr)*7); out.push([x - o*Math.sin(a), y + o*Math.cos(a)]); } return out; };
-  const rev = (p) => p.slice().reverse();
-  // geometry (viewBox 0 0 360 446)
-  const F = [[180, 72], [212, 82], [230, 102], [234, 124], [228, 148], [207, 168], [180, 176]];
-  const S = wavy(F.map(([x, y]) => [360 - x, y]), 3.2, 9);
-  const SIN = [[108, 36], [180, 50], [180, 72]], PAC = [[262, 36], [180, 50], [180, 72]];
-  const RET = [[180, 72], [180, 50], [108, 36]], RET2 = [[180, 50], [262, 36]];
-  const HIS = [[180, 176], [180, 214]], LB = [[180, 214], [112, 318]], RB = [[180, 214], [248, 318]];
-  const pl = (p) => p.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
-  // script builders
-  const SL = 220, FA = 60, AT = 40, HV = 60, FREF = 380, SREF = 210;
-  const mk = () => ({ seg: [], ref: [], blk: [], col: [], atr: [], ven: [], P: [], Q: [], msg: [] });
-  const fire = (s, p, a, b) => s.seg.push({ p, a, b });
-  const down = (s, tb) => { fire(s, HIS, tb, tb + 20); fire(s, LB, tb + 20, tb + HV); fire(s, RB, tb + 20, tb + HV); s.ven.push(tb + HV); s.Q.push(tb + HV + 22); };
-  const retro = (s, tt) => { fire(s, RET, tt, tt + AT); fire(s, RET2, tt + 22, tt + AT); s.atr.push(tt + 22); s.P.push([tt + 34, -1]); };
-  const sinusBeat = (s, t) => { // into both pathways, fast wins, the two meet and cancel in the slow one
-    fire(s, SIN, t, t + AT); s.atr.push(t + 5); s.P.push([t + 40, 1]);
-    const te = t + AT, tb = te + FA, meet = (te + tb + SL)/2, fm = (meet - te)/SL;
-    fire(s, F, te, tb); s.ref.push({ k: 'F', a: te, b: te + FREF });
-    fire(s, sub(S, 0, fm), te, meet); fire(s, sub(rev(S), 0, 1 - fm), tb, meet); s.ref.push({ k: 'S', a: te, b: te + SREF });
-    s.col.push({ at: polyAt(S, fm), a: meet }); down(s, tb);
-  };
-  const SCRIPTS = [
-    { label: 'Sinus beat', period: 900, build(s){ sinusBeat(s, 0);
-        s.msg.push([0, 'A sinus impulse reaches the AV node and enters <b>both</b> pathways.'], [100, 'The <b>fast pathway</b> gets there first: on to the His bundle and the ventricles with a normal PR.'], [190, 'The slow-pathway impulse meets the one coming back up it, and both die out.'], [300, 'Both pathways now recover. The fast one takes longer (grey = refractory).']); },
-      note: 'Normal conduction in someone with dual AV-nodal pathways. The fast pathway conducts quickly but stays refractory for a long time; the slow pathway conducts slowly but recovers quickly. On the ECG this looks completely normal.' },
-    { label: 'Early PAC starts AVNRT', period: 1760, build(s){ sinusBeat(s, 0);
-        const tp = 330, te = tp + AT; fire(s, PAC, tp, te); s.atr.push(tp + 5); s.P.push([tp + 40, 0.8]);
-        s.blk.push({ at: 0.1, a: te, b: te + 420 });
-        let top = te, first = true;
-        while (top + SL < 1760){ const tb = top + SL; fire(s, S, top, tb); s.ref.push({ k: 'S', a: top, b: top + SREF }); down(s, tb); fire(s, rev(F), tb, tb + FA); s.ref.push({ k: 'F', a: tb, b: tb + FREF }); retro(s, tb + FA); top = tb + FA; first = false; }
-        fire(s, sub(S, 0, (1760 - top)/SL), top, 1760);
-        s.msg.push([0, 'A normal sinus beat goes down the fast pathway.'], [330, 'An <b>early atrial ectopic (PAC)</b> arrives…'], [370, '…while the fast pathway is still refractory: <b>blocked</b>. The slow pathway has already recovered, so the impulse goes down it.'], [590, 'Slow conduction gives a <b>long PR</b>. By now the fast pathway has recovered…'], [620, '…so the impulse also turns <b>back up the fast pathway</b> to the atria (retrograde P).'], [690, 'It finds the slow pathway ready again and goes round once more: <b>re-entry</b>.'], [950, 'Every lap sends one impulse to the ventricles and one to the atria at almost the same time: <b>typical AVNRT</b>.']); },
-      note: 'How a premature beat starts the circuit. The key is the mismatch: the fast pathway is still recovering when the PAC arrives, but the slow one is ready.' },
-    { label: 'Typical AVNRT (slow–fast)', period: 1120, build(s){ for (let k = 0; k < 4; k++){ const tb = k*280; fire(s, rev(F), tb, tb + FA); down(s, tb); retro(s, tb + FA); fire(s, S, tb + FA, tb + 280); s.ref.push({ k: 'F', a: tb, b: tb + FREF }); s.ref.push({ k: 'S', a: tb + FA, b: tb + FA + SREF }); }
-        s.msg.push([0, 'Down the slow pathway, back up the fast one, about 210 times a minute. The atria and ventricles fire almost together, so the retrograde P hides at the end of the QRS (pseudo-S in II, pseudo-r′ in V1): a <b>short RP</b> tachycardia.']); },
-      note: 'About 90% of AVNRT. Adenosine or a vagal manoeuvre blocks the slow pathway for a moment and the loop stops. Catheter ablation of the slow pathway cures it.' },
-    { label: 'Atypical AVNRT (fast–slow)', period: 1200, build(s){ for (let k = 0; k < 4; k++){ const tt = k*300, tb = tt + FA; fire(s, F, tt, tb); down(s, tb); fire(s, rev(S), tb, tb + 240); retro(s, tb + 240); s.ref.push({ k: 'F', a: tt, b: tt + FREF }); s.ref.push({ k: 'S', a: tb, b: tb + SREF }); }
-        s.msg.push([0, 'The same circuit the other way: down the fast pathway, back up the slow one. The retrograde P comes late, well after the QRS, and sits just before the next one: a <b>long RP</b> tachycardia with inverted P waves in II, III and aVF.']); },
-      note: 'Uncommon (about 10%). A long-RP tachycardia: the differential is atrial tachycardia and PJRT (a slowly conducting accessory pathway).' },
-  ].map(sc => { const s = mk(); sc.build(s); return Object.assign(sc, s); });
-  el.innerHTML = `<div class="fig-head"><h4>Dual AV-nodal pathways: how AVNRT works</h4><button type="button" class="dpp">Pause</button><label>Slow time <input type="range" class="dps" min="3" max="20" step="1" value="8"> <span class="dpsv">×8</span></label></div>
+    out.push([b[0], b[1]]); return out; },
+  wavy(pts, amp, n){ const out = [], N = 120; for (let i = 0; i <= N; i++){ const fr = i/N, [x, y] = polyAt(pts, fr), p2 = polyAt(pts, Math.min(1, fr + 0.01)), p1 = polyAt(pts, Math.max(0, fr - 0.01));
+    const a = Math.atan2(p2[1] - p1[1], p2[0] - p1[0]), o = amp*Math.sin(fr*n*2*Math.PI)*Math.min(1, fr*7, (1 - fr)*7); out.push([x - o*Math.sin(a), y + o*Math.cos(a)]); } return out; },
+  rev: (p) => p.slice().reverse(),
+  pl: (p) => p.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' '),
+  mk: () => ({ seg: [], ref: [], blk: [], col: [], atr: [], ven: [], P: [], Q: [], msg: [] }),
+};
+// cfg: { title, aria, staticSVG, refPaths: {k: pts}, refLab: {k: [x, y, anchor]}, scripts: [{ label, period, build(s), note }] }
+function pathwayPlayer(cfg){
+  const { sub, pl } = PF;
+  const el = document.createElement('div'); el.className = 'fig dpath';
+  const SCRIPTS = cfg.scripts.map(sc => { const s = PF.mk(); sc.build(s); return Object.assign(sc, s); });
+  el.innerHTML = `<div class="fig-head"><h4>${cfg.title}</h4><button type="button" class="dpp">Pause</button><label>Slow time <input type="range" class="dps" min="3" max="20" step="1" value="8"> <span class="dpsv">×8</span></label></div>
     <div class="opts" role="group" aria-label="Steps">${SCRIPTS.map((sc, i) => `<button type="button" data-i="${i}">${sc.label}</button>`).join('')}</div>
-    <svg viewBox="-40 0 440 446" role="img" aria-label="Schematic of the AV node with a slow pathway on the left and a fast pathway on the right, joining below into the His bundle and the bundle branches to the ventricles, with a lead II rhythm strip underneath. The impulse is animated travelling through the pathways."><g class="st"></g><g class="dy"></g></svg>
+    <svg viewBox="-40 0 440 446" role="img" aria-label="${cfg.aria}"><g class="st">${cfg.staticSVG}<rect class="strip" x="14" y="358" width="332" height="80" rx="6"/><text x="20" y="372" class="sm mut">II</text></g><g class="dy"></g></svg>
     <div class="caption dpstat" aria-live="polite"></div><div class="caption dpnote"></div>`;
-  const svg = $('svg', el), gS = $('.st', el), gD = $('.dy', el), stat = $('.dpstat', el), note = $('.dpnote', el);
-  gS.innerHTML = `<rect class="band at" x="60" y="22" width="240" height="28" rx="8"/><text x="70" y="17" class="sm mut">Atria</text>
-    <ellipse class="nd" cx="180" cy="124" rx="78" ry="64"/>
-    <polyline class="pw" points="${pl(SIN.slice(1))}"/><polyline class="pw" points="${pl(F)}"/><polyline class="pw" points="${pl(S)}"/>
-    <polyline class="pw" points="${pl(HIS)}"/><polyline class="pw bb" points="${pl(LB)}"/><polyline class="pw bb" points="${pl(RB)}"/>
-    <text x="180" y="120" text-anchor="middle" class="b">AV</text><text x="180" y="134" text-anchor="middle" class="b">node</text>
-    <line class="ld" x1="122" y1="124" x2="62" y2="124"/><text x="58" y="120" text-anchor="end" class="b">Slow</text><text x="58" y="134" text-anchor="end" class="b">pathway</text>
-    <text x="58" y="150" text-anchor="end" class="sm mut">conducts slowly,</text><text x="58" y="162" text-anchor="end" class="sm mut">recovers quickly</text>
-    <line class="ld" x1="238" y1="124" x2="298" y2="124"/><text x="302" y="120" class="b">Fast</text><text x="302" y="134" class="b">pathway</text>
-    <text x="302" y="150" class="sm mut">conducts fast,</text><text x="302" y="162" class="sm mut">recovers slowly</text>
-    <text x="188" y="206" class="sm mut">His bundle</text>
-    <rect class="band vn" x="60" y="318" width="240" height="26" rx="8"/><text x="180" y="335" text-anchor="middle" class="sm mut">Ventricles</text>
-    <rect class="strip" x="14" y="358" width="332" height="80" rx="6"/><text x="20" y="372" class="sm mut">II</text>`;
+  const gS = $('.st', el), gD = $('.dy', el), stat = $('.dpstat', el), note = $('.dpnote', el);
   let cur = 0, slow = 8, playing = true, t0 = performance.now(), tPh = 0, lastMsg = '', raf = 0, visible = false, ecgPath = '';
   const X = (t, sc) => 22 + (t/sc.period)*318;
-  const ecgFor = (sc) => { // lead II strip for one period (waves from the previous loop wrap in)
+  const ecgFor = (sc) => { // lead II strip for one period (waves from the neighbouring loops wrap in)
     const g = (t, c, w, a) => a*Math.exp(-((t - c)**2)/(2*w*w));
     const v = (t) => { let y = 0; for (const off of [0, -sc.period, sc.period]){ const tt = t + off;
       for (const [c, s] of sc.P) y += g(tt, c, 18, s > 0 ? 0.13*s : -0.12);
-      for (const c of sc.Q){ y += g(tt, c - 16, 6, -0.08) + g(tt, c, 7, 1) + g(tt, c + 16, 7, -0.22) + g(tt, c + 210, 45, sc.period < 1300 ? 0.16 : 0.26); } } return y; };
+      for (const q of sc.Q){ const [c, k, d] = Array.isArray(q) ? q : [q, 'n'], tw = sc.period < 1300 ? 0.16 : 0.26;
+        if (k === 'n') y += g(tt, c - 16, 6, -0.08) + g(tt, c, 7, 1) + g(tt, c + 16, 7, -0.22) + g(tt, c + 210, 45, tw);
+        else if (k === 'pre'){ const o = c - d; y += (tt > o && tt < c ? 0.3*(tt - o)/d : 0)*Math.min(1, Math.max(0, (c + 8 - tt)/8)) + g(tt, c + 6, 9, 0.85) + g(tt, c + 26, 8, -0.15) + g(tt, c + 210, 45, tw*0.4); }
+        else y += g(tt, c, 34, 0.95) + g(tt, c + 52, 18, -0.25) + g(tt, c + 200, 50, -0.3); } } return y; };
     const pts = []; for (let t = 0; t <= sc.period; t += 3) pts.push([X(t, sc), 412 - 30*v(t)]); return pl(pts); };
   const select = (i) => { cur = i; tPh = 0; t0 = performance.now(); lastMsg = ''; ecgPath = ecgFor(SCRIPTS[i]); note.innerHTML = SCRIPTS[i].note;
     el.querySelectorAll('.opts button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i))); draw(); };
   const draw = () => {
     const sc = SCRIPTS[cur], t = tPh; let h = '';
-    const on = (arr, d) => arr.some(a => t >= a && t < a + d) || arr.some(a => t + sc.period >= a && t + sc.period < a + d && a > sc.period - d);
+    const on = (arr, d) => arr.some(a => (t >= a && t < a + d) || (t + sc.period >= a && t + sc.period < a + d));
     gS.querySelector('.at').classList.toggle('on', on(sc.atr, 130)); gS.querySelector('.vn').classList.toggle('on', on(sc.ven, 160));
-    for (const r of sc.ref) if (t >= r.a && t < r.b){ h += `<polyline class="ref" points="${pl(r.k === 'F' ? F : sub(S, 0, 1))}"/>`; }
-    const refF = sc.ref.some(r => r.k === 'F' && t >= r.a && t < r.b), refS = sc.ref.some(r => r.k === 'S' && t >= r.a && t < r.b);
-    if (refF) h += `<text x="246" y="104" class="sm rt">refractory</text>`; if (refS) h += `<text x="114" y="104" text-anchor="end" class="sm rt">refractory</text>`;
+    const refNow = {}; for (const r of sc.ref) if (t >= r.a && t < r.b) refNow[r.k] = true;
+    for (const k in refNow){ h += `<polyline class="ref" points="${pl(cfg.refPaths[k])}"/>`; const [x, y, an] = cfg.refLab[k]; h += `<text x="${x}" y="${y}" text-anchor="${an || 'start'}" class="sm rt">refractory</text>`; }
     for (const sg of sc.seg){ if (t < sg.a || t > sg.b + 140) continue; const fr = Math.min(1, (t - sg.a)/Math.max(1, sg.b - sg.a)), op = t <= sg.b ? 1 : 1 - (t - sg.b)/140;
       const [x, y] = polyAt(sg.p, fr); h += `<polyline class="tr" style="opacity:${op.toFixed(2)}" points="${pl(sub(sg.p, 0, Math.max(0.001, fr)))}"/>`; if (t <= sg.b) h += `<circle class="imp" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`; }
     for (const c of sc.col) if (t >= c.a && t < c.a + 260){ const k = (t - c.a)/260; h += `<circle class="colx" cx="${c.at[0]}" cy="${c.at[1]}" r="${(4 + 10*k).toFixed(1)}" style="opacity:${(1 - k).toFixed(2)}"/><text x="${c.at[0] - 14}" y="${c.at[1] + 26}" text-anchor="end" class="sm rt" style="opacity:${(1 - k).toFixed(2)}">collision</text>`; }
-    for (const b of sc.blk) if (t >= b.a && t < b.b){ const p1 = polyAt(F, b.at - 0.03), p2 = polyAt(F, b.at + 0.03), a = Math.atan2(p2[1] - p1[1], p2[0] - p1[0]) + Math.PI/2, [x, y] = polyAt(F, b.at);
-      h += `<line class="blkbar" x1="${(x - 9*Math.cos(a)).toFixed(1)}" y1="${(y - 9*Math.sin(a)).toFixed(1)}" x2="${(x + 9*Math.cos(a)).toFixed(1)}" y2="${(y + 9*Math.sin(a)).toFixed(1)}"/><text x="${x + 12}" y="${y - 6}" class="sm rt">blocked</text>`; }
+    for (const b of sc.blk) if (t >= b.a && t < b.b){ const p1 = polyAt(b.p, b.at - 0.03), p2 = polyAt(b.p, b.at + 0.03), a = Math.atan2(p2[1] - p1[1], p2[0] - p1[0]) + Math.PI/2, [x, y] = polyAt(b.p, b.at);
+      h += `<line class="blkbar" x1="${(x - 9*Math.cos(a)).toFixed(1)}" y1="${(y - 9*Math.sin(a)).toFixed(1)}" x2="${(x + 9*Math.cos(a)).toFixed(1)}" y2="${(y + 9*Math.sin(a)).toFixed(1)}"/><text x="${x + (b.lx || 12)}" y="${y + (b.ly || -6)}" text-anchor="${b.an || 'start'}" class="sm rt">blocked</text>`; }
     h += `<polyline class="ecg" points="${ecgPath}"/><line class="cur" x1="${X(t, sc).toFixed(1)}" y1="362" x2="${X(t, sc).toFixed(1)}" y2="436"/>`;
     gD.innerHTML = h;
     let m = ''; for (const [a, txt] of sc.msg) if (t >= a) m = txt; if (m !== lastMsg){ stat.innerHTML = m; lastMsg = m; }
@@ -2396,6 +2306,122 @@ function makeDualPath(){
     t0 = performance.now(); if (playing) raf = requestAnimationFrame(tick);
   };
   return { el, init, _dbg: { set: (i, t) => { select(i); tPh = t; visible = false; draw(); } } };
+}
+/* AVNRT: dual AV-nodal pathways (viewBox -40 0 440 446) */
+function makeDualPath(){
+  const { sub, rev, pl } = PF;
+  const F = [[180, 72], [212, 82], [230, 102], [234, 124], [228, 148], [207, 168], [180, 176]];
+  const S = PF.wavy(F.map(([x, y]) => [360 - x, y]), 3.2, 9);
+  const SIN = [[108, 36], [180, 50], [180, 72]], PAC = [[262, 36], [180, 50], [180, 72]];
+  const RET = [[180, 72], [180, 50], [108, 36]], RET2 = [[180, 50], [262, 36]];
+  const HIS = [[180, 176], [180, 214]], LB = [[180, 214], [112, 318]], RB = [[180, 214], [248, 318]];
+  const SL = 220, FA = 60, AT = 40, HV = 60, FREF = 380, SREF = 210;
+  const fire = (s, p, a, b) => s.seg.push({ p, a, b });
+  const down = (s, tb) => { fire(s, HIS, tb, tb + 20); fire(s, LB, tb + 20, tb + HV); fire(s, RB, tb + 20, tb + HV); s.ven.push(tb + HV); s.Q.push(tb + HV + 22); };
+  const retro = (s, tt) => { fire(s, RET, tt, tt + AT); fire(s, RET2, tt + 22, tt + AT); s.atr.push(tt + 22); s.P.push([tt + 34, -1]); };
+  const sinusBeat = (s, t) => { // into both pathways, fast wins, the two meet and cancel in the slow one
+    fire(s, SIN, t, t + AT); s.atr.push(t + 5); s.P.push([t + 40, 1]);
+    const te = t + AT, tb = te + FA, meet = (te + tb + SL)/2, fm = (meet - te)/SL;
+    fire(s, F, te, tb); s.ref.push({ k: 'F', a: te, b: te + FREF });
+    fire(s, sub(S, 0, fm), te, meet); fire(s, sub(rev(S), 0, 1 - fm), tb, meet); s.ref.push({ k: 'S', a: te, b: te + SREF });
+    s.col.push({ at: polyAt(S, fm), a: meet }); down(s, tb);
+  };
+  return pathwayPlayer({
+    title: 'Dual AV-nodal pathways: how AVNRT works',
+    aria: 'Schematic of the AV node with a slow pathway on the left and a fast pathway on the right, joining below into the His bundle and the bundle branches to the ventricles, with a lead II rhythm strip underneath. The impulse is animated travelling through the pathways.',
+    refPaths: { F, S }, refLab: { F: [246, 104], S: [114, 104, 'end'] },
+    staticSVG: `<rect class="band at" x="60" y="22" width="240" height="28" rx="8"/><text x="70" y="17" class="sm mut">Atria</text>
+    <ellipse class="nd" cx="180" cy="124" rx="78" ry="64"/>
+    <polyline class="pw" points="${pl(SIN.slice(1))}"/><polyline class="pw" points="${pl(F)}"/><polyline class="pw" points="${pl(S)}"/>
+    <polyline class="pw" points="${pl(HIS)}"/><polyline class="pw bb" points="${pl(LB)}"/><polyline class="pw bb" points="${pl(RB)}"/>
+    <text x="180" y="120" text-anchor="middle" class="b">AV</text><text x="180" y="134" text-anchor="middle" class="b">node</text>
+    <line class="ld" x1="122" y1="124" x2="62" y2="124"/><text x="58" y="120" text-anchor="end" class="b">Slow</text><text x="58" y="134" text-anchor="end" class="b">pathway</text>
+    <text x="58" y="150" text-anchor="end" class="sm mut">conducts slowly,</text><text x="58" y="162" text-anchor="end" class="sm mut">recovers quickly</text>
+    <line class="ld" x1="238" y1="124" x2="298" y2="124"/><text x="302" y="120" class="b">Fast</text><text x="302" y="134" class="b">pathway</text>
+    <text x="302" y="150" class="sm mut">conducts fast,</text><text x="302" y="162" class="sm mut">recovers slowly</text>
+    <text x="188" y="206" class="sm mut">His bundle</text>
+    <rect class="band vn" x="60" y="318" width="240" height="26" rx="8"/><text x="180" y="335" text-anchor="middle" class="sm mut">Ventricles</text>`,
+    scripts: [
+    { label: 'Sinus beat', period: 900, build(s){ sinusBeat(s, 0);
+        s.msg.push([0, 'A sinus impulse reaches the AV node and enters <b>both</b> pathways.'], [100, 'The <b>fast pathway</b> gets there first: on to the His bundle and the ventricles with a normal PR.'], [190, 'The slow-pathway impulse meets the one coming back up it, and both die out.'], [300, 'Both pathways now recover. The fast one takes longer (grey = refractory).']); },
+      note: 'Normal conduction in someone with dual AV-nodal pathways. The fast pathway conducts quickly but stays refractory for a long time; the slow pathway conducts slowly but recovers quickly. On the ECG this looks completely normal.' },
+    { label: 'Early PAC starts AVNRT', period: 1760, build(s){ sinusBeat(s, 0);
+        const tp = 330, te = tp + AT; fire(s, PAC, tp, te); s.atr.push(tp + 5); s.P.push([tp + 40, 0.8]);
+        s.blk.push({ p: F, at: 0.1, a: te, b: te + 420 });
+        let top = te;
+        while (top + SL < 1760){ const tb = top + SL; fire(s, S, top, tb); s.ref.push({ k: 'S', a: top, b: top + SREF }); down(s, tb); fire(s, rev(F), tb, tb + FA); s.ref.push({ k: 'F', a: tb, b: tb + FREF }); retro(s, tb + FA); top = tb + FA; }
+        fire(s, sub(S, 0, (1760 - top)/SL), top, 1760);
+        s.msg.push([0, 'A normal sinus beat goes down the fast pathway.'], [330, 'An <b>early atrial ectopic (PAC)</b> arrives…'], [370, '…while the fast pathway is still refractory: <b>blocked</b>. The slow pathway has already recovered, so the impulse goes down it.'], [590, 'Slow conduction gives a <b>long PR</b>. By now the fast pathway has recovered…'], [620, '…so the impulse also turns <b>back up the fast pathway</b> to the atria (retrograde P).'], [690, 'It finds the slow pathway ready again and goes round once more: <b>re-entry</b>.'], [950, 'Every lap sends one impulse to the ventricles and one to the atria at almost the same time: <b>typical AVNRT</b>.']); },
+      note: 'How a premature beat starts the circuit. The key is the mismatch: the fast pathway is still recovering when the PAC arrives, but the slow one is ready.' },
+    { label: 'Typical AVNRT (slow–fast)', period: 1120, build(s){ for (let k = 0; k < 4; k++){ const tb = k*280; fire(s, rev(F), tb, tb + FA); down(s, tb); retro(s, tb + FA); fire(s, S, tb + FA, tb + 280); s.ref.push({ k: 'F', a: tb, b: tb + FREF }); s.ref.push({ k: 'S', a: tb + FA, b: tb + FA + SREF }); }
+        s.msg.push([0, 'Down the slow pathway, back up the fast one, about 210 times a minute. The atria and ventricles fire almost together, so the retrograde P hides at the end of the QRS (pseudo-S in II, pseudo-r′ in V1): a <b>short RP</b> tachycardia.']); },
+      note: 'About 90% of AVNRT. Adenosine or a vagal manoeuvre blocks the slow pathway for a moment and the loop stops. Catheter ablation of the slow pathway cures it.' },
+    { label: 'Atypical AVNRT (fast–slow)', period: 1200, build(s){ for (let k = 0; k < 4; k++){ const tt = k*300, tb = tt + FA; fire(s, F, tt, tb); down(s, tb); fire(s, rev(S), tb, tb + 240); retro(s, tb + 240); s.ref.push({ k: 'F', a: tt, b: tt + FREF }); s.ref.push({ k: 'S', a: tb, b: tb + SREF }); }
+        s.msg.push([0, 'The same circuit the other way: down the fast pathway, back up the slow one. The retrograde P comes late, well after the QRS, and sits just before the next one: a <b>long RP</b> tachycardia with inverted P waves in II, III and aVF.']); },
+      note: 'Uncommon (about 10%). A long-RP tachycardia: the differential is atrial tachycardia and PJRT (a slowly conducting accessory pathway).' },
+  ] });
+}
+/* AVRT: AV node and His bundle in the middle, an accessory pathway crossing the AV ring on the right (viewBox -40 0 440 446) */
+function makeAvrtFig(){
+  const { rev, pl } = PF;
+  const NODE = [[150, 66], [150, 112]], HIS = [[150, 112], [150, 196]], LB = [[150, 196], [104, 296]], RB = [[150, 196], [196, 296]];
+  const AP = [[292, 66], [292, 296]];
+  const SIN = [[92, 44], [150, 50], [150, 66]], SINAP = [[92, 44], [150, 50], [292, 50], [292, 66]];
+  const PAC = [[236, 44], [150, 50], [150, 66]], PACAP = [[236, 44], [292, 50], [292, 66]];
+  const RETA = [[292, 66], [292, 50], [150, 50], [70, 44]], RETN = [[292, 50], [150, 50], [150, 66]];
+  const VAP = [[196, 296], [292, 296]];                         // ventricular muscle from the bundle branches to the pathway
+  const VPRE = [[292, 296], [292, 318], [60, 318]];             // muscle-to-muscle spread from the pathway insertion
+  const VUP = [[292, 296], [196, 296]], UPH = [[196, 296], [150, 196], [150, 112]], UPN = [[150, 112], [150, 66]], RETN2 = [[150, 66], [150, 50], [292, 50], [292, 66]];
+  const fire = (s, p, a, b) => s.seg.push({ p, a, b });
+  const NOD = 100, HV = 60, APT = 30, MUS = 40, AT = 40;
+  const down = (s, tn, d) => { fire(s, NODE, tn, tn + (d || NOD)); const th = tn + (d || NOD); fire(s, HIS, th, th + 25); fire(s, LB, th + 25, th + HV); fire(s, RB, th + 25, th + HV); return th + HV; };
+  const sinusWPW = (s, t) => {
+    fire(s, SIN, t, t + AT); fire(s, SINAP, t, t + AT + 20); s.atr.push(t + 5); s.P.push([t + 40, 1]);
+    const ta = t + AT + 20; fire(s, AP, ta, ta + APT); s.ref.push({ k: 'AP', a: ta, b: ta + 420 });
+    const tins = ta + APT; fire(s, VPRE, tins, tins + 140); s.ven.push(tins);
+    const tv = down(s, t + AT, 60); s.ref.push({ k: 'N', a: t + AT, b: t + AT + 300 });
+    s.Q.push([tv + 22, 'pre', tv + 22 - tins]);
+    return tv;
+  };
+  const lap = (s, tn, end) => { // orthodromic laps from a node entry time; returns nothing
+    let t = tn;
+    while (t < end){ const tv = down(s, t, 90); s.ven.push(tv); s.Q.push(tv + 22); s.ref.push({ k: 'N', a: t, b: t + 240 });
+      fire(s, VAP, tv, tv + MUS); const tu = tv + MUS; fire(s, rev(AP), tu, tu + APT); s.ref.push({ k: 'AP', a: tu, b: tu + 300 });
+      const tt = tu + APT; fire(s, RETA, tt, tt + 50); fire(s, RETN, tt, tt + 40); s.atr.push(tt + 5); s.P.push([tt + 30, -1]); t = tt + 40; }
+  };
+  return pathwayPlayer({
+    title: 'Accessory pathway: how AVRT works',
+    aria: 'Schematic with the atria at the top, the ventricles at the bottom and the insulating AV ring between them. The AV node and His bundle cross the ring in the middle; an accessory pathway crosses it on the right. A lead II rhythm strip is underneath. The impulse is animated travelling round the circuit.',
+    refPaths: { N: NODE, AP }, refLab: { N: [176, 80], AP: [300, 180] },
+    staticSVG: `<rect class="band at" x="40" y="22" width="280" height="28" rx="8"/><text x="50" y="17" class="sm mut">Atria</text>
+    <rect class="ring" x="30" y="150" width="300" height="12" rx="4"/><text x="36" y="146" class="sm mut">AV ring (insulating)</text>
+    <polyline class="pw" points="${pl(SIN.slice(1))}"/><ellipse class="nd" cx="150" cy="89" rx="20" ry="26"/><polyline class="pw" points="${pl(NODE)}"/>
+    <polyline class="pw" points="${pl(HIS)}"/><polyline class="pw bb" points="${pl(LB)}"/><polyline class="pw bb" points="${pl(RB)}"/>
+    <polyline class="apw" points="${pl([[292, 50], ...AP, [292, 318]])}"/>
+    <line class="ld" x1="128" y1="89" x2="60" y2="89"/><text x="56" y="86" text-anchor="end" class="b">AV node</text><text x="56" y="100" text-anchor="end" class="sm mut">slows the impulse</text>
+    <text x="158" y="188" class="sm mut">His bundle</text>
+    <text x="304" y="214" class="b apt">Accessory</text><text x="304" y="228" class="b apt">pathway</text><text x="304" y="244" class="sm mut">fast, no delay</text>
+    <rect class="band vn" x="40" y="296" width="280" height="30" rx="8"/><text x="170" y="341" text-anchor="middle" class="sm mut">Ventricles</text>`,
+    scripts: [
+    { label: 'Sinus beat (WPW)', period: 900, build(s){ sinusWPW(s, 0);
+        s.msg.push([0, 'A sinus impulse spreads across the atria to the AV node <b>and</b> to the accessory pathway.'], [55, 'The pathway has no delay: it reaches the ventricles first and starts activating them slowly, muscle to muscle. That early slur is the <b>delta wave</b>, and the PR is short.'], [140, 'Meanwhile the impulse clears the AV node and races down the His–Purkinje system, catching up: the QRS is a <b>fusion</b> of the two.']); },
+      note: 'The WPW pattern: short PR, delta wave, slightly wide QRS. If the pathway only conducts backwards (a <b>concealed</b> pathway), this beat looks normal, but orthodromic AVRT can still happen.' },
+    { label: 'Early PAC starts AVRT', period: 1600, build(s){ sinusWPW(s, 0);
+        const tp = 330; fire(s, PAC, tp, tp + AT); fire(s, PACAP, tp, tp + 25); s.atr.push(tp + 5); s.P.push([tp + 40, 0.8]);
+        s.blk.push({ p: AP, at: 0.06, a: tp + 25, b: tp + 450, lx: -12, an: 'end' });
+        lap(s, tp + AT, 1560);
+        s.msg.push([0, 'A normal pre-excited sinus beat.'], [330, 'An <b>early atrial ectopic (PAC)</b> arrives…'], [355, '…the accessory pathway is still refractory: <b>blocked</b>. The AV node has recovered, so the impulse goes down it.'], [470, 'Only the normal route is used: <b>no delta wave</b>, a narrow QRS.'], [530, 'The impulse travels through the ventricles to the pathway, which has now recovered, and goes <b>back up it</b> to the atria.'], [620, 'The atria are activated late (retrograde P in the ST segment) and the impulse re-enters the AV node: <b>orthodromic AVRT</b>.']); },
+      note: 'Usually started by a PAC (or a PVC) that finds one limb of the circuit refractory and the other ready.' },
+    { label: 'Orthodromic AVRT', period: 1040, build(s){ lap(s, 0, 1000);
+        s.msg.push([0, 'Down the AV node, through the ventricles, <b>back up the accessory pathway</b>, across the atria and into the node again. The QRS is narrow (no delta wave), and the retrograde P sits clearly in the ST segment because the impulse must cross the ventricles first: a short RP, but over 70 ms.']); },
+      note: 'About 95% of AVRT. The AV node is part of the circuit, so adenosine or a vagal manoeuvre stops it. Ablating the pathway cures it.' },
+    { label: 'Antidromic AVRT', period: 1040, build(s){ for (let k = 0; k < 4; k++){ const t = k*260;
+        fire(s, AP, t, t + APT); s.ref.push({ k: 'AP', a: t, b: t + 240 }); fire(s, VPRE, t + APT, t + APT + 140); s.ven.push(t + APT); s.Q.push([t + APT + 55, 'full']);
+        fire(s, VUP, t + APT, t + APT + MUS); fire(s, UPH, t + APT + MUS, t + APT + MUS + 50); fire(s, UPN, t + APT + MUS + 50, t + APT + MUS + 130); s.ref.push({ k: 'N', a: t + APT + MUS + 50, b: t + APT + MUS + 290 });
+        const tt = t + APT + MUS + 130; fire(s, RETN2, tt, tt + 50); s.atr.push(tt + 5); s.P.push([tt + 30, -1]); }
+        s.msg.push([0, 'The circuit the other way round: <b>down the accessory pathway</b>, so the whole ventricle is activated muscle to muscle from the pathway (fully pre-excited, broad QRS), then back up the His bundle and AV node to the atria.']); },
+      note: 'Rare (under 5%). A regular broad-complex tachycardia that looks like VT: if in doubt, treat it as VT.' },
+  ] });
 }
 function ladderSVG(){
   const T = [20, 60, 120, 160], ln = (x1, y1, x2, y2, c, d) => `<line class="p ${c || ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"${d ? ' stroke-dasharray="4 3"' : ''}/>`;
@@ -2865,7 +2891,6 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
   body: `
 <h3>What "SVT" means</h3>
 <p>Strictly, any tachycardia that needs tissue above the ventricles is supraventricular. In everyday use "SVT" means the paroxysmal re-entry tachycardias: sudden onset and offset, regular, usually 140–250 /min, often in young people with structurally normal hearts. The two big ones both use the AV node as part of their circuit:</p>
-${svtSVG()}
 <h3>AVNRT: AV-nodal re-entry (about 60%)</h3>
 <p>Some people have two routes into the AV node: a <b>fast pathway</b> that conducts quickly but takes a long time to recover, and a <b>slow pathway</b> that conducts slowly but recovers quickly. Normally sinus impulses go down the fast one.</p>
 <div data-dualpath></div>
@@ -2876,6 +2901,7 @@ ${svtSVG()}
 <li>Commoner in women; often first appears in young adults. Patients may feel pounding in the neck (atria contracting against closed valves) and pass a lot of urine afterwards.</li></ul>
 <h3>AVRT: AV re-entry using an accessory pathway (about 30%)</h3>
 <p>An <b>accessory pathway</b> is an extra strand of muscle crossing the insulating AV ring. It conducts fast and has no decremental delay.</p>
+<div data-avrt></div>
 <ul><li>If it also conducts forwards in sinus rhythm, the ventricles are activated early through it: a <b>short PR and a delta wave</b>. That is the WPW pattern (Wolff–Parkinson–White syndrome once there are arrhythmias). If it only conducts backwards it is <b>concealed</b> and the resting ECG is normal.</li>
 <li><b>Orthodromic AVRT</b> (about 95%): down the AV node, through the ventricles, back up the accessory pathway. The QRS is narrow, and because the impulse has to travel through the ventricles before reaching the atria, the retrograde P wave sits clearly <b>in the ST segment</b> (RP over 70 ms). The delta wave disappears during the tachycardia.</li>
 <li><b>Antidromic AVRT</b>: down the pathway, back up the node. The QRS is broad and fully pre-excited; it looks like VT and should be treated as such if in doubt.</li></ul>
@@ -3366,6 +3392,7 @@ function show(id, scroll){
   });
   const lmp = sec.querySelector('[data-leadmap]'); if (lmp){ const w = makeLeadMap(); lmp.replaceWith(w.el); inits.push(w.init); }
   const dpp = sec.querySelector('[data-dualpath]'); if (dpp){ const w = makeDualPath(); dpp.replaceWith(w.el); inits.push(w.init); window.__dp = w; }
+  const avp = sec.querySelector('[data-avrt]'); if (avp){ const w = makeAvrtFig(); avp.replaceWith(w.el); inits.push(w.init); window.__av = w; }
   const tp = sec.querySelector('[data-terr]'); if (tp){ const w = makeTerritories(); tp.replaceWith(w.el); inits.push(w.init); }
   glossify(sec);
   if (i < CH.findIndex(x => x.id === 'rhythm')) sec.querySelectorAll('.lad').forEach(x => { x.parentElement.hidden = true; });

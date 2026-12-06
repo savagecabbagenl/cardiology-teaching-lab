@@ -1133,6 +1133,7 @@ function rateQuizSetup(f){
 }
 /* ---------- live-strip extras: sim hooks, timed events, action buttons, annotations ---------- */
 RHYTHMS.avrt = Object.assign({}, RHYTHMS.avnrt, { name: 'Orthodromic AVRT', preset: { vrate: 195 } });
+RHYTHMS.fvt = Object.assign({}, RHYTHMS.vt, { name: 'Fascicular VT', preset: { rate: 80, vrate: 160 } });
 RHYTHMS.avrta = Object.assign({}, RHYTHMS.avnrt, { name: 'Antidromic AVRT', preset: { vrate: 190 } });
 function hookSim(sim, f){
   const addV0 = sim.addV, senseV0 = sim.pmSenseV, doAP0 = sim.doAP, doVP0 = sim.doVP, ac0 = sim.autoCycle, doA0 = sim.doAtrial;
@@ -1150,6 +1151,11 @@ function hookSim(sim, f){
       v.anti = true; const rr = v.t - this.lastV > 0.2 && v.t - this.lastV < 2 ? v.t - this.lastV : 0.32;
       v.m = buildConducted(this.e, { rr, preexc: { k: 1.6, lead: 0.09 }, deltaDir: dir(-0.5, 0.45, 0.72) });
       if (v.retro){ v.retro.anti = true; v.retro.t = v.t + 0.2; }
+    }
+    // fascicular (idiopathic left) VT: re-entry using the left posterior fascicle, so the QRS is only modestly broad, RBBB-like with left axis
+    if (this.p.rhythm === 'fvt' && v.kind === 'vt' && !v.fasc){
+      v.fasc = true; const rr = v.t - this.lastV > 0.2 && v.t - this.lastV < 2 ? v.t - this.lastV : 0.375;
+      v.m = buildConducted(Object.assign({}, this.e, { path: PATHOLOGIES.bifasc, axis: -75, qrs: 0.13 }), { rr });
     }
     if (v.kind === 'avnrt' && v.m && !v.m.svtT && !v.anti){ // at 180–200 /min the T wave would start right at the J point and read as ST elevation: smaller, later T
       v.m = Object.assign({}, v.m, { svtT: true, s1: v.m.s1 + 0.03, comps: v.m.comps.map(cp => cp.tag === 't' ? Object.assign({}, cp, { c: cp.c + 0.025, sl: cp.sl*0.55, p: cp.p.map(x => x*0.55) }) : cp) });
@@ -1585,7 +1591,7 @@ function drawHeart(f){
     }
     else if (v.kind === 'escV') ring(196, 190, v.t, D, 'ventricular escape');
     else if (v.kind === 'aivr') ring(196, 190, v.t, D, 'idioventricular focus');
-    else if (v.kind === 'vt') ring(194, 196, v.t, D, 'VT exit');
+    else if (v.kind === 'vt'){ if (v.fasc){ burst(206, 209, v.t - 0.03, 'fascicle'); seg([[206, 209], [190, 203], [172, 192]], v.t - 0.03, v.t, 2.6, amb); ring(196, 205, v.t, D*0.75, ''); } else ring(194, 196, v.t, D, 'VT exit'); }
     else if (v.kind === 'pvc'){ const o = P.pvcOrigin === 'lv' ? [222, 165] : [118, 160]; ring(o[0], o[1], v.t, D, 'PVC'); }
     else if (v.kind === 'tdp'){ const th = v.t*2.4; ring(172 + 42*Math.cos(th), 186 + 24*Math.sin(th), v.t, D, ''); }
     else if (v.kind === 'vpace'){
@@ -1603,6 +1609,7 @@ function drawHeart(f){
   let vline = vfOn ? '<b>VF:</b> chaotic wavelets, no organised activation, no output' : '';
   if (!vline && lastV && now - lastV.t < 1.5){
     if (lastV.kind === 'avnrt') vline = lastV.anti ? '<b>Antidromic AVRT:</b> down the accessory pathway, so the whole ventricle is pre-excited and the QRS is broad, then back up the AV node' : lastV.avrt ? '<b>AVRT:</b> down the AV node, back up the accessory pathway' : '<b>AVNRT:</b> down the slow pathway, back up the fast pathway, inside the AV node';
+    else if (lastV.fasc) vline = '<b>Fascicular VT:</b> a circuit in the left posterior fascicle, so the ventricles are entered partly through the conduction system: QRS only modestly broad, RBBB-like with left axis';
     else if (VL[lastV.kind]) vline = VL[lastV.kind];
   }
   let line = '';
@@ -2898,6 +2905,14 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <tr><td>No RS complex in any chest lead, or an RS interval (start of R to bottom of S) over 100 ms</td><td>Slow initial activation (Brugada algorithm)</td></tr>
 <tr><td>Initial R wave in aVR</td><td>Activation starting at the apex or inferior wall (Vereckei algorithm)</td></tr></table></div>
 <p>A history of myocardial infarction, heart failure or cardiomyopathy makes VT much more likely, whatever the ECG.</p>
+<h3>Differential diagnosis of a broad-complex tachycardia</h3>
+<ul><li><b>Ventricular tachycardia</b>: about 80% overall and over 90% after a myocardial infarction. Includes the idiopathic VTs of structurally normal hearts: <b>fascicular VT</b> (young patient, RBBB-like QRS of only 120–140 ms with left axis deviation; often mistaken for SVT with aberration; stops with IV verapamil) and <b>outflow-tract VT</b> (LBBB-like with an inferior axis).</li>
+<li><b>SVT with aberration</b>: any SVT (AVNRT, <b>orthodromic AVRT</b>, atrial tachycardia, flutter) conducted with a pre-existing or rate-related bundle branch block.</li>
+<li><b>Pre-excited tachycardia</b>: <b>antidromic AVRT</b>, or AF, flutter or atrial tachycardia conducted down an accessory pathway (pre-excited AF is irregular and very fast).</li>
+<li><b>Paced rhythms</b>: ventricular pacing tracking a fast atrial rhythm, or pacemaker-mediated tachycardia (chapter 18).</li>
+<li><b>Metabolic and drugs</b>: hyperkalaemia, and sodium-channel blockers such as tricyclic antidepressants or flecainide.</li>
+<li><b>Artefact</b>: tremor or rhythmic movement that mimics VT on a monitor.</li>
+<li>Irregular and changing shape: <b>polymorphic VT, torsades or VF</b> (chapter 12).</li></ul>
 <h3>Broad-complex tachycardia at the bedside: a step-by-step approach</h3>
 <ol class="steps"><li><b>Is there a pulse, and is the patient stable?</b> No pulse: arrest algorithm. Shock, syncope, chest pain or heart failure: synchronised cardioversion now.</li>
 <li><b>Is it real?</b> <b>Artefact</b> can look exactly like VT on a monitor: tremor, shivering, brushing teeth, chest physiotherapy or a loose electrode ("toothbrush VT"). Clues: the patient is well with a normal pulse, normal QRS complexes keep marching through the "tachycardia" at the underlying rate, and some leads are clean (lead III when the movement is in the right arm). Look at the patient before you shock.</li>
@@ -2915,6 +2930,8 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { label: 'Pre-excited AF (irregular)', r: 'af', p: 'wpw', set: { avnERP: 320, apERP: 180, vERP: 170 }, note: 'Irregular, very fast and broad, with QRS width varying beat to beat: AF conducting down an accessory pathway. Do not give adenosine, AV-node blockers or amiodarone: cardiovert, or give procainamide.' },
     { label: 'SVT with LBBB (compare)', r: 'avnrt', p: 'lbbb', set: { vrate: 170 }, note: 'A supraventricular tachycardia conducted with left bundle branch block: broad and regular, but with a typical LBBB shape, a normal-looking axis and no AV dissociation. Even so, when in doubt treat as VT. Try adenosine here and on the VT: only this one stops.' },
     { label: 'AIVR', r: 'aivr', note: 'Accelerated idioventricular rhythm: a ventricular rhythm at 50–110 /min, often after reperfusion. Usually benign; not true VT.' },
+    { label: 'Fascicular VT', r: 'fvt', site: 'Idiopathic left VT: a small re-entry circuit using the left posterior fascicle. The ventricles are entered partly through the Purkinje network, so the QRS is only modestly broad.', note: 'Regular at 160 /min, QRS about 130 ms with an RBBB-like pattern and left axis deviation, and AV dissociation. Typically a young patient with a normal heart: easily mistaken for SVT with aberration. Adenosine does nothing; IV verapamil usually stops it.' },
+    { label: 'Orthodromic AVRT with RBBB', r: 'avrt', p: 'rbbb', set: { vrate: 190, qrs: 150 }, note: 'An SVT with aberration: orthodromic AVRT conducted with right bundle branch block. Broad and regular, but with a typical RBBB shape, and the retrograde P wave sits in the ST segment with a 1:1 relationship. Try adenosine here: it stops.' },
     { label: 'Artefact ("toothbrush VT")', r: 'sinus', acts: [], set: { tremor: { hz: 6, RA: 0.45 } }, note: 'Not a tachycardia at all: rhythmic right-arm movement makes large regular waves at about 360 /min that look like VT. Clues: the patient is well, the narrow QRS complexes march through at their normal rate (look between the waves), and lead III, which does not use the right arm, is clean.' }] }],
   quiz: [
     { q: 'A regular broad-complex tachycardia at 180 /min in a man with a previous MI. The most likely diagnosis is:', c: ['SVT with aberration', 'Ventricular tachycardia', 'Sinus tachycardia with BBB', 'Atrial flutter 2:1'], a: 1, why: 'After an MI, a regular broad-complex tachycardia is VT in the vast majority of cases. Treat it as VT.' },

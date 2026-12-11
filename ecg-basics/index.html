@@ -159,7 +159,7 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .dpath .ref{ fill:none; stroke:var(--muted); stroke-width:10; opacity:.3; stroke-linecap:round; stroke-linejoin:round; }
 .dpath .tr{ fill:none; stroke:var(--accent); stroke-width:3.4; stroke-linecap:round; stroke-linejoin:round; } .dpath .imp{ fill:var(--accent); stroke:var(--surface); stroke-width:1.3; }
 .dpath .blkbar{ stroke:var(--fg); stroke-width:5; stroke-linecap:round; } .dpath .colx{ fill:none; stroke:var(--accent); stroke-width:2; }
-.dpath .strip{ fill:var(--surface-2); stroke:var(--line); } .dpath .ecg{ fill:none; stroke:var(--fg); stroke-width:1.5; stroke-linejoin:round; } .dpath .cur{ stroke:var(--accent); stroke-width:1.5; opacity:.8; }
+.dpath .strip{ fill:var(--mon-bg); stroke:#163128; } .dpath .mg{ stroke:var(--mon-grid); stroke-width:.8; } .dpath text.mtx{ fill:var(--mon-text); font-family:var(--font-mono); } .dpath .pdot{ fill:var(--mon-ap); } .dpath text.ptx{ fill:var(--mon-ap); font:700 10.5px var(--font-mono); } .dpath .rpb{ stroke:var(--mon-ap); stroke-width:1.4; } .dpath .prb{ stroke:var(--mon-text); stroke-width:1.4; opacity:.7; } .dpath text.rpt{ fill:var(--mon-ap); font:600 10.5px var(--font-mono); } .dpath text.prt{ fill:var(--mon-text); font:600 10.5px var(--font-mono); } .dpath .ecg{ fill:none; stroke:var(--mon-trace); stroke-width:1.6; stroke-linejoin:round; filter:drop-shadow(0 0 2px var(--mon-trace)); } .dpath .cur{ stroke:#e8fff2; opacity:.55; stroke-width:1.5; opacity:.8; }
 .dpath .fig-head button{ font:inherit; font-size:12.5px; padding:3px 10px; border-radius:6px; border:1px solid var(--ctl-line); background:var(--surface); color:var(--fg); cursor:pointer; min-height:28px; }
 .zoomfig .zsc{ font-size:12px; color:var(--muted); } .zoomfig .zrow{ display:flex; flex-wrap:wrap; gap:14px; justify-content:center; padding:10px 12px 0; }
 .zcell{ margin:0; flex:1 1 360px; max-width:640px; } .zcell figcaption{ font:600 12px var(--font-mono); color:var(--fg); margin:0 0 3px 2px; } .zcell svg{ width:100%; display:block; }
@@ -1204,6 +1204,11 @@ function hookSim(sim, f){
       this.biN = (this.biN || 0) + 1; v.bi = this.biN % 2 ? 'p' : 'a'; const rr = v.t - this.lastV > 0.2 && v.t - this.lastV < 2 ? v.t - this.lastV : 0.34;
       v.m = buildConducted(Object.assign({}, this.e, { path: PATHOLOGIES.rbbb, axis: v.bi === 'p' ? -70 : 115, qrs: 0.13 }), { rr });
     }
+    // typical AVNRT: draw the retrograde P a little larger so the pseudo r′ (V1) and pseudo S (II, III, aVF) can be seen
+    if (v.kind === 'avnrt' && !v.avrt && !v.anti && v.retro && v.retro.m && !v.retro.big){ v.retro.big = true; v.retro.m = Object.assign({}, v.retro.m, { comps: v.retro.m.comps.map(cp => Object.assign({}, cp, { p: cp.p.map(x => x*1.4) })) });
+      if (v.m && v.m.comps[0] && v.m.comps[0].p){ const n = v.m.comps[0].p.length, pp = new Array(n).fill(0), put = { V1: 0.32, V2: 0.12, aVR: 0.1, II: -0.2, III: -0.22, aVF: -0.22 };
+        for (const k in put) if (LI[k] != null && LI[k] < n) pp[LI[k]] = put[k];
+        v.m = Object.assign({}, v.m, { comps: v.m.comps.concat([{ k: 'g', c: (v.m.D || 0.09) + 0.006, sl: 0.008, sr: 0.01, a: 1, v: null, tag: 'q', p: pp }]) }); } }
     if (v.kind === 'avnrt' && v.m && !v.m.svtT && !v.anti){ // at 180–200 /min the T wave would start right at the J point and read as ST elevation: smaller, later T
       v.m = Object.assign({}, v.m, { svtT: true, s1: v.m.s1 + 0.03, comps: v.m.comps.map(cp => cp.tag === 't' ? Object.assign({}, cp, { c: cp.c + 0.025, sl: cp.sl*0.55, p: cp.p.map(x => x*0.55) }) : cp) });
     }
@@ -2317,20 +2322,32 @@ function pathwayPlayer(cfg){
   const SCRIPTS = cfg.scripts.map(sc => { const s = PF.mk(); sc.build(s); return Object.assign(sc, s); });
   el.innerHTML = `<div class="fig-head"><h4>${cfg.title}</h4><button type="button" class="dpp">Pause</button><label>Slow time <input type="range" class="dps" min="3" max="20" step="1" value="8"> <span class="dpsv">×8</span></label></div>
     <div class="opts" role="group" aria-label="Steps">${SCRIPTS.map((sc, i) => `<button type="button" data-i="${i}">${sc.label}</button>`).join('')}</div>
-    <svg viewBox="-40 0 440 446" role="img" aria-label="${cfg.aria}"><g class="st">${cfg.staticSVG}<rect class="strip" x="14" y="358" width="332" height="80" rx="6"/><text x="20" y="372" class="sm mut">II</text></g><g class="dy"></g></svg>
+    <svg viewBox="-40 0 440 452" role="img" aria-label="${cfg.aria}"><g class="st">${cfg.staticSVG}${(() => { let gr = ''; for (let x = 18; x < 346; x += 8) gr += `<line class="mg" x1="${x}" y1="352" x2="${x}" y2="446"/>`; for (let y = 356; y < 446; y += 8) gr += `<line class="mg" x1="14" y1="${y}" x2="346" y2="${y}"/>`; return `<rect class="strip" x="14" y="350" width="332" height="98" rx="6"/>${gr}<text x="20" y="364" class="sm mtx">II  monitor</text>`; })()}</g><g class="dy"></g></svg>
     <div class="caption dpstat" aria-live="polite"></div><div class="caption dpnote"></div>`;
   const gS = $('.st', el), gD = $('.dy', el), stat = $('.dpstat', el), note = $('.dpnote', el);
-  let cur = 0, slow = 8, playing = true, t0 = performance.now(), tPh = 0, lastMsg = '', raf = 0, visible = false, ecgPath = '';
+  let cur = 0, slow = 8, playing = true, t0 = performance.now(), tPh = 0, lastMsg = '', raf = 0, visible = false, ecgPath = '', ecgMarks = '';
   const X = (t, sc) => 22 + (t/sc.period)*318;
   const ecgFor = (sc) => { // lead II strip for one period (waves from the neighbouring loops wrap in)
     const g = (t, c, w, a) => a*Math.exp(-((t - c)**2)/(2*w*w));
+    const qt = sc.Q.map(q => Array.isArray(q) ? q[0] : q).sort((a, b) => a - b);
+    const gap = (c) => { const n = qt.find(x => x > c + 1); return n != null ? n - c : (qt[0] + sc.period - c); };
     const v = (t) => { let y = 0; for (const off of [0, -sc.period, sc.period]){ const tt = t + off;
-      for (const [c, s] of sc.P) y += g(tt, c, 18, s > 0 ? 0.13*s : -0.12);
-      for (const q of sc.Q){ const [c, k, d] = Array.isArray(q) ? q : [q, 'n'], tw = sc.period < 1300 ? 0.16 : 0.26;
-        if (k === 'n') y += g(tt, c - 16, 6, -0.08) + g(tt, c, 7, 1) + g(tt, c + 16, 7, -0.22) + g(tt, c + 210, 45, tw);
+      for (const [c, s] of sc.P) y += g(tt, c, 15, s > 0 ? 0.22*s : -0.3);   // P waves drawn large enough to follow
+      for (const q of sc.Q){ const [c, k, d] = Array.isArray(q) ? q : [q, 'n'], fast = gap(c) < 420, tw = fast ? 0.13 : 0.26, tp = fast ? 135 : 220;
+        if (k === 'n') y += g(tt, c - 16, 6, -0.08) + g(tt, c, 7, 1) + g(tt, c + 16, 7, -0.22) + g(tt, c + tp, fast ? 30 : 45, tw);
         else if (k === 'pre'){ const o = c - d; y += (tt > o && tt < c ? 0.3*(tt - o)/d : 0)*Math.min(1, Math.max(0, (c + 8 - tt)/8)) + g(tt, c + 6, 9, 0.85) + g(tt, c + 26, 8, -0.15) + g(tt, c + 210, 45, tw*0.4); }
         else y += g(tt, c, 34, 0.95) + g(tt, c + 52, 18, -0.25) + g(tt, c + 200, 50, -0.3); } } return y; };
-    const pts = []; for (let t = 0; t <= sc.period; t += 3) pts.push([X(t, sc), 412 - 30*v(t)]); return pl(pts); };
+    const pts = []; for (let t = 0; t <= sc.period; t += 3) pts.push([X(t, sc), 408 - 30*v(t)]);
+    // label each P wave, and bracket the RP interval on one beat of a tachycardia
+    let mk = ''; for (const [c, s] of sc.P){ const tc = ((c % sc.period) + sc.period) % sc.period, x = X(tc, sc), y = 408 - 30*v(tc);
+      mk += `<circle class="pdot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6"/><text x="${x.toFixed(1)}" y="${(s > 0 ? y - 7 : y + 15).toFixed(1)}" text-anchor="middle" class="ptx">${s > 0 ? 'P' : 'P′'}</text>`; }
+    if (sc.rp){ const q = qt[1], pc = sc.P.map(x => x[0]).filter(c => c > q).sort((a, b) => a - b)[0], qn = qt.find(x => x > q + 1);
+      if (pc != null && qn != null){ const y = 441, a = X(q, sc), b = X(pc, sc), c2 = X(qn, sc);
+        mk += `<line class="rpb" x1="${a}" y1="${y}" x2="${b}" y2="${y}"/><line class="rpb" x1="${a}" y1="${y - 4}" x2="${a}" y2="${y + 4}"/><line class="rpb" x1="${b}" y1="${y - 4}" x2="${b}" y2="${y + 4}"/>`;
+        mk += `<line class="prb" x1="${b}" y1="${y}" x2="${c2}" y2="${y}"/><line class="prb" x1="${c2}" y1="${y - 4}" x2="${c2}" y2="${y + 4}"/>`;
+        mk += b - a < 30 ? `<text x="${a - 5}" y="${y + 4}" text-anchor="end" class="rpt">RP</text>` : `<text x="${(a + b)/2}" y="${y - 6}" text-anchor="middle" class="rpt">RP</text>`; mk += `<text x="${(b + c2)/2}" y="${y - 6}" text-anchor="middle" class="prt">PR</text>`;
+        mk += `<text x="340" y="364" text-anchor="end" class="rpt">${sc.rp === 'short' ? 'short RP: RP < PR' : 'long RP: RP > PR'}</text>`; } }
+    ecgMarks = mk; return pl(pts); };
   const select = (i) => { cur = i; tPh = 0; t0 = performance.now(); lastMsg = ''; ecgPath = ecgFor(SCRIPTS[i]); note.innerHTML = SCRIPTS[i].note;
     el.querySelectorAll('.opts button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i))); draw(); };
   const draw = () => {
@@ -2344,7 +2361,7 @@ function pathwayPlayer(cfg){
     for (const c of sc.col) if (t >= c.a && t < c.a + 260){ const k = (t - c.a)/260; h += `<circle class="colx" cx="${c.at[0]}" cy="${c.at[1]}" r="${(4 + 10*k).toFixed(1)}" style="opacity:${(1 - k).toFixed(2)}"/><text x="${c.at[0] - 14}" y="${c.at[1] + 26}" text-anchor="end" class="sm rt" style="opacity:${(1 - k).toFixed(2)}">collision</text>`; }
     for (const b of sc.blk) if (t >= b.a && t < b.b){ const p1 = polyAt(b.p, b.at - 0.03), p2 = polyAt(b.p, b.at + 0.03), a = Math.atan2(p2[1] - p1[1], p2[0] - p1[0]) + Math.PI/2, [x, y] = polyAt(b.p, b.at);
       h += `<line class="blkbar" x1="${(x - 9*Math.cos(a)).toFixed(1)}" y1="${(y - 9*Math.sin(a)).toFixed(1)}" x2="${(x + 9*Math.cos(a)).toFixed(1)}" y2="${(y + 9*Math.sin(a)).toFixed(1)}"/><text x="${x + (b.lx || 12)}" y="${y + (b.ly || -6)}" text-anchor="${b.an || 'start'}" class="sm rt">blocked</text>`; }
-    h += `<polyline class="ecg" points="${ecgPath}"/><line class="cur" x1="${X(t, sc).toFixed(1)}" y1="362" x2="${X(t, sc).toFixed(1)}" y2="436"/>`;
+    h += `<polyline class="ecg" points="${ecgPath}"/>${ecgMarks}<line class="cur" x1="${X(t, sc).toFixed(1)}" y1="352" x2="${X(t, sc).toFixed(1)}" y2="446"/>`;
     gD.innerHTML = h;
     let m = ''; for (const [a, txt] of sc.msg) if (t >= a) m = txt; if (m !== lastMsg){ stat.innerHTML = m; lastMsg = m; }
   };
@@ -2408,10 +2425,10 @@ function makeDualPath(){
         fire(s, sub(S, 0, (1760 - top)/SL), top, 1760);
         s.msg.push([0, 'A normal sinus beat goes down the fast pathway.'], [330, 'An <b>early atrial ectopic (PAC)</b> arrives…'], [370, '…while the fast pathway is still refractory: <b>blocked</b>. The slow pathway has already recovered, so the impulse goes down it.'], [590, 'Slow conduction gives a <b>long PR</b>. By now the fast pathway has recovered…'], [620, '…so the impulse also turns <b>back up the fast pathway</b> to the atria (retrograde P).'], [690, 'It finds the slow pathway ready again and goes round once more: <b>re-entry</b>.'], [950, 'Every lap sends one impulse to the ventricles and one to the atria at almost the same time: <b>typical AVNRT</b>.']); },
       note: 'How a premature beat starts the circuit. The key is the mismatch: the fast pathway is still recovering when the PAC arrives, but the slow one is ready.' },
-    { label: 'Typical AVNRT (slow–fast)', period: 1120, build(s){ for (let k = 0; k < 4; k++){ const tb = k*280; fire(s, rev(F), tb, tb + FA); down(s, tb); retro(s, tb + FA); fire(s, S, tb + FA, tb + 280); s.ref.push({ k: 'F', a: tb, b: tb + FREF }); s.ref.push({ k: 'S', a: tb + FA, b: tb + FA + SREF }); }
+    { label: 'Typical AVNRT (slow–fast)', period: 1120, rp: 'short', build(s){ for (let k = 0; k < 4; k++){ const tb = k*280; fire(s, rev(F), tb, tb + FA); down(s, tb); retro(s, tb + FA); fire(s, S, tb + FA, tb + 280); s.ref.push({ k: 'F', a: tb, b: tb + FREF }); s.ref.push({ k: 'S', a: tb + FA, b: tb + FA + SREF }); }
         s.msg.push([0, 'Down the slow pathway, back up the fast one, about 210 times a minute. The atria and ventricles fire almost together, so the retrograde P hides at the end of the QRS (pseudo-S in II, pseudo-r′ in V1): a <b>short RP</b> tachycardia.']); },
       note: 'About 90% of AVNRT. Adenosine or a vagal manoeuvre blocks the slow pathway for a moment and the loop stops. Catheter ablation of the slow pathway cures it.' },
-    { label: 'Atypical AVNRT (fast–slow)', period: 1200, build(s){ for (let k = 0; k < 4; k++){ const tt = k*300, tb = tt + FA; fire(s, F, tt, tb); down(s, tb); fire(s, rev(S), tb, tb + 240); retro(s, tb + 240); s.ref.push({ k: 'F', a: tt, b: tt + FREF }); s.ref.push({ k: 'S', a: tb, b: tb + SREF }); }
+    { label: 'Atypical AVNRT (fast–slow)', period: 1200, rp: 'long', build(s){ for (let k = 0; k < 4; k++){ const tt = k*300, tb = tt + FA; fire(s, F, tt, tb); down(s, tb); fire(s, rev(S), tb, tb + 240); retro(s, tb + 240); s.ref.push({ k: 'F', a: tt, b: tt + FREF }); s.ref.push({ k: 'S', a: tb, b: tb + SREF }); }
         s.msg.push([0, 'The same circuit the other way: down the fast pathway, back up the slow one. The retrograde P comes late, well after the QRS, and sits just before the next one: a <b>long RP</b> tachycardia with inverted P waves in II, III and aVF.']); },
       note: 'Uncommon (about 10%). A long-RP tachycardia: the differential is atrial tachycardia and PJRT (a slowly conducting accessory pathway).' },
   ] });
@@ -2420,7 +2437,7 @@ function makeDualPath(){
 // item: { label, p, stage, set, leads: [{ L, w: [t0, t1] (s from QRS onset), marks: [{ at(m) → s, txt, up, dx }], spans: [{ a(m), b(m), txt }] }], note }
 function zoomBeat(o, L, w){
   const P = mkP({ p: o.p, stage: o.stage, r: o.r, set: Object.assign({ noise: 0, wander: 0, rsa: 0 }, o.set || {}) });
-  const sim = new Sim(P, 7, -9); sim.advance(8);
+  const sim = hookSim(new Sim(P, 7, -9), {}); sim.advance(8);
   const v = sim.ven.find(x => x.t > 4 && x.m) || sim.ven[sim.ven.length - 1];
   const li = LI[L], pts = []; for (let t = w[0]; t <= w[1] + 1e-9; t += 0.002) pts.push([t, signal(sim, v.t + t, li, { clean: true })]);
   const base = signal(sim, v.t - 0.03, li, { clean: true }); // PR segment = baseline
@@ -2486,6 +2503,14 @@ const ZOOM_INH = [
     note: 'The superior sinus venosus defect sits next to the SA node: the atria are often driven from a low or ectopic focus, so the P wave is negative in II, III and aVF.' },
   { label: 'WPW', p: 'wpw', leads: [{ L: 'II', w: [-0.2, 0.45], marks: [{ at: m => 0.035, txt: 'delta wave', dx: -16 }], spans: [{ a: () => -0.1, b: () => 0, txt: 'short PR' }] }],
     note: 'Short PR and a slurred upstroke (delta wave): early activation through an accessory pathway. Look for Ebstein anomaly or PRKAG2 in the family.' },
+];
+const ZOOM_SVT = [
+  { label: 'AVNRT', r: 'avnrt', leads: [{ L: 'V1', w: [-0.1, 0.3], marks: [{ at: m => m.D + 0.006, txt: 'pseudo r′ (retrograde P)', dx: 16 }] },
+      { L: 'II', w: [-0.1, 0.3], marks: [{ at: m => m.D + 0.006, txt: 'pseudo S (retrograde P)', up: false, dx: 16 }] }],
+    note: 'During AVNRT the retrograde P wave lands on the end of the QRS: positive in V1 (a pseudo r′) and negative in the inferior leads (a pseudo S).' },
+  { label: 'Same patient in sinus rhythm', r: 'sinus', set: { rate: 78 }, leads: [{ L: 'V1', w: [-0.2, 0.3], marks: [{ at: m => m.D - 0.005, txt: 'no r′', dx: 16 }] },
+      { L: 'II', w: [-0.2, 0.3], marks: [{ at: m => m.D - 0.005, txt: 'end of QRS: no extra S', up: false, dx: 16 }, { at: () => -0.11, txt: 'normal P before the QRS', dx: -10 }] }],
+    note: 'In sinus rhythm the end of the QRS is clean. The r′ and S that vanished were the hidden P waves.' },
 ];
 function ladderSVG(){
   const T = [20, 60, 120, 160], ln = (x1, y1, x2, y2, c, d) => `<line class="p ${c || ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"${d ? ' stroke-dasharray="4 3"' : ''}/>`;
@@ -2963,6 +2988,10 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <li>Each lap sends one impulse down to the ventricles and one up to the atria <b>at the same time</b>, so the retrograde P wave hides in or just after the QRS: a small <b>pseudo-r′ in V1</b> and a <b>pseudo-S wave in II, III and aVF</b>. Often no P wave is visible at all.</li>
 <li><b>Rate-related ST depression</b> (often with ST elevation in aVR) is common during any fast SVT. It usually resolves once the rhythm stops and does not by itself mean coronary disease.</li>
 <li>Commoner in women; often first appears in young adults. Patients may feel pounding in the neck (atria contracting against closed valves) and pass a lot of urine afterwards.</li></ul>
+<h3>Finding the hidden P wave</h3>
+<p>In typical AVNRT the retrograde P wave lands on the very end of the QRS. Compare with the same patient in sinus rhythm: a small extra <b>pseudo r′</b> appears in V1, and a <b>pseudo S wave</b> appears in II, III and aVF. Both disappear when the tachycardia stops, which is how you know they were P waves.</p>
+<div data-fig="2"></div>
+<div data-zoom="svt"></div>
 <h3>AVRT: AV re-entry using an accessory pathway (about 30%)</h3>
 <p>An <b>accessory pathway</b> is an extra strand of muscle crossing the insulating AV ring. It conducts fast and has no decremental delay.</p>
 <div data-fig="1"></div>
@@ -2998,7 +3027,10 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { type: '12', live: true, ladder: true, heart: true, tspeed: 0.5, acts: ['vagal', 'aden'], title: 'AVRT: the accessory pathway in the circuit', opts: [
     { label: 'WPW in sinus rhythm', r: 'sinus', p: 'wpw', acts: [], note: 'Short PR, delta wave and a slightly broad QRS: the accessory pathway (amber) reaches the ventricles before the AV node lets the impulse through, then the normal route catches up (fusion). A concealed pathway only conducts backwards, so this ECG would look normal.', site: 'Watch the impulse cross the accessory pathway early and start activating the ventricle muscle to muscle, while the normal route is still held up in the AV node.' },
     { label: 'Orthodromic AVRT', r: 'avrt', note: 'Regular narrow complexes at 195 /min. No delta wave during the tachycardia. The inverted retrograde P sits in the ST segment of II, III and aVF, clearly separate from the QRS (RP over 70 ms).', site: 'Down the AV node and His bundle, through the ventricles, back up the accessory pathway, across the atria and into the node again. Try adenosine: the node is part of the circuit, so it stops.' },
-    { label: 'Antidromic AVRT', r: 'avrta', note: 'Regular broad complexes at 190 /min: every QRS is fully pre-excited through the accessory pathway and can look exactly like VT. If in doubt, treat as VT.', site: 'Down the accessory pathway, through the ventricles muscle to muscle, back up the His bundle and AV node to the atria.' }] }],
+    { label: 'Antidromic AVRT', r: 'avrta', note: 'Regular broad complexes at 190 /min: every QRS is fully pre-excited through the accessory pathway and can look exactly like VT. If in doubt, treat as VT.', site: 'Down the accessory pathway, through the ventricles muscle to muscle, back up the His bundle and AV node to the atria.' }] },
+    { type: '12', title: 'AVNRT: the pseudo r′ and pseudo S', hlKey: 'Red lead names: pseudo r′ (V1). Blue lead names: pseudo S (II, III, aVF).', opts: [
+    { label: 'AVNRT', r: 'avnrt', set: { noise: 2, wander: 0 }, hl: { st: ['V1'], rec: ['II', 'III', 'aVF'] }, hlKey: 'Red: pseudo r′ (V1). Blue: pseudo S (II, III, aVF).', note: 'Regular narrow-complex tachycardia at 180 /min with no P wave before the QRS. Look at the end of each QRS: a small terminal r′ in V1 and a small S wave in II, III and aVF. These are the retrograde P waves, firing at almost the same moment as the ventricles.' },
+    { label: 'Same patient in sinus rhythm', r: 'sinus', set: { rate: 78, noise: 2, wander: 0 }, hl: { st: ['V1'], rec: ['II', 'III', 'aVF'] }, hlKey: 'Same leads to compare: V1 (red) and II, III, aVF (blue).', note: 'After the tachycardia: upright P waves before each QRS, no r′ in V1 and no S wave in the inferior leads. What disappeared was the retrograde P.' }] }],
   quiz: [
     { q: 'Regular narrow-complex tachycardia at 190 /min; a small r′ in V1 that is absent in sinus rhythm. Most likely?', c: ['Sinus tachycardia', 'Typical AVNRT', 'Atrial flutter 2:1', 'Orthodromic AVRT'], a: 1, why: 'In typical AVNRT the retrograde P occurs at the same time as the end of the QRS, creating a pseudo-r′ in V1.' },
     { q: 'After 12 mg adenosine the ventricular rate drops for 5 seconds, showing regular sawtooth waves at 300 /min, then returns to 150 /min. Diagnosis?', c: ['AVNRT', 'Atrial flutter with 2:1 block', 'VT', 'AVRT'], a: 1, why: 'Adenosine blocked the AV node but the atrial circuit carried on, revealing the flutter waves. An AV-node-dependent tachycardia would have stopped.' },
@@ -3535,7 +3567,7 @@ function show(id, scroll){
   });
   const lmp = sec.querySelector('[data-leadmap]'); if (lmp){ const w = makeLeadMap(); lmp.replaceWith(w.el); inits.push(w.init); }
   const dpp = sec.querySelector('[data-dualpath]'); if (dpp){ const w = makeDualPath(); dpp.replaceWith(w.el); inits.push(w.init); window.__dp = w; }
-  const zp = sec.querySelector('[data-zoom]'); if (zp){ const w = makeZoom(ZOOM_INH, 'Zoom in: the beats that give it away'); zp.replaceWith(w.el); inits.push(w.init); }
+  sec.querySelectorAll('[data-zoom]').forEach(zp => { const w = zp.dataset.zoom === 'svt' ? makeZoom(ZOOM_SVT, 'Zoom in: AVNRT and sinus rhythm in the same patient') : makeZoom(ZOOM_INH, 'Zoom in: the beats that give it away'); zp.replaceWith(w.el); inits.push(w.init); });
   const tp = sec.querySelector('[data-terr]'); if (tp){ const w = makeTerritories(); tp.replaceWith(w.el); inits.push(w.init); }
   glossify(sec);
   if (i < CH.findIndex(x => x.id === 'rhythm')) sec.querySelectorAll('.lad, .ladhelp').forEach(x => { (x.classList.contains('lad') ? x.parentElement : x).hidden = true; });

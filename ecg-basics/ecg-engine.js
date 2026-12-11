@@ -478,7 +478,7 @@ const RHYTHMS = {
   asystole: { group: 'Ventricular', name: 'Asystole', atrial: 'none', auto: 'asys', preset: {}, features: [
     'No electrical activity: a wavering baseline only.',
     'Before calling asystole, check the leads are attached, increase the gain and look at a second lead: fine VF can look flat.',
-    'Cardiac arrest, non-shockable: CPR and adrenaline; look for reversible causes.'] },
+    'Cardiac arrest, non-shockable: CPR and epinephrine; look for reversible causes.'] },
   p_asystole: { group: 'Ventricular', name: 'Ventricular standstill (P waves only)', atrial: 'sinus', his: 'complete', auto: 'asys', preset: { rate: 70 }, features: [
     'P waves continue but no QRS follows: complete heart block with no escape rhythm.',
     'Cardiac arrest: CPR, and pacing may restore an output (unlike true asystole).'] },

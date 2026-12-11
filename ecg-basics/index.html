@@ -830,6 +830,11 @@ PATHOLOGIES.pericarditis.apply = function(c){ const d = this.stDir;
   else if (c.stage === '2') c.scale('t', 0.3);
   else if (c.stage === '3') c.scale('t', -0.8);
 };
+/* old (chronic) STEMI: the Q waves and lost R waves stay, the ST is back on the baseline and the T wave has mostly recovered */
+for (const k of Object.keys(PATHOLOGIES)) if (k.startsWith('stemi_')){ const P = PATHOLOGIES[k], ap = P.apply;
+  P.apply = function(c){ if (c.stage !== 'chronic' && c.stage !== 'late') return ap.call(this, c); const d = this.stDir, a = (c.sev*0.1) / c.maxAbs(d, ['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6']);
+    c.add(G(0.02, 0.011, 0.012, 0.75, neg(d), 'q')); c.add(G(0.45*c.D, 0.12*c.D, 0.12*c.D, 0.35, neg(d), 'q'));
+    c.add(G(c.tPeak, 0.05, 0.045, c.stage === 'late' ? 0.55 + a*0.5 : 0.1, neg(d), 't')); }; } // 'late' (days to weeks): ST back on the baseline, deepest T inversion
 /* ---------- inherited and congenital conditions (chapter 'inherited') ---------- */
 // T-wave shapes of the three commonest long QT genotypes (QTc set by the option)
 PATHOLOGIES.lqt1 = { group: 'Inherited', name: 'Long QT type 1', preset: { qtc: 520 }, features: [],
@@ -1980,7 +1985,7 @@ const SITES = {
 // territory shortcuts: the usual culprit site for each territory and dominance
 const TERRS = [
   { label: 'Anteroseptal', cols: ['septal', 'anterior'], site: 'mlad' },
-  { label: 'Extensive anterior', cols: ['septal', 'anterior', 'lateral'], site: 'plad' },
+  { label: 'Anterolateral', cols: ['septal', 'anterior', 'lateral'], site: 'plad' },
   { label: 'High lateral', cols: ['lateral'], site: 'd1' },
   { label: 'Lateral', cols: ['lateral'], site: 'om' },
   { label: 'Inferior', cols: ['inferior'], site: { R: 'pda', C: 'drca', L: 'pda' } },
@@ -3254,8 +3259,17 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <h3>The three classic changes</h3>
 <ul><li><b>Ischaemia:</b> ST depression (horizontal or downsloping) and T-wave inversion. Usually subendocardial; does not tell you which artery.</li><li><b>Injury (acute occlusion):</b> ST elevation in the leads facing the damaged wall, with ST depression in the leads on the opposite side (<b>reciprocal change</b>). Reciprocal change makes a true STEMI much more likely.</li><li><b>Infarction (dead muscle):</b> pathological Q waves and loss of R-wave height.</li></ul>
 <h3>How a STEMI evolves</h3>
-<ol class="steps"><li><b>Hyperacute T waves</b> (minutes): broad, tall, symmetrical T waves. Easy to miss.</li><li><b>ST elevation</b> (minutes to hours), often convex or straight, with reciprocal depression.</li><li><b>Q waves</b> appear (hours) and R waves shrink.</li><li><b>T waves invert</b> and the ST segments return towards baseline (days). Q waves usually persist.</li></ol>
+<ol class="steps"><li><b>Hyperacute T waves</b> (minutes): broad, tall, symmetrical T waves. Easy to miss.</li><li><b>ST elevation</b> (minutes to hours), often convex or straight, with reciprocal depression.</li><li><b>Q waves</b> appear (hours) and R waves shrink.</li><li><b>T waves invert</b> and the ST segments return towards baseline (days).</li><li><b>Chronic (old MI)</b> (weeks to years): the Q waves usually stay; the ST is back on the baseline and the T waves often become upright again.</li></ol>
 <div data-fig="0"></div>
+<div class="tip"><b>Sidebar: how pericarditis evolves compared with a STEMI.</b> Both change over time, but in different ways. Serial ECGs help to tell them apart.
+<div class="tbl"><table><tr><th></th><th>STEMI</th><th>Pericarditis</th></tr>
+<tr><td><b>First</b></td><td>Hyperacute T waves within minutes, then convex or straight ST elevation in one territory, with reciprocal depression</td><td>Stage 1 (hours to days): concave ST elevation in most leads with PR depression. ST depression only in aVR (and V1)</td></tr>
+<tr><td><b>Next</b></td><td>Q waves within hours while the ST is still up. T waves start to invert <b>before</b> the ST is back on the baseline</td><td>Stage 2 (first week): the ST comes back to the baseline and the T waves flatten. No Q waves</td></tr>
+<tr><td><b>Then</b></td><td>Deep T inversion in the infarct territory over days</td><td>Stage 3 (weeks): T inversion in many leads, but only <b>after</b> the ST is back on the baseline</td></tr>
+<tr><td><b>Finally</b></td><td>Q waves usually persist for good; the T waves may recover</td><td>Stage 4 (weeks to months): back to normal. Nothing permanent is left</td></tr>
+<tr><td><b>Speed</b></td><td>Fast: minutes to hours</td><td>Slow: days to weeks, and not every patient shows all four stages</td></tr></table></div>
+The figure below puts them side by side.</div>
+<div data-fig="2"></div>
 <div class="key"><b>STEMI criteria</b>New ST elevation at the J point in at least <b>two contiguous leads</b>: ≥ 1 mm in all leads except V2–V3, where the threshold is ≥ 2 mm in men aged 40 or over, ≥ 2.5 mm in men under 40 and ≥ 1.5 mm in women. "Contiguous" means next to each other anatomically (for example II and aVF, or V2 and V3).</div>
 <h3>Pathological Q waves</h3>
 <p>Small, narrow q waves are normal in the lateral leads (septal activation) and a Q wave in III or aVR alone means nothing. A Q wave suggests old infarction when it is <b>≥ 40 ms wide</b> (one small square) or deeper than a quarter of the following R wave, in two contiguous leads. The formal definition (4th Universal Definition of MI) uses ≥ 30 ms and ≥ 1 mm deep, or in V2–V3 any Q wave over 20 ms or a QS complex.</p>
@@ -3263,15 +3277,29 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <ul><li><b>Posterior MI:</b> ST depression in V1–V3 (see next chapter).</li><li><b>De Winter T waves:</b> upsloping ST depression into tall T waves across the chest leads, a sign of LAD occlusion.</li><li><b>Wellens pattern:</b> biphasic (type A) or deeply inverted (type B) T waves in V2–V3 in a pain-free patient: critical LAD stenosis that can occlude (more in the next chapter).</li><li><b>LBBB, RBBB or a paced rhythm</b> with ongoing ischaemic symptoms: treat as a possible coronary occlusion whether or not the block is new (ESC 2023). In LBBB or pacing, the <b>Smith-modified Sgarbossa criteria</b> help: any of concordant ST elevation ≥ 1 mm, concordant ST depression ≥ 1 mm in V1–V3, or discordant ST elevation at least 25% of the depth of the preceding S wave. Get senior help.</li></ul>
 <div data-fig="1"></div>`,
   figs: [
-    { type: '12', title: 'Anterior STEMI over time', opts: [
-      { label: '1. Hyperacute', p: 'stemi_ant', stage: 'hyper', hl: { st: ['V1','V2','V3','V4'] }, note: 'Tall, broad-based T waves in V2–V4 before the ST segment lifts.' },
-      { label: '2. Acute ST elevation', p: 'stemi_ant', stage: 'acute', sevSlider: true, hl: { st: ['V1','V2','V3','V4','V5'] }, note: 'ST elevation in V1–V5, maximal V2–V4. Try the slider to see how much ST elevation is needed in V2–V3.' },
-      { label: '3. Evolved', p: 'stemi_ant', stage: 'evolved', hl: { st: ['V1','V2','V3','V4'] }, note: 'Q waves (QS complexes) and lost R waves in V1–V3 with T inversion: established anterior infarction.' }] },
+    { type: '12', title: 'STEMI over time', matrix: [['Territory', ['Anterior (LAD)', 'Inferior (RCA)']], ['Stage', ['1. Hyperacute', '2. Acute ST elevation', '3. Evolved', '4. Chronic (old MI)']]], opts: [
+      { label: 'Anterior: hyperacute', p: 'stemi_ant', stage: 'hyper', hl: { st: ['V1','V2','V3','V4'] }, note: '<b>Minutes.</b> Tall, broad-based T waves in V2–V4 before the ST segment lifts.' },
+      { label: 'Anterior: acute', p: 'stemi_ant', stage: 'acute', sevSlider: true, hl: { st: ['V1','V2','V3','V4','V5'] }, note: '<b>Minutes to hours.</b> ST elevation in V1–V5, maximal V2–V4. Try the slider to see how much ST elevation is needed in V2–V3.' },
+      { label: 'Anterior: evolved', p: 'stemi_ant', stage: 'evolved', hl: { st: ['V1','V2','V3','V4'] }, note: '<b>Hours to days.</b> Q waves (QS complexes) and lost R waves in V1–V3, the ST coming back down, and T inversion: an established anterior infarction.' },
+      { label: 'Anterior: chronic', p: 'stemi_ant', stage: 'chronic', hl: { st: ['V1','V2','V3','V4'] }, note: '<b>Weeks to years.</b> The QS complexes and poor R-wave progression in V1–V3 stay for good. The ST is back on the baseline and the T waves are upright again or only slightly flattened. ST elevation that persists weeks later suggests a left ventricular aneurysm.' },
+      { label: 'Inferior: hyperacute', p: 'stemi_inf', stage: 'hyper', hl: { st: ['II','III','aVF'] }, note: '<b>Minutes.</b> Broad, tall T waves in II, III and aVF. aVL may already show subtle ST depression or T inversion, often the earliest clue.' },
+      { label: 'Inferior: acute', p: 'stemi_inf', stage: 'acute', sevSlider: true, hl: { st: ['II','III','aVF'], rec: ['I','aVL'] }, note: '<b>Minutes to hours.</b> ST elevation in II, III and aVF (III greater than II points to the RCA) with reciprocal depression in aVL and I.' },
+      { label: 'Inferior: evolved', p: 'stemi_inf', stage: 'evolved', hl: { st: ['II','III','aVF'] }, note: '<b>Hours to days.</b> Q waves in II, III and aVF, the ST settling and the T waves inverting. The reciprocal depression in aVL fades as the ST comes down.' },
+      { label: 'Inferior: chronic', p: 'stemi_inf', stage: 'chronic', hl: { st: ['II','III','aVF'] }, note: '<b>Weeks to years.</b> Q waves in II, III and aVF are all that remain: ST on the baseline and T waves upright or flat. A Q wave in III alone is common and means nothing; it needs to be in aVF (and II) as well.' }] },
     { type: '12', title: 'Ischaemia without ST elevation', opts: [
       { label: 'Diffuse ST depression', p: 'lmca', hl: { st: ['aVR'], rec: ['I','II','V4','V5','V6'] }, note: 'Widespread ST depression (blue) with ST elevation in aVR (red): diffuse subendocardial ischaemia.' },
       { label: 'Wellens (type A)', p: 'wellens', stage: 'A', hl: { rec: ['V2','V3'] }, note: 'Biphasic T waves in V2–V3 (up, then down) in a patient whose pain has settled. Critical LAD stenosis: do not stress test.' },
       { label: 'Wellens (type B)', p: 'wellens', stage: 'B', hl: { rec: ['V2','V3'] }, note: 'Deep symmetrical T inversion in V2–V3 in a patient whose pain has settled. Do not stress test: needs angiography.' },
-      { label: 'De Winter', p: 'dewinter', hl: { rec: ['V2','V3','V4'] }, note: 'Upsloping ST depression running into tall, symmetrical T waves: treat as an LAD occlusion.' }] }],
+      { label: 'De Winter', p: 'dewinter', hl: { rec: ['V2','V3','V4'] }, note: 'Upsloping ST depression running into tall, symmetrical T waves: treat as an LAD occlusion.' }] },
+    { type: '12', title: 'Side by side: inferior STEMI and pericarditis over time', matrix: [['Condition', ['Inferior STEMI', 'Pericarditis']], ['Stage', ['Early', 'Days', 'Later', 'Late']]], opts: [
+      { label: 'STEMI early', p: 'stemi_inf', stage: 'acute', hl: { st: ['II','III','aVF'], rec: ['I','aVL'] }, note: '<b>STEMI, hours.</b> Convex or straight ST elevation confined to II, III and aVF, with reciprocal depression in I and aVL. No PR depression.' },
+      { label: 'STEMI days', p: 'stemi_inf', stage: 'evolved', hl: { st: ['II','III','aVF'] }, note: '<b>STEMI, hours to days.</b> Q waves have formed and the T waves are starting to invert while the ST is still slightly raised: T inversion begins before the ST settles, the reverse of pericarditis.' },
+      { label: 'STEMI later', p: 'stemi_inf', stage: 'late', hl: { st: ['II','III','aVF'] }, note: '<b>STEMI, days to weeks.</b> The ST is back on the baseline. Q waves and deep T inversion remain, confined to the infarct territory.' },
+      { label: 'STEMI late', p: 'stemi_inf', stage: 'chronic', hl: { st: ['II','III','aVF'] }, note: '<b>STEMI, weeks to years.</b> The Q waves remain: a permanent scar.' },
+      { label: 'Pericarditis early', p: 'pericarditis', stage: '1', hl: { st: ['I','II','aVF','V2','V3','V4','V5','V6'], rec: ['aVR'] }, note: '<b>Pericarditis stage 1.</b> Concave ST elevation in many leads across territories, PR depression, and ST depression only in aVR.' },
+      { label: 'Pericarditis days', p: 'pericarditis', stage: '2', set: { rate: 88 }, note: '<b>Pericarditis stage 2.</b> The ST is back on the baseline and the T waves are flat. No Q waves have formed.' },
+      { label: 'Pericarditis later', p: 'pericarditis', stage: '3', set: { rate: 76 }, note: '<b>Pericarditis stage 3.</b> Widespread T inversion, now that the ST is flat. Unlike an infarct, it is not limited to one territory and there are no Q waves.' },
+      { label: 'Pericarditis late', p: 'pericarditis', stage: '4', set: { rate: 72 }, note: '<b>Pericarditis stage 4.</b> Back to normal. Nothing permanent is left.' }] }],
   quiz: [
     { q: 'What is usually the earliest ECG sign of a coronary artery occlusion?', c: ['Q waves', 'T-wave inversion', 'Hyperacute T waves', 'Left axis deviation'], a: 2, why: 'Hyperacute T waves appear within minutes, before ST elevation and long before Q waves.' },
     { q: 'ST elevation in V2 and V3 in a 55-year-old man must be at least how much to meet STEMI criteria?', c: ['0.5 mm', '1 mm', '1.5 mm', '2 mm'], a: 3, why: 'In V2–V3 the threshold is 2 mm for men aged 40 or over (2.5 mm under 40, 1.5 mm in women).' },

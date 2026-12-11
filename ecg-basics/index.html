@@ -165,6 +165,9 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .zcell{ margin:0; flex:1 1 360px; max-width:640px; } .zcell figcaption{ font:600 12px var(--font-mono); color:var(--fg); margin:0 0 3px 2px; } .zcell svg{ width:100%; display:block; }
 .zcell .zg{ stroke:var(--grid-minor); stroke-width:.5; } .zcell .zG{ stroke:var(--grid-major); stroke-width:1; } .zcell .zb{ stroke:#1f5f9e; stroke-width:1; stroke-dasharray:4 4; opacity:.5; }
 .zcell .zt{ fill:none; stroke:#17232b; stroke-width:2.4; stroke-linejoin:round; stroke-linecap:round; } .zcell .zp{ fill:#b3261e; } .zcell .za{ stroke:#b3261e; stroke-width:1.3; }
+.zcell .zv{ fill:#1f5f9e; opacity:.09; } .zcell .zlb{ fill:#1f5f9e; }
+.zgrp{ flex:1 1 100%; } .zgrp h5{ margin:6px 0 4px; font:700 13px var(--font-body); color:var(--fg); } .zgrp .zkey{ font-weight:400; color:var(--muted); } .zgrp .zverd{ margin:4px 0 8px; font-size:14px; } .zgrp > .zrow{ padding:0; }
+.zrow-sm{ align-items:flex-start; gap:6px !important; flex-wrap:nowrap !important; } @media (max-width:560px){ .zrow-sm{ flex-wrap:wrap !important; } .zcell.zsm{ flex:0 0 calc(33.3% - 4px); } } .zcell.zsm{ flex:1 1 96px; max-width:none; } .zcell.zsm svg{ max-width:none !important; } .zcell.zsm figcaption span{ font-weight:400; color:var(--muted); margin-left:6px; }
 .zcell .zs{ stroke:#1f5f9e; stroke-width:1.6; } .zcell .zl{ font:600 15px var(--font-body); fill:#b3261e; paint-order:stroke; stroke:var(--paper); stroke-width:4px; }
 .dpath .dpstat{ min-height:3.2em; padding:6px 14px 0; } .dpath .dpnote{ padding:0 14px 10px; color:var(--muted); }
 .lplace .lmwrap{ padding:6px 10px 0; }
@@ -2465,12 +2468,13 @@ function zoomBeat(o, L, w){
   const P = mkP({ p: o.p, stage: o.stage, r: o.r, set: Object.assign({ noise: 0, wander: 0, rsa: 0 }, o.set || {}) });
   const sim = hookSim(new Sim(P, 7, -9), {}); sim.advance(8);
   const v = sim.ven.find(x => x.t > 4 && x.m && (!o.kind || x.kind === o.kind)) || sim.ven[sim.ven.length - 1];
+  if (o.mod && v.m && !v.m.modded){ v.m = Object.assign({}, v.m, { comps: v.m.comps.map(cp => Object.assign({}, cp)), modded: true }); o.mod(v.m); }
   const li = LI[L], pts = []; for (let t = w[0]; t <= w[1] + 1e-9; t += 0.002) pts.push([t, signal(sim, v.t + t, li, { clean: true })]);
   const base = signal(sim, v.t - 0.03, li, { clean: true }); // PR segment = baseline
   return { m: v.m, pts, base, y: (t) => signal(sim, v.t + t, li, { clean: true }) };
 }
-function zoomSVG(o, ld){
-  const mm = 20, W0 = ld.w[1] - ld.w[0], Wmm = W0*25, z = zoomBeat(o, ld.L, ld.w);
+function zoomSVG(o, ld, small){
+  const mm = small ? 8 : 20, W0 = ld.w[1] - ld.w[0], Wmm = W0*25, z = zoomBeat(o, ld.L, ld.w);
   const ys = z.pts.map(p => p[1]); const top = Math.max(...ys, z.base + 0.3) + 0.35, bot = Math.min(...ys, z.base - 0.3) - 0.35;
   const Hmm = Math.ceil((top - bot)*10), W = Wmm*mm, H = Hmm*mm, X = (t) => (t - ld.w[0])*25*mm, Y = (u) => (top - u)*10*mm;
   let g = `<rect x="0" y="0" width="${W}" height="${H}" fill="var(--paper)"/>`;
@@ -2480,16 +2484,26 @@ function zoomSVG(o, ld){
   g += `<polyline class="zt" points="${z.pts.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ')}"/>`;
   for (const s of ld.spans || []){ const a = s.a(z.m), b = s.b(z.m), yy = H - 7;
     g += `<line class="zs" x1="${X(a)}" y1="${yy}" x2="${X(b)}" y2="${yy}"/><line class="zs" x1="${X(a)}" y1="${yy - 5}" x2="${X(a)}" y2="${yy + 5}"/><line class="zs" x1="${X(b)}" y1="${yy - 5}" x2="${X(b)}" y2="${yy + 5}"/><text x="${(X(a) + X(b))/2}" y="${yy - 7}" text-anchor="middle" class="zl">${s.txt}</text>`; }
+  const qOn = () => { let on = ld.w[0]; const b0 = z.y(on); while (Math.abs(z.y(on) - b0) < 0.02 && on < 0.1) on += 0.001; return on - 0.002; };
+  if (small){ const on = qOn(); g = g.replace('<polyline', `<rect class="zv" x="${X(on).toFixed(1)}" y="0" width="${(z.m.D*25*mm).toFixed(1)}" height="${H}"/><polyline`); }
+  if (ld.vv){ const on = qOn();
+    const end = on + z.m.D, ext = (a, b, ref) => { let e = ref; for (let t = a; t <= b + 1e-9; t += 0.001) if (Math.abs(z.y(t) - ref) > Math.abs(e - ref)) e = z.y(t); return e; };
+    const y0 = z.y(on), y1 = ext(on, on + 0.04, y0), y3 = z.y(end), y2 = ext(end - 0.04, end, y3), vi = Math.abs(y1 - y0), vt = Math.abs(y3 - y2), r = vi/vt; z.on = on;
+    const box = (a, b, ya, yb, txt, side) => { const xa = X(a), xb = X(b), xm = side > 0 ? xb + 8 : xa - 8, lo = Math.min(Y(ya), Y(yb)), hi = Math.max(Y(ya), Y(yb));
+      return `<rect class="zv" x="${xa.toFixed(1)}" y="0" width="${(xb - xa).toFixed(1)}" height="${H}"/><line class="zs" x1="${xm}" y1="${lo.toFixed(1)}" x2="${xm}" y2="${hi.toFixed(1)}"/><line class="zs" x1="${xm - 5}" y1="${lo.toFixed(1)}" x2="${xm + 5}" y2="${lo.toFixed(1)}"/><line class="zs" x1="${xm - 5}" y1="${hi.toFixed(1)}" x2="${xm + 5}" y2="${hi.toFixed(1)}"/><text x="${xm + side*8}" y="${((lo + hi)/2 + 5).toFixed(1)}" text-anchor="${side > 0 ? 'start' : 'end'}" class="zl zlb">${txt}</text>`; };
+    g = g.replace('<polyline', box(on, on + 0.04, y0, y1, `vi ${vi.toFixed(2)} mV`, -1) + box(end - 0.04, end, y2, y3, `vt ${vt.toFixed(2)} mV`, 1) + '<polyline');
+    g += `<text x="${W/2}" y="${H + 14}" text-anchor="middle" class="zl zlb">vi/vt = ${r.toFixed(1)} ${r > 1 ? '> 1: SVT' : '≤ 1: VT'}</text>`; }
   for (const mk of ld.marks || []){ const t = mk.at(z.m), px = X(t), py = Y(z.y(t)), up = mk.up !== false, ty = up ? Math.max(-14, py - 50) : Math.min(H + 8, py + 56), tx = px + (mk.dx || 0)*2.2;
     g += `<line class="za" x1="${tx}" y1="${up ? ty + 4 : ty - 13}" x2="${px.toFixed(1)}" y2="${(py + (up ? -5 : 5)).toFixed(1)}"/><circle class="zp" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.2"/><text x="${tx}" y="${ty}" text-anchor="${mk.dx > 0 ? 'start' : mk.dx < 0 ? 'end' : 'middle'}" class="zl">${mk.txt}</text>`; }
-  return `<figure class="zcell"><figcaption>${ld.L}</figcaption><svg viewBox="-150 -34 ${W + 300} ${H + 52}" style="max-width:${Math.round(W + 300)}px" role="img" aria-label="Enlarged beat in lead ${ld.L}: ${(ld.marks || []).map(x => x.txt).concat((ld.spans || []).map(x => x.txt)).join(', ')}">${g}</svg></figure>`;
+  if (small) return `<figure class="zcell zsm"><figcaption>${ld.L}<span>${ld.tag || ''}</span></figcaption><svg viewBox="-4 -4 ${W + 8} ${H + 8}" style="max-width:${Math.round(W + 8)}px" role="img" aria-label="Lead ${ld.L}: ${ld.tag || ''}">${g}</svg></figure>`;
+  return `<figure class="zcell"><figcaption>${ld.L}</figcaption><svg viewBox="-150 -34 ${W + 300} ${H + (ld.vv ? 70 : 52)}" style="max-width:${Math.round(W + 300)}px" role="img" aria-label="Enlarged beat in lead ${ld.L}: ${(ld.marks || []).map(x => x.txt).concat((ld.spans || []).map(x => x.txt)).join(', ')}">${g}</svg></figure>`;
 }
 function makeZoom(items, title){
   const el = document.createElement('div'); el.className = 'fig zoomfig';
-  el.innerHTML = `<div class="fig-head"><h4>${title}</h4><span class="zsc">5× normal size · 1 small square = 40 ms, 0.1 mV</span></div>
+  el.innerHTML = `<div class="fig-head"><h4>${title}</h4><span class="zsc">${items[0].groups ? '' : '5× normal size · '}1 small square = 40 ms, 0.1 mV</span></div>
     <div class="opts" role="group" aria-label="Condition">${items.map((it, i) => `<button type="button" data-i="${i}">${it.label}</button>`).join('')}</div><div class="zrow"></div><div class="caption znote"></div>`;
   const row = $('.zrow', el), nt = $('.znote', el);
-  const sel = (i) => { const it = items[i]; row.innerHTML = it.leads.map(ld => zoomSVG(it, ld)).join(''); nt.innerHTML = it.note; el.querySelectorAll('.opts button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i))); };
+  const sel = (i) => { const it = items[i]; row.innerHTML = it.groups ? it.groups.map(gp => `<div class="zgrp"><h5>${gp.h}${gp.small ? ' <span class="zkey">(shaded = QRS)</span>' : ''}</h5><div class="zrow${gp.small ? ' zrow-sm' : ''}">${gp.leads.map(ld => zoomSVG(it, ld, gp.small)).join('')}</div><p class="zverd">${gp.verdict}</p></div>`).join('') : it.leads.map(ld => zoomSVG(it, ld)).join(''); nt.innerHTML = it.note; el.querySelectorAll('.opts button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i))); };
   el.querySelectorAll('.opts button').forEach(b => b.addEventListener('click', () => sel(+b.dataset.i)));
   return { el, init: () => sel(0) };
 }
@@ -2538,15 +2552,21 @@ const ZOOM_SVT = [
       { L: 'II', w: [-0.2, 0.3], marks: [{ at: m => m.D - 0.005, txt: 'end of QRS: no extra S', up: false, dx: 16 }, { at: () => -0.11, txt: 'normal P before the QRS', dx: -10 }] }],
     note: 'In sinus rhythm the end of the QRS is clean. The r′ and S that vanished were the hidden P waves.' },
 ];
+const CH6 = (tags) => ['V1', 'V2', 'V3', 'V4', 'V5', 'V6'].map((L, i) => ({ L, w: [-0.04, 0.24], tag: tags[i] }));
+const narrowStart = (m) => { for (const cp of m.comps) if (cp.tag === 'q' && cp.k === 'g' && !cp.rterm){ cp.c *= 0.8; cp.sl *= 0.8; cp.sr *= 0.8; } };
 const ZOOM_VT = [
-  { label: 'VT (scar)', r: 'vt', kind: 'vt', leads: [
-      { L: 'aVR', w: [-0.06, 0.32], marks: [{ at: () => 0.03, txt: 'initial R in aVR', dx: -14 }], spans: [{ a: () => 0, b: () => 0.04, txt: 'vi' }, { a: m => m.D - 0.04, b: m => m.D, txt: 'vt' }] },
-      { L: 'V4', w: [-0.06, 0.32], marks: [{ at: m => m.D*0.55, txt: 'all R, no S wave', dx: 16 }] }],
-    note: 'Monomorphic VT. aVR: the QRS starts with an R wave (step 1 of the aVR algorithm), and the early part (vi) is slower than the end (vt). V4: a broad, entirely positive QRS with no S wave. On the full 12-lead, V1–V4 are all R and V5–V6 are QS, so there is no RS complex in any chest lead: VT at step 1 of the Brugada algorithm.' },
-  { label: 'SVT with LBBB', r: 'avnrt', p: 'lbbb', set: { vrate: 170 }, leads: [
-      { L: 'aVR', w: [-0.06, 0.32], marks: [{ at: () => 0.02, txt: 'starts negative, fast', up: false, dx: 14 }], spans: [{ a: () => 0, b: () => 0.04, txt: 'vi' }, { a: m => m.D - 0.04, b: m => m.D, txt: 'vt' }] },
-      { L: 'V1', w: [-0.06, 0.32], marks: [{ at: () => 0.04, txt: 'QS with a fast, smooth downstroke', up: false, dx: 14 }] }],
-    note: 'SVT conducted with LBBB. The septum and conduction system are used at first, so the QRS starts quickly and away from aVR: no initial R, vi greater than vt.' },
+  { label: 'VT (scar)', r: 'vt', kind: 'vt', groups: [
+      { h: 'Brugada: look for an RS complex in V1–V6', small: true, leads: CH6(['R', 'R', 'R', 'R', 'qR', 'Qr']),
+        verdict: '<b>Step 1:</b> no lead shows an R followed by an S. V1–V4 are a single broad R (the dip after it is the ST segment and T wave, outside the QRS); V5 and V6 start with a Q. No RS complex in any chest lead, so <b>VT</b>. You can stop here.' },
+      { h: 'aVR (Vereckei): how does the QRS start?', leads: [{ L: 'aVR', w: [-0.06, 0.32], marks: [{ at: () => 0.03, txt: 'starts with a tall R', dx: -14 }] }],
+        verdict: '<b>Step 1:</b> an initial R wave in aVR, so <b>VT</b>. The impulse starts low in the ventricle and travels up towards the right shoulder, which a normally conducted beat never does.' }],
+    note: 'Both algorithms reach VT at their first step on the same tracing. vi/vt is not measured here: the algorithm stops as soon as one step says VT.' },
+  { label: 'SVT with RBBB', r: 'avnrt', p: 'rbbb', set: { vrate: 170, qrs: 120 }, mod: narrowStart, groups: [
+      { h: 'Brugada: look for an RS complex in V1–V6', small: true, leads: CH6(['rSR′', 'rSR′', 'RSR′', 'RSr′', 'RS', 'RS']),
+        verdict: '<b>Step 1:</b> every chest lead has an R followed by an S. <b>Step 2:</b> the longest RS interval, from the start of the R to the bottom of the S, is about 80 ms (V6, where the S is broad), so under 100 ms. <b>Step 3:</b> no AV dissociation. <b>Step 4:</b> V1 is a triphasic rSR′ and V6 has R bigger than S: a typical RBBB shape, so <b>SVT with aberrancy</b>.' },
+      { h: 'aVR (Vereckei): measure the first and last 40 ms', leads: [{ L: 'aVR', w: [-0.06, 0.26], vv: {}, marks: [{ at: () => 0.035, txt: 'no initial R; first wave 35 ms', up: false, dx: 10 }, { at: () => 0.085, txt: 'broad terminal R', dx: 12 }] }],
+        verdict: '<b>Steps 1–3:</b> no initial R, the first negative wave is under 40 ms, and the QRS is not mainly negative with a notched downstroke. <b>Step 4:</b> the voltage covered in the first 40 ms (vi) is much larger than in the last 40 ms (vt), so <b>SVT</b>.' }],
+    note: 'SVT with RBBB. The beat starts through the left bundle and the septum, so the first 40 ms is fast (large vi). The delay is at the end, where the right ventricle is reached muscle to muscle (small vt). In VT the order is reversed: slow muscle spread first, so vi ≤ vt.' },
 ];
 function ladderSVG(){
   const T = [20, 60, 120, 160], ln = (x1, y1, x2, y2, c, d) => `<line class="p ${c || ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"${d ? ' stroke-dasharray="4 3"' : ''}/>`;

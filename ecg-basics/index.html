@@ -1942,6 +1942,12 @@ PATHOLOGIES.stemi_inflatrv = stemi('Inferolateral + RV STEMI (proximal RCA, righ
   'ST elevation in II, III and aVF with V5–V6, plus ST elevation in V1 and V4R from the right ventricle.'], { extraLeads: true,
   apply(c){ stemiApply(c, this.stDir, c.sev, c.stage, 0); if (c.stage === 'acute'){ const k = c.sev/3, w = { V1: 0.26*k, V2: 0.08*k, V4R: 0.2*k, III: 0.06*k, aVR: 0.03*k }; // RV injury drawn lead by lead: one dipole cannot point at V1/V4R and V5–V6 at once
       c.add(PLAT(c.D - 0.004, c.tPeak + 0.01, 0.005, 0.045, 1, w, 'st')); c.add(G(c.tPeak - 0.01, 0.07, 0.05, 0.7, w, 't')); } } });
+/* Sgarbossa teaching: LBBB with an added injury current, drawn lead by lead (mV at the J point) */
+const lbbbST = (name, w, tk = 0.6) => Object.assign({}, PATHOLOGIES.lbbb, { name, group: 'Acute coronary syndromes', apply(c){
+  c.add(PLAT(c.D - 0.004, c.tPeak + 0.01, 0.005, 0.045, 1, w, 'st')); c.add(G(c.tPeak - 0.01, 0.07, 0.05, tk, w, 't')); } });
+PATHOLOGIES.lbbb_sg1 = lbbbST('LBBB with concordant ST elevation (lateral)', { I: 0.22, aVL: 0.28, V5: 0.3, V6: 0.32, II: 0.04, III: -0.18, aVF: -0.08, aVR: -0.12 }, 1.5);
+PATHOLOGIES.lbbb_sg2 = lbbbST('LBBB with concordant ST depression V1–V3 (posterior)', { V1: -0.2, V2: -0.42, V3: -0.36, V4: -0.12 });
+PATHOLOGIES.lbbb_sg3 = lbbbST('LBBB with excessively discordant ST elevation (anterior)', { V1: 0.25, V2: 0.4, V3: 0.38, V4: 0.15 });
 PATHOLOGIES.stemi_infpda = Object.assign({}, PATHOLOGIES.stemi_inf, { name: 'Inferior STEMI (PDA)' });
 PATHOLOGIES.stemi_rvonly = stemi('Isolated right ventricular infarction', [-0.95, 0.12, 0.3], [], { extraLeads: true });
 
@@ -2987,7 +2993,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <p>RBBB can be normal, or seen with right heart strain (PE, pulmonary hypertension), ischaemic or congenital heart disease.</p>
 <h3>Left bundle branch block (LBBB)</h3>
 <ul><li>QRS ≥ 120 ms.</li><li><b>Deep S or QS in V1</b>.</li><li><b>Broad, notched or tall R in I, aVL, V5–V6</b>, with no septal q waves there.</li><li>ST segments and T waves point the opposite way to the QRS (appropriate discordance).</li></ul>
-<p>LBBB is often a marker of underlying heart disease (hypertension, cardiomyopathy, coronary disease, aortic stenosis), so always look for structural disease. It also hides the usual signs of a heart attack: in suspected MI with LBBB, the Smith-modified Sgarbossa criteria are used (chapter 14), and you need senior input.</p>
+<p>LBBB is often a marker of underlying heart disease (hypertension, cardiomyopathy, coronary disease, aortic stenosis), so always look for structural disease. It also hides the usual signs of a heart attack: in suspected MI with LBBB, the Smith-modified Sgarbossa criteria are used (<a href="#territories">chapter 15</a>), and you need senior input.</p>
 <div class="tip"><b>A quick way to tell them apart in V1:</b> if the main QRS deflection in V1 is up, think right bundle; if it is down, think left bundle. Then confirm with the lateral leads.</div>
 <div data-fig="0"></div>
 <h3>Fascicular blocks (hemiblocks)</h3>
@@ -3279,7 +3285,7 @@ The figure below puts them side by side.</div>
 <h3>Pathological Q waves</h3>
 <p>Small, narrow q waves are normal in the lateral leads (septal activation) and a Q wave in III or aVR alone means nothing. A Q wave suggests old infarction when it is <b>≥ 40 ms wide</b> (one small square) or deeper than a quarter of the following R wave, in two contiguous leads. The formal definition (4th Universal Definition of MI) uses ≥ 30 ms and ≥ 1 mm deep, or in V2–V3 any Q wave over 20 ms or a QS complex.</p>
 <h3>Patterns that are dangerous without ST elevation</h3>
-<ul><li><b>Posterior MI:</b> ST depression in V1–V3 (see next chapter).</li><li><b>De Winter T waves:</b> upsloping ST depression into tall T waves across the chest leads, a sign of LAD occlusion.</li><li><b>Wellens pattern:</b> biphasic (type A) or deeply inverted (type B) T waves in V2–V3 in a pain-free patient: critical LAD stenosis that can occlude (more in the next chapter).</li><li><b>LBBB, RBBB or a paced rhythm</b> with ongoing ischaemic symptoms: treat as a possible coronary occlusion whether or not the block is new (ESC 2023). In LBBB or pacing, the <b>Smith-modified Sgarbossa criteria</b> help: any of concordant ST elevation ≥ 1 mm, concordant ST depression ≥ 1 mm in V1–V3, or discordant ST elevation at least 25% of the depth of the preceding S wave. Get senior help.</li></ul>
+<ul><li><b>Posterior MI:</b> ST depression in V1–V3 (see next chapter).</li><li><b>De Winter T waves:</b> upsloping ST depression into tall T waves across the chest leads, a sign of LAD occlusion.</li><li><b>Wellens pattern:</b> biphasic (type A) or deeply inverted (type B) T waves in V2–V3 in a pain-free patient: critical LAD stenosis that can occlude (more in the next chapter).</li><li><b>LBBB, RBBB or a paced rhythm</b> with ongoing ischaemic symptoms: treat as a possible coronary occlusion whether or not the block is new (ESC 2023). In LBBB or pacing, the <b>Smith-modified Sgarbossa criteria</b> help (explained with examples in <a href="#territories">STEMI territories</a>): any of concordant ST elevation ≥ 1 mm, concordant ST depression ≥ 1 mm in V1–V3, or discordant ST elevation at least 25% of the depth of the preceding S wave. Get senior help.</li></ul>
 <div data-fig="1"></div>`,
   figs: [
     { type: '12', title: 'STEMI over time', matrix: [['Territory', ['Anterior (LAD)', 'Inferior (RCA)']], ['Stage', ['1. Hyperacute', '2. Acute ST elevation', '3. Evolved', '4. Chronic (old MI)']]], opts: [
@@ -3347,12 +3353,24 @@ The figure below puts them side by side.</div>
 <li><b>Do not stress test.</b> Exercise can provoke a full occlusion. The patient needs admission and coronary angiography.</li>
 <li>Type A versus hypokalaemia: in hypokalaemia the T wave is flat and followed by a positive U wave (down then up), the reverse of Wellens type A.</li></ul>
 <div data-fig="1"></div>
+<h3>STEMI in LBBB or a paced rhythm: the Sgarbossa criteria</h3>
+<p>In LBBB and right ventricular pacing the ventricles depolarise abnormally, so they also repolarise abnormally. The ST segment and T wave normally point <b>opposite</b> to the main part of the QRS (<b>appropriate discordance</b>). V1–V3, with their deep S waves, therefore show ST elevation in every LBBB, and I, aVL, V5 and V6, with their tall R waves, show ST depression. The usual STEMI criteria cannot be used. Instead, look for ST changes that break the discordance rule.</p>
+<div class="tbl"><table><tr><th>Criterion</th><th>What it means</th><th>Original Sgarbossa (1996)</th><th>Smith-modified (2012)</th></tr>
+<tr><td><b>1. Concordant ST elevation</b> ≥ 1 mm in any lead with a positive QRS</td><td>The ST goes the <i>same</i> way as the QRS: never normal in LBBB</td><td>5 points</td><td>Positive</td></tr>
+<tr><td><b>2. Concordant ST depression</b> ≥ 1 mm in V1, V2 or V3</td><td>Depression where the QRS is negative: often a posterior STEMI</td><td>3 points</td><td>Positive</td></tr>
+<tr><td><b>3. Excessively discordant ST elevation</b> in a lead with a negative QRS</td><td>Discordant, but too much for the size of the QRS: often an anterior STEMI</td><td>≥ 5 mm: 2 points</td><td>ST elevation ≥ 25% of the depth of the preceding S wave (ST/S ratio)</td></tr></table></div>
+<ul><li><b>Original Sgarbossa:</b> a score of 3 or more is very specific for an acute MI (about 90%) but insensitive (roughly a quarter to a third of infarcts are caught). A score under 3 does not rule out an MI.</li>
+<li><b>Smith-modified Sgarbossa:</b> any one criterion is positive. Replacing the fixed 5 mm with a ratio makes criterion 3 fair to small and large QRS complexes. In validation it was about 80% sensitive and 99% specific for a coronary occlusion.</li>
+<li><b>How to measure the ratio:</b> ST elevation at the J point divided by the depth of the S wave in the same lead (both in mm, measured from the PR segment). 4 mm of ST elevation after a 14 mm S wave is 0.29: positive. The same 4 mm after a 25 mm S wave is 0.16: negative.</li>
+<li><b>Paced rhythms:</b> a right ventricular paced QRS behaves like LBBB, and the same criteria are used. The evidence is thinner, so a negative result reassures even less.</li>
+<li><b>In practice:</b> current guidelines (ESC 2023) say that LBBB or a paced rhythm in a patient with ongoing symptoms of ischaemia should be managed as a possible coronary occlusion, whether or not the block is new. A positive Sgarbossa result makes the case stronger; a negative one does not rule it out. Compare with an old ECG and get senior help.</li></ul>
+<div data-fig="2"></div>
 <h3>Mimics of ST elevation</h3>
 <p>When ST elevation does not fit a coronary territory, or the patient does not fit the ECG, think of the mimics. Compare with an old ECG and repeat the ECG in 15–30 minutes: a STEMI evolves, most mimics do not.</p>
 <div class="tbl"><table><tr><th>Mimic</th><th>Clues</th></tr>
 <tr><td><b>Pericarditis</b></td><td>Widespread concave ST elevation across territories, PR depression, reciprocal change only in aVR (and V1)</td></tr>
 <tr><td><b>Early repolarisation</b></td><td>Mild concave ST elevation with a notched or slurred J point in young people, stable over time</td></tr>
-<tr><td><b>LBBB, LVH, ventricular pacing</b></td><td>ST elevation in V1–V3 opposite to a deep S wave. Use the Smith-modified Sgarbossa criteria (chapter 14) for LBBB and pacing</td></tr>
+<tr><td><b>LBBB, LVH, ventricular pacing</b></td><td>ST elevation in V1–V3 opposite to a deep S wave. Use the Smith-modified Sgarbossa criteria (above) for LBBB and pacing</td></tr>
 <tr><td><b>Left ventricular aneurysm</b></td><td>Persistent ST elevation with deep Q waves weeks after an anterior MI; T waves small compared with the QRS</td></tr>
 <tr><td><b>Takotsubo cardiomyopathy</b></td><td>Often indistinguishable from anterior STEMI (often after emotional or physical stress, usually in older women); needs angiography</td></tr>
 <tr><td><b>Brugada type 1</b></td><td>Coved ST elevation of 2 mm or more with T inversion in V1–V2 only, no reciprocal change (chapter 16)</td></tr>
@@ -3366,7 +3384,12 @@ The figure below puts them side by side.</div>
   { type: '12', title: 'Wellens syndrome', closeup: 'leads', closeTitle: 'Close-up of V2 and V3', closeLeads: [{ n: 'V2', t: 'V2' }, { n: 'V3', t: 'V3' }], opts: [
     { label: 'Type A (biphasic)', p: 'wellens', stage: 'A', hl: { rec: ['V2','V3'] }, hlKey: 'Look at V2–V3 (blue labels).', note: 'Biphasic T waves in V2–V3: up first, then down. Little or no ST elevation and normal R waves.' },
     { label: 'Type B (deep inversion)', p: 'wellens', stage: 'B', hl: { rec: ['V2','V3'] }, hlKey: 'Look at V2–V3 (blue labels).', note: 'Deep, symmetrical T inversion in V2–V3 (and here V1–V6).' },
-    { label: 'Normal (compare)', p: 'normal', note: 'Normal upright T waves in V2–V3 for comparison.' }] }],
+    { label: 'Normal (compare)', p: 'normal', note: 'Normal upright T waves in V2–V3 for comparison.' }] },
+  { type: '12', title: 'LBBB: applying the Sgarbossa criteria', closeup: 'leads', closeTitle: 'Close-up of V2 (negative QRS) and V6 (positive QRS)', closeLeads: [{ n: 'V2', t: 'V2' }, { n: 'V6', t: 'V6' }], opts: [
+    { label: 'LBBB alone', p: 'lbbb', note: '<b>Appropriate discordance.</b> V1–V3 have deep S waves and some ST elevation (in V2 about 1 mm at the J point after a 14 mm S wave, a ratio well under 0.25). I, aVL, V5 and V6 have tall R waves with ST depression and inverted T waves. All criteria negative.' },
+    { label: '1. Concordant ST elevation', p: 'lbbb_sg1', hl: { st: ['I','aVL','V5','V6'] }, note: '<b>Criterion 1.</b> ST elevation of 1–2 mm in V5, V6 and aVL, leads where the QRS is positive. In LBBB these leads should show ST depression, so this is never normal: a lateral STEMI. Positive by both the original (5 points) and Smith-modified criteria.' },
+    { label: '2. Concordant ST depression V1–V3', p: 'lbbb_sg2', hl: { rec: ['V1','V2','V3'] }, note: '<b>Criterion 2.</b> About 2 mm of ST depression in V2–V3, where the QRS is negative and the ST should be raised. Usually a posterior STEMI: record V7–V9. Positive by both versions (3 points in the original).' },
+    { label: '3. Excessive discordance', p: 'lbbb_sg3', hl: { st: ['V1','V2','V3'] }, note: '<b>Criterion 3.</b> The ST elevation in V1–V3 is discordant, as expected, but too large: in V2 it is about 4 mm after a 14 mm S wave (ratio 0.29), and in V3 about 3.5 mm after an 8 mm S (ratio 0.45). The original Sgarbossa needs 5 mm and would miss it; the Smith-modified ratio (≥ 0.25) calls it positive. An anterior STEMI.' }] }],
   terr: true,
   quiz: [
     { q: 'ST elevation in II, III and aVF with ST elevation in V4R. Which artery, and which treatment needs particular care?', c: ['Circumflex; IV fluids', 'Proximal RCA; nitrates', 'Proximal RCA; IV fluids', 'LAD; nitrates'], a: 1, why: 'Inferior plus right ventricular infarction means a proximal RCA occlusion. The RV needs filling pressure, so nitrates can cause severe hypotension.' },

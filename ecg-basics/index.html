@@ -60,11 +60,12 @@ header.top{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; mar
 .rail a:hover{ background:var(--surface-2); }
 .rail a[aria-current="page"]{ background:var(--accent-soft); color:var(--accent); font-weight:600; }
 .rail a[aria-current="page"] .n{ color:var(--accent); }
+.rail li.part{ font:700 11px var(--font-head); letter-spacing:.07em; text-transform:uppercase; color:var(--muted); padding:10px 8px 2px; } .rail li.part:first-child{ padding-top:2px; }
 .rail .src{ font-size:11.5px; color:var(--muted); margin:12px 8px 2px; line-height:1.4; }
 @media (max-width: 900px){
   .layout{ grid-template-columns:minmax(0,1fr); }
   .rail{ position:static; max-height:none; padding:8px; }
-  .rail h2, .rail .src{ display:none; }
+  .rail h2, .rail .src, .rail li.part{ display:none; }
   .rail ol{ flex-direction:row; overflow-x:auto; gap:6px; padding-bottom:2px; scrollbar-width:thin; }
   .rail a{ white-space:nowrap; border:1px solid var(--line); padding:5px 10px; font-size:13px; }
   .rail a .tick{ margin-left:2px; }
@@ -347,7 +348,7 @@ details.deeper > summary{ cursor:pointer; font-family:var(--font-head); font-wei
 <header class="top">
   <div class="brand">
     <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="7" fill="var(--accent)"/><path d="M4 19h6l2-4 3 10 4-17 3 11h8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>
-    <div><h1>ECG Basics</h1><p>A step-by-step course for medical students, with live strips from the ECG Rhythm Lab model</p></div>
+    <div><h1>ECG Basics</h1><p>A step-by-step course for medical students, residents, and cath lab and CCU staff, with live strips from the ECG Rhythm Lab model</p></div>
   </div>
   <label class="switch" title="Draws a ladder diagram under every strip: atria (A), AV junction (AV) and ventricles (V)"><input type="checkbox" id="ladder-all"> Ladder diagrams</label>
 </header>
@@ -1748,7 +1749,7 @@ const META = {
   basics: { level: 'core', step: null, obj: ['Trace the normal route of the impulse from the SA node to the Purkinje fibres', 'Explain why a lead shows an upward or downward deflection', 'Name each wave and interval and say what it represents'] },
   recording: { level: 'core', step: 0, obj: ['Convert small and large squares into time and voltage', 'Spot a recording made at the wrong speed or gain', 'Place the chest electrodes and say which leads look at which wall'] },
   rate: { level: 'core', step: 1, obj: ['Calculate a regular rate with the 300 and 1500 methods', 'Estimate an irregular rate from a 10-second strip', 'Classify a rate as bradycardia, normal or tachycardia'] },
-  rhythm: { level: 'core', step: 2, obj: ['Use four questions to describe any rhythm', 'Recognise ectopic beats, escape rhythms and sinus node dysfunction', 'Recognise the cardiac arrest rhythms and common monitor artefact'] },
+  rhythm: { level: 'core', step: 2, obj: ['Use four questions to describe any rhythm', 'Recognise ectopic beats, escape rhythms and sinus node dysfunction', 'Recognise common monitor artefact'] },
   axis: { level: 'core', step: 3, obj: ['Find the axis from leads I, aVF and II', 'Name the causes of left and right axis deviation', 'Recognise limb-lead reversal'] },
   intervals: { level: 'core', step: 4, obj: ['Measure the PR, QRS and QT intervals', 'Correct the QT for heart rate with Bazett and Fridericia', 'List the causes of a long or short PR and QT'] },
   avblock: { level: 'core', step: 2, obj: ['Classify AV block from the PR intervals and dropped beats', 'Decide whether block is in the AV node or below it', 'Know which blocks need pacing and how to treat a slow rate'] },
@@ -1756,11 +1757,12 @@ const META = {
   afib: { level: 'core', step: 2, obj: ['Recognise AF and atrial flutter, including flutter at 150 /min', 'Explain what sets the ventricular rate', 'Recognise pre-excited AF and the drugs to avoid'] },
   svt: { level: 'core', step: 2, obj: ['Tell AVNRT from AVRT on the ECG', 'Explain how vagal manoeuvres and adenosine work, and use them safely', 'Recognise when adenosine is dangerous'] },
   vt: { level: 'core', step: 2, obj: ['Assume VT in a regular wide-complex tachycardia', 'Use features that favour VT over SVT with aberration', 'Follow a step-by-step approach and initial management'] },
-  pmvt: { level: 'core', step: 2, obj: ['Separate torsades from polymorphic VT with a normal QT', 'Recognise the short–long–short trigger', 'Know the treatment of each'] },
+  pmvt: { level: 'core', step: 2, obj: ['Separate torsades from polymorphic VT with a normal QT', 'Recognise the short–long–short trigger and know the treatment of each', 'Sort the cardiac arrest rhythms into shockable and non-shockable'] },
   hypertrophy: { level: 'core', step: 5, obj: ['Apply Sokolow–Lyon and Cornell voltage criteria', 'Recognise strain pattern, RVH and atrial enlargement', 'Know the limits of voltage criteria'] },
-  ischaemia: { level: 'core', step: 7, obj: ['Describe how a STEMI evolves on the ECG', 'Apply the STEMI thresholds by lead, age and sex', 'Recognise STEMI equivalents: posterior MI, de Winter, Wellens, BBB with symptoms'] },
-  territories: { level: 'core', step: 7, obj: ['Link each lead group to a wall and a coronary artery', 'Recognise posterior and right ventricular infarction', 'Tell STEMI from its mimics'] },
-  misc: { level: 'core', step: 8, obj: ['Recognise electrolyte, drug and pericardial patterns', 'Act on hyperkalaemia', 'Recognise the can\'t-miss ECGs in syncope'] },
+  ischaemia: { level: 'core', step: 7, obj: ['Describe how a STEMI evolves on the ECG', 'Apply the STEMI thresholds by lead, age and sex', 'Recognise STEMI equivalents: posterior MI, de Winter, Wellens, and LBBB or pacing (Sgarbossa)'] },
+  territories: { level: 'core', step: 7, obj: ['Link each lead group to a wall and a coronary artery', 'Recognise posterior and right ventricular infarction', 'Use the simulator to predict the ECG of any culprit site'] },
+  mimics: { level: 'core', step: 7, obj: ['Tell a STEMI from pericarditis, early repolarisation and other mimics', 'Use reciprocal change and serial ECGs to decide', 'Know when a mimic still needs a senior opinion'] },
+  misc: { level: 'core', step: 8, obj: ['Recognise electrolyte and drug patterns', 'Act on hyperkalaemia', 'Recognise the can\'t-miss ECGs in syncope'] },
   ladder: { level: 'advanced', step: 2, obj: ['Read a three-tier ladder diagram', 'Use a ladder to explain AV block, ectopics and VT', 'Draw your own ladder for a difficult strip'] },
   inherited: { level: 'core', step: 8, obj: ['Recognise the resting-ECG clues to Brugada, long and short QT, HCM, ARVC and amyloidosis', 'Know which conditions hide at rest (CPVT) and how to unmask them', 'Know when to refer and screen the family'] },
   pacing: { level: 'advanced', step: 2, obj: ['Read the pacemaker code and recognise paced rhythms', 'Recognise failure to capture, sense or output', 'Know what a magnet does and the device safety rules'] },
@@ -1769,9 +1771,10 @@ const META = {
 function metaHTML(c){
   const m = META[c.id]; if (!m) return '';
   const lv = m.level === 'advanced' ? '<span class="lvl adv">Advanced</span>' : '<span class="lvl">Core</span>';
+  // the 10-dot step bar was dropped: chapters do not follow the step order, so it looked like progress jumping backwards
   const steps = `<ol class="stepbar" aria-label="The 10-step method${m.step != null ? `: this chapter is step ${m.step + 1}, ${STEPS[m.step]}` : ''}">${STEPS.map((s, i) => `<li${i === m.step ? ' aria-current="step"' : ''}><a href="#${STEP_CH[i]}" title="Step ${i + 1}: ${s}">${i + 1}</a></li>`).join('')}</ol>`;
-  const here = m.step != null ? `<span class="here">Step ${m.step + 1} of 10: <b>${STEPS[m.step]}</b></span>` : '<span class="here">Foundations for the 10-step method</span>';
-  return `<div class="meta">${lv}${here}${steps}</div><div class="obj"><b>By the end of this chapter you can</b><ul>${m.obj.map(o => `<li>${o}</li>`).join('')}</ul></div>`;
+  const here = m.step != null ? `<span class="here">Used in step ${m.step + 1} of the <a href="#practice">10-step method</a>: <b>${STEPS[m.step]}</b></span>` : '<span class="here">Foundations for the <a href="#practice">10-step method</a></span>';
+  return `<div class="meta">${lv}${here}</div><div class="obj"><b>By the end of this chapter you can</b><ul>${m.obj.map(o => `<li>${o}</li>`).join('')}</ul></div>`;
 }
 
 /* ---------- glossary: the first use of each term in a chapter gets a definition you can tap or hover ---------- */
@@ -2667,7 +2670,7 @@ const CH = [
 <h3>Naming the bits of a QRS</h3>
 <ul><li><b>Q wave:</b> any downward deflection <em>before</em> the first upward one.</li><li><b>R wave:</b> the first upward deflection. A second one is <b>R′</b> (R prime).</li><li><b>S wave:</b> a downward deflection <em>after</em> an R wave.</li><li>Big waves get capital letters, small ones lower case: <span class="mono">qRs</span>, <span class="mono">rS</span>, <span class="mono">rsR′</span>. A complex that is entirely negative is called <b>QS</b>.</li></ul>
 <h3>The method this course builds</h3>
-<p>Experienced readers look at every ECG in the same order, so nothing is missed. Each chapter teaches one or more of these 10 steps; the numbered circles at the top of each chapter show where you are. Chapter 19 puts them together.</p>
+<p>Experienced readers look at every ECG in the same order, so nothing is missed. Each chapter teaches one or more of these 10 steps; the numbered circles at the top of each chapter show where you are. Chapter 20 puts them together.</p>
 <ol class="steps"><li><a href="#recording">Basics</a>: right patient, paper speed and calibration, old ECG to compare</li><li><a href="#rate">Rate</a></li><li><a href="#rhythm">Rhythm</a></li><li><a href="#axis">Axis</a></li><li><a href="#intervals">Intervals</a>: PR, QRS, QT</li><li><a href="#hypertrophy">P waves</a></li><li><a href="#bbb">QRS</a>: blocks, hypertrophy, Q waves</li><li><a href="#ischaemia">ST segments</a></li><li><a href="#misc">T and U waves</a></li><li><a href="#practice">Summary</a> in one line</li></ol>`,
   figs: [{ type: 'strip', title: 'One beat, labelled (4 s, enlarged)', annotate: true, secs: 4, opts: [{ label: 'Sinus rhythm', set: { rate: 66, noise: 0, wander: 0 } }] }],
   quiz: [
@@ -2778,20 +2781,10 @@ const CH = [
 <tr><td>Ventricular tachycardia</td><td>Regular broad complex; treat any regular wide-complex tachycardia as VT until proven otherwise</td></tr>
 <tr><td>Ventricular fibrillation</td><td>Chaotic, no recognisable QRS: cardiac arrest, defibrillate</td></tr></table></div>
 <div data-fig="1"></div>
-<h3>Cardiac arrest rhythms</h3>
-<p>In a collapsed patient, check for signs of life and a pulse first: the monitor alone never makes the diagnosis. Then sort the rhythm into shockable or non-shockable.</p>
-<div class="tbl"><table><tr><th>Rhythm</th><th>What you see</th><th>Action</th></tr>
-<tr><td><b>Ventricular fibrillation</b> (coarse or fine)</td><td>Chaotic waves with no QRS. Over minutes, coarse VF becomes fine VF and then asystole</td><td>Shockable: defibrillate, CPR</td></tr>
-<tr><td><b>Pulseless VT</b></td><td>Regular wide-complex tachycardia with no pulse</td><td>Shockable: defibrillate, CPR</td></tr>
-<tr><td><b>Asystole</b></td><td>A flat or gently wavering line</td><td>Non-shockable: CPR, epinephrine, reversible causes</td></tr>
-<tr><td><b>Ventricular standstill</b></td><td>P waves with no QRS (complete block, no escape)</td><td>Non-shockable: CPR; pacing may help</td></tr>
-<tr><td><b>Pulseless electrical activity (PEA)</b></td><td>Any organised rhythm that should give a pulse, but there is none</td><td>Non-shockable: CPR, epinephrine, look hard for reversible causes</td></tr></table></div>
-<div class="key"><b>Is it really asystole?</b>Fine VF can look almost flat. Before calling asystole, check that the leads are attached, increase the gain, and look at a second lead.</div>
-<div data-fig="3"></div>
 <h3>Monitors and artefact</h3>
 <p>Bedside and ambulance monitors use 3 or 5 electrodes (right arm, left arm, left leg; a 5-lead set adds a right leg and one chest electrode) and usually show lead II, which shows P waves well. Monitors filter the signal more heavily than a 12-lead machine in diagnostic mode, which can distort the ST segment, so never judge ST elevation from a monitor: record a 12-lead ECG.</p>
 <p><b>Artefact</b> is the commonest cause of alarming-looking rhythms on telemetry. Clues: the patient is well; the patient's own QRS complexes can be seen marching through the "arrhythmia" at their normal rate; and the artefact is in some leads but not others. Brushing teeth, shivering, tremor, chest physiotherapy and loose electrodes can all mimic VT or VF.</p>
-<div data-fig="4"></div>
+<div data-fig="3"></div>
 <div class="tip"><b>Optional: the ladder diagram.</b> Each strip can show a ladder diagram: the atria (A), the AV junction (AV) and the ventricles (V) as three tiers, with each impulse as a line. It shows where each beat started and whether it got through. It is explained fully in the <a href="#ladder">appendix on ladder diagrams</a>, which you can read at any point; otherwise ignore it for now.</div>`,
   figs: [
     { type: '12', live: true, heart: true, title: 'Sinus rhythms and ectopic beats', opts: [
@@ -2803,12 +2796,6 @@ const CH = [
       { label: 'SA exit block', r: 'sa_exit', note: 'Every so often a whole P–QRS–T is missing. The pause is exactly two P–P intervals: the sinus node fired on time, but the impulse did not get out.' },
       { label: 'Sinus pause', r: 'sinus_arrest', note: 'The sinus node stops for a while. The pause is not a multiple of the P–P interval, and no escape beat rescues it here.' },
       { label: 'Junctional escape', r: 'junctional', note: 'When the sinus node fails for long enough, the AV junction takes over at 40–60 /min: narrow QRS, no P waves before them.' }] },
-    { type: '12', live: true, heart: true, title: 'Cardiac arrest rhythms', opts: [
-      { label: 'Coarse VF', r: 'vf', note: 'Shockable. Large chaotic waves, no QRS.' },
-      { label: 'Fine VF', r: 'vf', set: { vfAmp: 0.22 }, note: 'Still shockable, but easy to mistake for asystole. Increase the gain and check a second lead.' },
-      { label: 'Pulseless VT', r: 'vt', note: 'If there is no pulse, this is a shockable arrest rhythm, treated exactly like VF.' },
-      { label: 'Asystole', r: 'asystole', note: 'Non-shockable. Only a slightly wavering baseline. Check the leads and gain before accepting it.' },
-      { label: 'P waves only', r: 'p_asystole', note: 'Ventricular standstill: the atria still beat but nothing reaches the ventricles and no escape rhythm appears. Non-shockable; pacing may restore an output.' }] },
     { type: '12', live: true, title: 'Artefact that mimics arrhythmia', opts: [
       { label: 'Clean recording', r: 'sinus', set: { noise: 5, wander: 5 }, note: 'Sinus rhythm with a clean baseline, for comparison.' },
       { label: 'Loose electrode', r: 'sinus', set: { wander: 100, noise: 40 }, note: 'Large wandering baseline: a poorly stuck or moving electrode. The QRS complexes are still there, at the normal rate.' },
@@ -2818,8 +2805,7 @@ const CH = [
   quiz: [
     { q: 'An irregularly irregular narrow-complex rhythm with no visible P waves is most likely:', c: ['Sinus arrhythmia', 'Atrial fibrillation', 'Atrial flutter with 2:1 block', 'Junctional rhythm'], a: 1, why: 'No P waves plus an irregularly irregular rhythm is atrial fibrillation. Sinus arrhythmia has normal P waves.' },
     {"q": "What does this rhythm strip show?", "c": ["Sinoatrial exit block", "Mobitz II AV block", "Sinus arrhythmia", "Blocked PACs"], "a": 0, "why": "A whole P–QRS–T is missing and the pause is exactly two P–P intervals: the sinus node fired on time but the impulse did not leave it. In Mobitz II a P wave is present but not followed by a QRS.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "r": "sa_exit", "set": {"sexit": 45, "noEsc": true, "rsa": 0, "noise": 4}}]}},
-    { q: 'An early, wide, bizarre QRS with no P wave before it and a compensatory pause after it is:', c: ['A PAC', 'A PVC', 'An escape beat', 'A junctional premature beat'], a: 1, why: 'Premature ventricular complexes are early and wide, with no preceding P; the sinus node is not reset, so the pause is fully compensatory.' },
-    {"q": "A patient on the ward is unresponsive with no pulse. The monitor shows this. What is the rhythm?", "c": ["Fine ventricular fibrillation", "Asystole", "Sinus rhythm with artefact", "Atrial fibrillation"], "a": 0, "why": "Low-amplitude chaotic waves with no QRS: fine VF, which is shockable. Increase the gain and check a second lead before calling asystole.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "r": "vf", "set": {"vfAmp": 0.3}}]}} ] },
+    { q: 'An early, wide, bizarre QRS with no P wave before it and a compensatory pause after it is:', c: ['A PAC', 'A PVC', 'An escape beat', 'A junctional premature beat'], a: 1, why: 'Premature ventricular complexes are early and wide, with no preceding P; the sinus node is not reset, so the pause is fully compensatory.' } ] },
 
 { id: 'axis', t: 'Axis', lede: 'The axis is the average direction of ventricular depolarisation in the frontal plane. Two leads get you most of the way.',
   body: `
@@ -3040,7 +3026,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <p>RBBB can be normal, or seen with right heart strain (PE, pulmonary hypertension), ischaemic or congenital heart disease.</p>
 <h3>Left bundle branch block (LBBB)</h3>
 <ul><li>QRS ≥ 120 ms.</li><li><b>Deep S or QS in V1</b>.</li><li><b>Broad, notched or tall R in I, aVL, V5–V6</b>, with no septal q waves there.</li><li>ST segments and T waves point the opposite way to the QRS (appropriate discordance).</li></ul>
-<p>LBBB is often a marker of underlying heart disease (hypertension, cardiomyopathy, coronary disease, aortic stenosis), so always look for structural disease. It also hides the usual signs of a heart attack: in suspected MI with LBBB, the Smith-modified Sgarbossa criteria are used (<a href="#territories">chapter 15</a>), and you need senior input.</p>
+<p>LBBB is often a marker of underlying heart disease (hypertension, cardiomyopathy, coronary disease, aortic stenosis), so always look for structural disease. It also hides the usual signs of a heart attack: in suspected MI with LBBB, the Smith-modified Sgarbossa criteria are used (<a href="#ischaemia">chapter 14</a>), and you need senior input.</p>
 <div class="tip"><b>A quick way to tell them apart in V1:</b> if the main QRS deflection in V1 is up, think right bundle; if it is down, think left bundle. Then confirm with the lateral leads.</div>
 <div data-fig="0"></div>
 <h3>Fascicular blocks (hemiblocks)</h3>
@@ -3191,10 +3177,10 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <ul><li><b>Ventricular tachycardia</b>: about 80% overall and over 90% after a myocardial infarction. Includes the idiopathic VTs of structurally normal hearts: <b>fascicular VT</b> (young patient, RBBB-like QRS of only 120–140 ms with left axis deviation; often mistaken for SVT with aberration; stops with IV verapamil) and <b>outflow-tract VT</b> (LBBB-like with an inferior axis).</li>
 <li><b>SVT with aberration</b>: any SVT (AVNRT, <b>orthodromic AVRT</b>, atrial tachycardia, flutter) conducted with a pre-existing or rate-related bundle branch block.</li>
 <li><b>Pre-excited tachycardia</b>: <b>antidromic AVRT</b>, or AF, flutter or atrial tachycardia conducted down an accessory pathway (pre-excited AF is irregular and very fast).</li>
-<li><b>Paced rhythms</b>: ventricular pacing tracking a fast atrial rhythm, or pacemaker-mediated tachycardia (chapter 18).</li>
+<li><b>Paced rhythms</b>: ventricular pacing tracking a fast atrial rhythm, or pacemaker-mediated tachycardia (chapter 19).</li>
 <li><b>Metabolic and drugs</b>: hyperkalaemia, and sodium-channel blockers such as tricyclic antidepressants or flecainide.</li>
 <li><b>Artefact</b>: tremor or rhythmic movement that mimics VT on a monitor.</li>
-<li>Irregular and changing shape: <b>polymorphic VT, torsades or VF</b> (chapter 12).</li></ul>
+<li>Irregular and changing shape: <b>polymorphic VT, torsades or VF</b> (<a href="#pmvt">chapter 12</a>).</li></ul>
 <h3>Wide-complex tachycardia at the bedside: a step-by-step approach</h3>
 <ol class="steps"><li><b>Is there a pulse, and is the patient stable?</b> No pulse: arrest algorithm. Shock, syncope, chest pain or heart failure: synchronised cardioversion now.</li>
 <li><b>Is it real?</b> <b>Artefact</b> can look exactly like VT on a monitor: tremor, shivering, brushing teeth, chest physiotherapy or a loose electrode ("toothbrush VT"). Clues: the patient is well with a normal pulse, normal QRS complexes keep marching through the "tachycardia" at the underlying rate, and some leads are clean (lead III when the movement is in the right arm). Look at the patient before you shock.</li>
@@ -3220,7 +3206,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { q: 'Which finding most specifically supports VT in a wide-complex tachycardia?', c: ['Rate over 200', 'Capture or fusion beats', 'Left axis deviation', 'QRS of 130 ms'], a: 1, why: 'Capture and fusion beats show a separate sinus rhythm reaching the ventricles: the tachycardia must be ventricular.' },
     { q: 'All chest leads show broad, entirely negative QRS complexes during a tachycardia. This is called:', c: ['Negative concordance', 'Poor R-wave progression', 'Typical LBBB', 'Electrical alternans'], a: 0, why: 'Concordance (all up or all down in V1–V6) cannot be produced by bundle branch block and strongly favours VT.' } ] },
 
-{ id: 'pmvt', t: 'Polymorphic VT and torsades de pointes', lede: 'When the QRS shape changes from beat to beat, the first question is: what was the QT before it started?',
+{ id: 'pmvt', t: 'Polymorphic VT, VF and cardiac arrest', lede: 'When the QRS shape changes from beat to beat, the first question is: what was the QT before it started? When there is no organised QRS at all, it is a cardiac arrest.',
   body: `
 <h3>Polymorphic VT</h3>
 <p>In polymorphic VT the QRS shape, size and axis change continuously from beat to beat, because the activation wavefront keeps changing its path. It is fast (often 200–300 /min), frequently causes collapse, and can degenerate into ventricular fibrillation.</p>
@@ -3238,19 +3224,38 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <li>Several "small" risks add up: an older woman with a low potassium on two QT-prolonging drugs and a slow heart rate is the classic patient.</li>
 <li>In congenital long QT (especially type 1), isoproterenol is harmful; beta-blockers are the treatment.</li></ul>
 <div data-fig="0"></div>
-<div class="tip"><b>Trigger it yourself.</b> In the first example press <b>Trigger torsades</b> and watch the short–long–short sequence (try ½× speed). <b>Look at the sinus beats.</b> On a monitor strip of polymorphic VT, scroll back to the beats before it started and measure the QT. That one measurement decides between magnesium and the cath lab.</div>`,
-  figs: [{ type: '12', live: true, heart: true, title: 'Polymorphic ventricular arrhythmias', opts: [
+<div class="tip"><b>Trigger it yourself.</b> In the first example press <b>Trigger torsades</b> and watch the short–long–short sequence (try ½× speed). <b>Look at the sinus beats.</b> On a monitor strip of polymorphic VT, scroll back to the beats before it started and measure the QT. That one measurement decides between magnesium and the cath lab.</div>
+<h3>Cardiac arrest rhythms</h3>
+<p>In a collapsed patient, check for signs of life and a pulse first: the monitor alone never makes the diagnosis. Then sort the rhythm into shockable or non-shockable.</p>
+<div class="tbl"><table><tr><th>Rhythm</th><th>What you see</th><th>Action</th></tr>
+<tr><td><b>Ventricular fibrillation</b> (coarse or fine)</td><td>Chaotic waves with no QRS. Over minutes, coarse VF becomes fine VF and then asystole</td><td>Shockable: defibrillate, CPR</td></tr>
+<tr><td><b>Pulseless VT</b></td><td>Regular wide-complex tachycardia with no pulse</td><td>Shockable: defibrillate, CPR</td></tr>
+<tr><td><b>Asystole</b></td><td>A flat or gently wavering line</td><td>Non-shockable: CPR, epinephrine, reversible causes</td></tr>
+<tr><td><b>Ventricular standstill</b></td><td>P waves with no QRS (complete block, no escape)</td><td>Non-shockable: CPR; pacing may help</td></tr>
+<tr><td><b>Pulseless electrical activity (PEA)</b></td><td>Any organised rhythm that should give a pulse, but there is none</td><td>Non-shockable: CPR, epinephrine, look hard for reversible causes</td></tr></table></div>
+<div class="key"><b>Is it really asystole?</b>Fine VF can look almost flat. Before calling asystole, check that the leads are attached, increase the gain, and look at a second lead.</div>
+<div data-fig="1"></div>
+`,
+  figs: [
+    { type: '12', live: true, heart: true, title: 'Polymorphic ventricular arrhythmias', opts: [
     { label: 'Long QT: trigger torsades', r: 'sinus', p: 'lqts', set: { rate: 62 }, acts: ['tdp'], status0: 'Sinus rhythm with a QTc around 540 ms. Press the button to watch how torsades usually starts.', note: 'Sinus rhythm at 62 with a long QT (QTc about 540 ms): the substrate for torsades. Press <b>Trigger torsades</b>: an early PVC (short), a compensatory pause (long), then a second PVC landing on the even longer T wave of the post-pause beat (short) sets it off. The brackets above the strip mark each interval.' },
     { label: 'Torsades de pointes', r: 'tdp', note: 'Fast polymorphic VT whose QRS axis twists around the baseline, giving a spindle-shaped envelope.' },
     { label: 'Polymorphic VT, normal QT', r: 'tdp', set: { qtc: 420 }, note: 'During the arrhythmia it can look the same: the difference is the normal QT on the sinus beats before it. Think acute ischaemia.' },
     { label: 'Ventricular fibrillation', r: 'vf', note: 'No organised QRS at all: chaotic, irregular deflections. Cardiac arrest; defibrillate.' },
     { label: 'Monomorphic VT (compare)', r: 'vt', note: 'Compare: every QRS the same shape.' },
-    { label: 'Artefact (compare)', r: 'sinus', acts: [], set: { emg: 0.3 }, note: 'Muscle tremor or movement can mimic polymorphic VT or VF on a monitor. Check the patient first: someone talking to you is not in VF. The real QRS complexes keep marching through the noise at a normal rate, and some leads are much cleaner than others.' }] }],
+    { label: 'Artefact (compare)', r: 'sinus', acts: [], set: { emg: 0.3 }, note: 'Muscle tremor or movement can mimic polymorphic VT or VF on a monitor. Check the patient first: someone talking to you is not in VF. The real QRS complexes keep marching through the noise at a normal rate, and some leads are much cleaner than others.' }] },
+    { type: '12', live: true, heart: true, title: 'Cardiac arrest rhythms', opts: [
+      { label: 'Coarse VF', r: 'vf', note: 'Shockable. Large chaotic waves, no QRS.' },
+      { label: 'Fine VF', r: 'vf', set: { vfAmp: 0.22 }, note: 'Still shockable, but easy to mistake for asystole. Increase the gain and check a second lead.' },
+      { label: 'Pulseless VT', r: 'vt', note: 'If there is no pulse, this is a shockable arrest rhythm, treated exactly like VF.' },
+      { label: 'Asystole', r: 'asystole', note: 'Non-shockable. Only a slightly wavering baseline. Check the leads and gain before accepting it.' },
+      { label: 'P waves only', r: 'p_asystole', note: 'Ventricular standstill: the atria still beat but nothing reaches the ventricles and no escape rhythm appears. Non-shockable; pacing may restore an output.' }] }],
   quiz: [
     { q: 'Polymorphic VT with a QTc of 560 ms on the preceding sinus beats. First drug?', c: ['Amiodarone', 'IV magnesium', 'Adenosine', 'Sotalol'], a: 1, why: 'This is torsades de pointes. IV magnesium is first-line; amiodarone and sotalol prolong the QT further.' },
     { q: 'Polymorphic VT in a patient with chest pain and a normal QT before the episode suggests:', c: ['Congenital long QT', 'Acute myocardial ischaemia', 'Hypokalaemia', 'Digoxin toxicity'], a: 1, why: 'Polymorphic VT with a normal QT is most often due to acute ischaemia: treat the ischaemia urgently.' },
     { q: 'Torsades is classically triggered by:', c: ['A short–long–short R–R sequence', 'Exercise in a normal heart', 'Atrial flutter', 'A narrow QRS'], a: 0, why: 'A pause lengthens the next QT further, and an early ectopic then lands on that long T wave: short–long–short.' },
-    {"q": "This rhythm follows a long QT on the sinus beats. What is it?", "c": ["Torsades de pointes", "Coarse ventricular fibrillation", "Monomorphic VT", "Pre-excited AF"], "a": 0, "why": "The QRS axis twists around the baseline in a spindle pattern on a background of a long QT: torsades de pointes. First treatment: IV magnesium.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "r": "tdp"}]}} ] },
+    {"q": "This rhythm follows a long QT on the sinus beats. What is it?", "c": ["Torsades de pointes", "Coarse ventricular fibrillation", "Monomorphic VT", "Pre-excited AF"], "a": 0, "why": "The QRS axis twists around the baseline in a spindle pattern on a background of a long QT: torsades de pointes. First treatment: IV magnesium.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "r": "tdp"}]}},
+    {"q": "A patient on the ward is unresponsive with no pulse. The monitor shows this. What is the rhythm?", "c": ["Fine ventricular fibrillation", "Asystole", "Sinus rhythm with artefact", "Atrial fibrillation"], "a": 0, "why": "Low-amplitude chaotic waves with no QRS: fine VF, which is shockable. Increase the gain and check a second lead before calling asystole.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "r": "vf", "set": {"vfAmp": 0.3}}]}} ] },
 
 { id: 'hypertrophy', t: 'Hypertrophy and chamber enlargement', lede: 'A thicker wall generates more voltage; a bigger atrium takes longer to depolarise. Both show up on the ECG, though not reliably.',
   body: `
@@ -3320,21 +3325,36 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <h3>How a STEMI evolves</h3>
 <ol class="steps"><li><b>Hyperacute T waves</b> (minutes): broad, tall, symmetrical T waves. Easy to miss.</li><li><b>ST elevation</b> (minutes to hours), often convex or straight, with reciprocal depression.</li><li><b>Q waves</b> appear (hours) and R waves shrink.</li><li><b>T waves invert</b> and the ST segments return towards baseline (days).</li><li><b>Chronic (old MI)</b> (weeks to years): the Q waves usually stay; the ST is back on the baseline and the T waves often become upright again.</li></ol>
 <div data-fig="0"></div>
-<div class="tip"><b>Sidebar: how pericarditis evolves compared with a STEMI.</b> Both change over time, but in different ways. Serial ECGs help to tell them apart.
-<div class="tbl"><table><tr><th></th><th>STEMI</th><th>Pericarditis</th></tr>
-<tr><td><b>First</b></td><td>Hyperacute T waves within minutes, then convex or straight ST elevation in one territory, with reciprocal depression</td><td>Stage 1 (hours to days): concave ST elevation in most leads with PR depression. ST depression only in aVR (and V1)</td></tr>
-<tr><td><b>Next</b></td><td>Q waves within hours while the ST is still up. T waves start to invert <b>before</b> the ST is back on the baseline</td><td>Stage 2 (first week): the ST comes back to the baseline and the T waves flatten. No Q waves</td></tr>
-<tr><td><b>Then</b></td><td>Deep T inversion in the infarct territory over days</td><td>Stage 3 (weeks): T inversion in many leads, but only <b>after</b> the ST is back on the baseline</td></tr>
-<tr><td><b>Finally</b></td><td>Q waves usually persist for good; the T waves may recover</td><td>Stage 4 (weeks to months): back to normal. Nothing permanent is left</td></tr>
-<tr><td><b>Speed</b></td><td>Fast: minutes to hours</td><td>Slow: days to weeks, and not every patient shows all four stages</td></tr></table></div>
-The figure below puts them side by side.</div>
-<div data-fig="2"></div>
+
 <div class="key"><b>STEMI criteria</b>New ST elevation at the J point in at least <b>two contiguous leads</b>: ≥ 1 mm in all leads except V2–V3, where the threshold is ≥ 2 mm in men aged 40 or over, ≥ 2.5 mm in men under 40 and ≥ 1.5 mm in women. "Contiguous" means next to each other anatomically (for example II and aVF, or V2 and V3).</div>
 <h3>Pathological Q waves</h3>
 <p>Small, narrow q waves are normal in the lateral leads (septal activation) and a Q wave in III or aVR alone means nothing. A Q wave suggests old infarction when it is <b>≥ 40 ms wide</b> (one small square) or deeper than a quarter of the following R wave, in two contiguous leads. The formal definition (4th Universal Definition of MI) uses ≥ 30 ms and ≥ 1 mm deep, or in V2–V3 any Q wave over 20 ms or a QS complex.</p>
 <h3>Patterns that are dangerous without ST elevation</h3>
-<ul><li><b>Posterior MI:</b> ST depression in V1–V3 (see next chapter).</li><li><b>De Winter T waves:</b> upsloping ST depression into tall T waves across the chest leads, a sign of LAD occlusion.</li><li><b>Wellens pattern:</b> biphasic (type A) or deeply inverted (type B) T waves in V2–V3 in a pain-free patient: critical LAD stenosis that can occlude (more in the next chapter).</li><li><b>LBBB, RBBB or a paced rhythm</b> with ongoing ischaemic symptoms: treat as a possible coronary occlusion whether or not the block is new (ESC 2023). In LBBB or pacing, the <b>Smith-modified Sgarbossa criteria</b> help (explained with examples in <a href="#territories">STEMI territories</a>): any of concordant ST elevation ≥ 1 mm, concordant ST depression ≥ 1 mm in V1–V3, or discordant ST elevation at least 25% of the depth of the preceding S wave. Get senior help.</li></ul>
-<div data-fig="1"></div>`,
+<ul><li><b>Posterior MI:</b> ST depression in V1–V3 (see <a href="#territories">STEMI territories</a>).</li><li><b>De Winter T waves:</b> upsloping ST depression into tall T waves across the chest leads, a sign of LAD occlusion.</li><li><b>Wellens pattern:</b> biphasic (type A) or deeply inverted (type B) T waves in V2–V3 in a pain-free patient: critical LAD stenosis that can occlude (below).</li><li><b>LBBB, RBBB or a paced rhythm</b> with ongoing ischaemic symptoms: treat as a possible coronary occlusion whether or not the block is new (ESC 2023). In LBBB or pacing, the <b>Smith-modified Sgarbossa criteria</b> help (below): any of concordant ST elevation ≥ 1 mm, concordant ST depression ≥ 1 mm in V1–V3, or discordant ST elevation at least 25% of the depth of the preceding S wave. Get senior help.</li></ul>
+<div data-fig="1"></div>
+<h3>Wellens syndrome: the warning before an anterior STEMI</h3>
+<p>Wellens syndrome is a T-wave pattern in V2–V3 recorded when the patient is <b>pain-free</b>, after an episode of angina. It means a critical stenosis of the proximal LAD that has occluded and then reopened. Many of these patients go on to a large anterior infarct within days to weeks.</p>
+<div class="tbl"><table><tr><th>Type</th><th>T waves in V2–V3</th><th>How common</th></tr>
+<tr><td><b>Type A</b></td><td><b>Biphasic</b>: the T wave goes up first and then down (positive then negative), the negative part often deep</td><td>About 1 in 4</td></tr>
+<tr><td><b>Type B</b></td><td>Deep, <b>symmetrical inversion</b>, sometimes across V1–V6</td><td>About 3 in 4</td></tr></table></div>
+<ul><li>Other criteria: little or no ST elevation (under 1 mm), no pathological Q waves, preserved R-wave progression, a recent history of chest pain, and normal or only slightly raised troponin.</li>
+<li>Type A evolves into type B over hours to days. If the pain returns, the T waves may "pseudo-normalise" (become upright) or progress to anterior ST elevation.</li>
+<li><b>Do not stress test.</b> Exercise can provoke a full occlusion. The patient needs admission and coronary angiography.</li>
+<li>Type A versus hypokalaemia: in hypokalaemia the T wave is flat and followed by a positive U wave (down then up), the reverse of Wellens type A.</li></ul>
+<div data-fig="2"></div>
+<h3>STEMI in LBBB or a paced rhythm: the Sgarbossa criteria</h3>
+<p>In LBBB and right ventricular pacing the ventricles depolarise abnormally, so they also repolarise abnormally. The ST segment and T wave normally point <b>opposite</b> to the main part of the QRS (<b>appropriate discordance</b>). V1–V3, with their deep S waves, therefore show ST elevation in every LBBB, and I, aVL, V5 and V6, with their tall R waves, show ST depression. The usual STEMI criteria cannot be used. Instead, look for ST changes that break the discordance rule.</p>
+<div class="tbl"><table><tr><th>Criterion</th><th>What it means</th><th>Original Sgarbossa (1996)</th><th>Smith-modified (2012)</th></tr>
+<tr><td><b>1. Concordant ST elevation</b> ≥ 1 mm in any lead with a positive QRS</td><td>The ST goes the <i>same</i> way as the QRS: never normal in LBBB</td><td>5 points</td><td>Positive</td></tr>
+<tr><td><b>2. Concordant ST depression</b> ≥ 1 mm in V1, V2 or V3</td><td>Depression where the QRS is negative: often a posterior STEMI</td><td>3 points</td><td>Positive</td></tr>
+<tr><td><b>3. Excessively discordant ST elevation</b> in a lead with a negative QRS</td><td>Discordant, but too much for the size of the QRS: often an anterior STEMI</td><td>≥ 5 mm: 2 points</td><td>ST elevation ≥ 25% of the depth of the preceding S wave (ST/S ratio)</td></tr></table></div>
+<ul><li><b>Original Sgarbossa:</b> a score of 3 or more is very specific for an acute MI (about 90%) but insensitive (roughly a quarter to a third of infarcts are caught). A score under 3 does not rule out an MI.</li>
+<li><b>Smith-modified Sgarbossa:</b> any one criterion is positive. Replacing the fixed 5 mm with a ratio makes criterion 3 fair to small and large QRS complexes. In validation it was about 80% sensitive and 99% specific for a coronary occlusion.</li>
+<li><b>How to measure the ratio:</b> ST elevation at the J point divided by the depth of the S wave in the same lead (both in mm, measured from the PR segment). 4 mm of ST elevation after a 14 mm S wave is 0.29: positive. The same 4 mm after a 25 mm S wave is 0.16: negative.</li>
+<li><b>Paced rhythms:</b> a right ventricular paced QRS behaves like LBBB, and the same criteria are used. The evidence is thinner, so a negative result reassures even less.</li>
+<li><b>In practice:</b> current guidelines (ESC 2023) say that LBBB or a paced rhythm in a patient with ongoing symptoms of ischaemia should be managed as a possible coronary occlusion, whether or not the block is new. A positive Sgarbossa result makes the case stronger; a negative one does not rule it out. Compare with an old ECG and get senior help.</li></ul>
+<div data-fig="3"></div>
+`,
   figs: [
     { type: '12', title: 'STEMI over time', matrix: [['Territory', ['Anterior (LAD)', 'Inferior (RCA)']], ['Stage', ['1. Hyperacute', '2. Acute ST elevation', '3. Evolved', '4. Chronic (old MI)']]], opts: [
       { label: 'Anterior: hyperacute', p: 'stemi_ant', stage: 'hyper', hl: { st: ['V1','V2','V3','V4'] }, note: '<b>Minutes.</b> Tall, broad-based T waves in V2–V4 before the ST segment lifts.' },
@@ -3347,18 +3367,16 @@ The figure below puts them side by side.</div>
       { label: 'Inferior: chronic', p: 'stemi_inf', stage: 'chronic', hl: { st: ['II','III','aVF'] }, note: '<b>Weeks to years.</b> Q waves in II, III and aVF are all that remain: ST on the baseline and T waves upright or flat. A Q wave in III alone is common and means nothing; it needs to be in aVF (and II) as well.' }] },
     { type: '12', title: 'Ischaemia without ST elevation', opts: [
       { label: 'Diffuse ST depression', p: 'lmca', hl: { st: ['aVR'], rec: ['I','II','V4','V5','V6'] }, note: 'Widespread ST depression (blue) with ST elevation in aVR (red): diffuse subendocardial ischaemia.' },
-      { label: 'Wellens (type A)', p: 'wellens', stage: 'A', hl: { rec: ['V2','V3'] }, note: 'Biphasic T waves in V2–V3 (up, then down) in a patient whose pain has settled. Critical LAD stenosis: do not stress test.' },
-      { label: 'Wellens (type B)', p: 'wellens', stage: 'B', hl: { rec: ['V2','V3'] }, note: 'Deep symmetrical T inversion in V2–V3 in a patient whose pain has settled. Do not stress test: needs angiography.' },
       { label: 'De Winter', p: 'dewinter', hl: { rec: ['V2','V3','V4'] }, note: 'Upsloping ST depression running into tall, symmetrical T waves: treat as an LAD occlusion.' }] },
-    { type: '12', title: 'Side by side: inferior STEMI and pericarditis over time', matrix: [['Condition', ['Inferior STEMI', 'Pericarditis']], ['Stage', ['Early', 'Days', 'Later', 'Late']]], opts: [
-      { label: 'STEMI early', p: 'stemi_inf', stage: 'acute', hl: { st: ['II','III','aVF'], rec: ['I','aVL'] }, note: '<b>STEMI, hours.</b> Convex or straight ST elevation confined to II, III and aVF, with reciprocal depression in I and aVL. No PR depression.' },
-      { label: 'STEMI days', p: 'stemi_inf', stage: 'evolved', hl: { st: ['II','III','aVF'] }, note: '<b>STEMI, hours to days.</b> Q waves have formed and the T waves are starting to invert while the ST is still slightly raised: T inversion begins before the ST settles, the reverse of pericarditis.' },
-      { label: 'STEMI later', p: 'stemi_inf', stage: 'late', hl: { st: ['II','III','aVF'] }, note: '<b>STEMI, days to weeks.</b> The ST is back on the baseline. Q waves and deep T inversion remain, confined to the infarct territory.' },
-      { label: 'STEMI late', p: 'stemi_inf', stage: 'chronic', hl: { st: ['II','III','aVF'] }, note: '<b>STEMI, weeks to years.</b> The Q waves remain: a permanent scar.' },
-      { label: 'Pericarditis early', p: 'pericarditis', stage: '1', hl: { st: ['I','II','aVF','V2','V3','V4','V5','V6'], rec: ['aVR'] }, note: '<b>Pericarditis stage 1.</b> Concave ST elevation in many leads across territories, PR depression, and ST depression only in aVR.' },
-      { label: 'Pericarditis days', p: 'pericarditis', stage: '2', set: { rate: 88 }, note: '<b>Pericarditis stage 2.</b> The ST is back on the baseline and the T waves are flat. No Q waves have formed.' },
-      { label: 'Pericarditis later', p: 'pericarditis', stage: '3', set: { rate: 76 }, note: '<b>Pericarditis stage 3.</b> Widespread T inversion, now that the ST is flat. Unlike an infarct, it is not limited to one territory and there are no Q waves.' },
-      { label: 'Pericarditis late', p: 'pericarditis', stage: '4', set: { rate: 72 }, note: '<b>Pericarditis stage 4.</b> Back to normal. Nothing permanent is left.' }] }],
+    { type: '12', title: 'Wellens syndrome', closeup: 'leads', closeTitle: 'Close-up of V2 and V3', closeLeads: [{ n: 'V2', t: 'V2' }, { n: 'V3', t: 'V3' }], opts: [
+    { label: 'Type A (biphasic)', p: 'wellens', stage: 'A', hl: { rec: ['V2','V3'] }, hlKey: 'Look at V2–V3 (blue labels).', note: 'Biphasic T waves in V2–V3: up first, then down. Little or no ST elevation and normal R waves.' },
+    { label: 'Type B (deep inversion)', p: 'wellens', stage: 'B', hl: { rec: ['V2','V3'] }, hlKey: 'Look at V2–V3 (blue labels).', note: 'Deep, symmetrical T inversion in V2–V3 (and here V1–V6).' },
+    { label: 'Normal (compare)', p: 'normal', note: 'Normal upright T waves in V2–V3 for comparison.' }] },
+    { type: '12', title: 'LBBB: applying the Sgarbossa criteria', closeup: 'leads', closeTitle: 'Close-up of V2 (negative QRS) and V6 (positive QRS)', closeLeads: [{ n: 'V2', t: 'V2' }, { n: 'V6', t: 'V6' }], opts: [
+    { label: 'LBBB alone', p: 'lbbb', note: '<b>Appropriate discordance.</b> V1–V3 have deep S waves and some ST elevation (in V2 about 1 mm at the J point after a 14 mm S wave, a ratio well under 0.25). I, aVL, V5 and V6 have tall R waves with ST depression and inverted T waves. All criteria negative.' },
+    { label: '1. Concordant ST elevation', p: 'lbbb_sg1', hl: { st: ['I','aVL','V5','V6'] }, note: '<b>Criterion 1.</b> ST elevation of 1–2 mm in V5, V6 and aVL, leads where the QRS is positive. In LBBB these leads should show ST depression, so this is never normal: a lateral STEMI. Positive by both the original (5 points) and Smith-modified criteria.' },
+    { label: '2. Concordant ST depression V1–V3', p: 'lbbb_sg2', hl: { rec: ['V1','V2','V3'] }, note: '<b>Criterion 2.</b> About 2 mm of ST depression in V2–V3, where the QRS is negative and the ST should be raised. Usually a posterior STEMI: record V7–V9. Positive by both versions (3 points in the original).' },
+    { label: '3. Excessive discordance', p: 'lbbb_sg3', hl: { st: ['V1','V2','V3'] }, note: '<b>Criterion 3.</b> The ST elevation in V1–V3 is discordant, as expected, but too large: in V2 it is about 4 mm after a 14 mm S wave (ratio 0.29), and in V3 about 3.5 mm after an 8 mm S (ratio 0.45). The original Sgarbossa needs 5 mm and would miss it; the Smith-modified ratio (≥ 0.25) calls it positive. An anterior STEMI.' }] }],
   quiz: [
     { q: 'What is usually the earliest ECG sign of a coronary artery occlusion?', c: ['Q waves', 'T-wave inversion', 'Hyperacute T waves', 'Left axis deviation'], a: 2, why: 'Hyperacute T waves appear within minutes, before ST elevation and long before Q waves.' },
     { q: 'ST elevation in V2 and V3 in a 55-year-old man must be at least how much to meet STEMI criteria?', c: ['0.5 mm', '1 mm', '1.5 mm', '2 mm'], a: 3, why: 'In V2–V3 the threshold is 2 mm for men aged 40 or over (2.5 mm under 40, 1.5 mm in women).' },
@@ -3391,60 +3409,72 @@ The figure below puts them side by side.</div>
 <li>Posterior STEMI is treated as a STEMI (immediate reperfusion). It often accompanies an inferior or lateral STEMI but can be isolated, when it is easily missed.</li>
 <li>Other causes of ST depression in V1–V3: anterior subendocardial ischaemia (T waves usually inverted), RBBB, RVH, digoxin.</li></ul>
 <div data-fig="0"></div>
-<h3>Wellens syndrome: the warning before an anterior STEMI</h3>
-<p>Wellens syndrome is a T-wave pattern in V2–V3 recorded when the patient is <b>pain-free</b>, after an episode of angina. It means a critical stenosis of the proximal LAD that has occluded and then reopened. Many of these patients go on to a large anterior infarct within days to weeks.</p>
-<div class="tbl"><table><tr><th>Type</th><th>T waves in V2–V3</th><th>How common</th></tr>
-<tr><td><b>Type A</b></td><td><b>Biphasic</b>: the T wave goes up first and then down (positive then negative), the negative part often deep</td><td>About 1 in 4</td></tr>
-<tr><td><b>Type B</b></td><td>Deep, <b>symmetrical inversion</b>, sometimes across V1–V6</td><td>About 3 in 4</td></tr></table></div>
-<ul><li>Other criteria: little or no ST elevation (under 1 mm), no pathological Q waves, preserved R-wave progression, a recent history of chest pain, and normal or only slightly raised troponin.</li>
-<li>Type A evolves into type B over hours to days. If the pain returns, the T waves may "pseudo-normalise" (become upright) or progress to anterior ST elevation.</li>
-<li><b>Do not stress test.</b> Exercise can provoke a full occlusion. The patient needs admission and coronary angiography.</li>
-<li>Type A versus hypokalaemia: in hypokalaemia the T wave is flat and followed by a positive U wave (down then up), the reverse of Wellens type A.</li></ul>
-<div data-fig="1"></div>
-<h3>STEMI in LBBB or a paced rhythm: the Sgarbossa criteria</h3>
-<p>In LBBB and right ventricular pacing the ventricles depolarise abnormally, so they also repolarise abnormally. The ST segment and T wave normally point <b>opposite</b> to the main part of the QRS (<b>appropriate discordance</b>). V1–V3, with their deep S waves, therefore show ST elevation in every LBBB, and I, aVL, V5 and V6, with their tall R waves, show ST depression. The usual STEMI criteria cannot be used. Instead, look for ST changes that break the discordance rule.</p>
-<div class="tbl"><table><tr><th>Criterion</th><th>What it means</th><th>Original Sgarbossa (1996)</th><th>Smith-modified (2012)</th></tr>
-<tr><td><b>1. Concordant ST elevation</b> ≥ 1 mm in any lead with a positive QRS</td><td>The ST goes the <i>same</i> way as the QRS: never normal in LBBB</td><td>5 points</td><td>Positive</td></tr>
-<tr><td><b>2. Concordant ST depression</b> ≥ 1 mm in V1, V2 or V3</td><td>Depression where the QRS is negative: often a posterior STEMI</td><td>3 points</td><td>Positive</td></tr>
-<tr><td><b>3. Excessively discordant ST elevation</b> in a lead with a negative QRS</td><td>Discordant, but too much for the size of the QRS: often an anterior STEMI</td><td>≥ 5 mm: 2 points</td><td>ST elevation ≥ 25% of the depth of the preceding S wave (ST/S ratio)</td></tr></table></div>
-<ul><li><b>Original Sgarbossa:</b> a score of 3 or more is very specific for an acute MI (about 90%) but insensitive (roughly a quarter to a third of infarcts are caught). A score under 3 does not rule out an MI.</li>
-<li><b>Smith-modified Sgarbossa:</b> any one criterion is positive. Replacing the fixed 5 mm with a ratio makes criterion 3 fair to small and large QRS complexes. In validation it was about 80% sensitive and 99% specific for a coronary occlusion.</li>
-<li><b>How to measure the ratio:</b> ST elevation at the J point divided by the depth of the S wave in the same lead (both in mm, measured from the PR segment). 4 mm of ST elevation after a 14 mm S wave is 0.29: positive. The same 4 mm after a 25 mm S wave is 0.16: negative.</li>
-<li><b>Paced rhythms:</b> a right ventricular paced QRS behaves like LBBB, and the same criteria are used. The evidence is thinner, so a negative result reassures even less.</li>
-<li><b>In practice:</b> current guidelines (ESC 2023) say that LBBB or a paced rhythm in a patient with ongoing symptoms of ischaemia should be managed as a possible coronary occlusion, whether or not the block is new. A positive Sgarbossa result makes the case stronger; a negative one does not rule it out. Compare with an old ECG and get senior help.</li></ul>
-<div data-fig="2"></div>
-<h3>Mimics of ST elevation</h3>
-<p>When ST elevation does not fit a coronary territory, or the patient does not fit the ECG, think of the mimics. Compare with an old ECG and repeat the ECG in 15–30 minutes: a STEMI evolves, most mimics do not.</p>
-<div class="tbl"><table><tr><th>Mimic</th><th>Clues</th></tr>
-<tr><td><b>Pericarditis</b></td><td>Widespread concave ST elevation across territories, PR depression, reciprocal change only in aVR (and V1)</td></tr>
-<tr><td><b>Early repolarisation</b></td><td>Mild concave ST elevation with a notched or slurred J point in young people, stable over time</td></tr>
-<tr><td><b>LBBB, LVH, ventricular pacing</b></td><td>ST elevation in V1–V3 opposite to a deep S wave. Use the Smith-modified Sgarbossa criteria (above) for LBBB and pacing</td></tr>
-<tr><td><b>Left ventricular aneurysm</b></td><td>Persistent ST elevation with deep Q waves weeks after an anterior MI; T waves small compared with the QRS</td></tr>
-<tr><td><b>Takotsubo cardiomyopathy</b></td><td>Often indistinguishable from anterior STEMI (often after emotional or physical stress, usually in older women); needs angiography</td></tr>
-<tr><td><b>Brugada type 1</b></td><td>Coved ST elevation of 2 mm or more with T inversion in V1–V2 only, no reciprocal change (chapter 16)</td></tr>
-<tr><td><b>Hyperkalaemia</b></td><td>ST elevation in V1–V2 with peaked T waves and a wide QRS</td></tr></table></div>
-<p>The reverse problem also matters: some coronary occlusions do not meet STEMI criteria (posterior MI, de Winter T waves, some circumflex occlusions). This is why many now talk about <b>occlusion MI</b> rather than STEMI: ongoing ischaemic pain with a suspicious ECG needs a senior opinion even without classic ST elevation.</p>`,
+`,
   figs: [
-  { type: '12', title: 'Posterior STEMI: flip it over', closeup: 'leads', closeTitle: 'Close-up: V2 as recorded, V2 flipped upside down, and a real posterior lead (V8)', closeLeads: [{ n: 'V2', t: 'V2 as recorded' }, { n: 'V2', flip: true, t: 'V2 flipped' }, { n: 'V8', t: 'V8 (back)' }], opts: [
+    { type: '12', title: 'Posterior STEMI: flip it over', closeup: 'leads', closeTitle: 'Close-up: V2 as recorded, V2 flipped upside down, and a real posterior lead (V8)', closeLeads: [{ n: 'V2', t: 'V2 as recorded' }, { n: 'V2', flip: true, t: 'V2 flipped' }, { n: 'V8', t: 'V8 (back)' }], opts: [
     { label: 'Acute posterior STEMI', p: 'stemi_post', stage: 'acute', extra: true, hl: { st: ['V7','V8','V9'], rec: ['V1','V2','V3'] }, hlKey: 'Blue: ST depression in V1–V3. Red: ST elevation in the posterior leads V7–V9 (bottom row).', note: 'ST depression with upright T waves in V1–V3. Flipped, V2 shows ST elevation, much like V8, which faces the posterior wall directly.' },
     { label: 'Evolved posterior MI', p: 'stemi_post', stage: 'evolved', extra: true, hl: { st: ['V1','V2'], rec: ['V7','V8','V9'] }, hlKey: 'Red: tall R waves in V1–V2. Blue: Q waves and T inversion in V7–V9.', note: 'Later the posterior wall loses its electrical activity: tall, broad R waves appear in V1–V2. Flipped, they become the Q waves of an old infarct.' },
-    { label: 'Inferoposterior STEMI', p: 'stemi_infpost', stage: 'acute', extra: true, hl: { st: ['II','III','aVF','V7','V8','V9'], rec: ['V1','V2','V3'] }, note: 'The commonest setting: inferior ST elevation plus the posterior mirror image in V1–V3.' }] },
-  { type: '12', title: 'Wellens syndrome', closeup: 'leads', closeTitle: 'Close-up of V2 and V3', closeLeads: [{ n: 'V2', t: 'V2' }, { n: 'V3', t: 'V3' }], opts: [
-    { label: 'Type A (biphasic)', p: 'wellens', stage: 'A', hl: { rec: ['V2','V3'] }, hlKey: 'Look at V2–V3 (blue labels).', note: 'Biphasic T waves in V2–V3: up first, then down. Little or no ST elevation and normal R waves.' },
-    { label: 'Type B (deep inversion)', p: 'wellens', stage: 'B', hl: { rec: ['V2','V3'] }, hlKey: 'Look at V2–V3 (blue labels).', note: 'Deep, symmetrical T inversion in V2–V3 (and here V1–V6).' },
-    { label: 'Normal (compare)', p: 'normal', note: 'Normal upright T waves in V2–V3 for comparison.' }] },
-  { type: '12', title: 'LBBB: applying the Sgarbossa criteria', closeup: 'leads', closeTitle: 'Close-up of V2 (negative QRS) and V6 (positive QRS)', closeLeads: [{ n: 'V2', t: 'V2' }, { n: 'V6', t: 'V6' }], opts: [
-    { label: 'LBBB alone', p: 'lbbb', note: '<b>Appropriate discordance.</b> V1–V3 have deep S waves and some ST elevation (in V2 about 1 mm at the J point after a 14 mm S wave, a ratio well under 0.25). I, aVL, V5 and V6 have tall R waves with ST depression and inverted T waves. All criteria negative.' },
-    { label: '1. Concordant ST elevation', p: 'lbbb_sg1', hl: { st: ['I','aVL','V5','V6'] }, note: '<b>Criterion 1.</b> ST elevation of 1–2 mm in V5, V6 and aVL, leads where the QRS is positive. In LBBB these leads should show ST depression, so this is never normal: a lateral STEMI. Positive by both the original (5 points) and Smith-modified criteria.' },
-    { label: '2. Concordant ST depression V1–V3', p: 'lbbb_sg2', hl: { rec: ['V1','V2','V3'] }, note: '<b>Criterion 2.</b> About 2 mm of ST depression in V2–V3, where the QRS is negative and the ST should be raised. Usually a posterior STEMI: record V7–V9. Positive by both versions (3 points in the original).' },
-    { label: '3. Excessive discordance', p: 'lbbb_sg3', hl: { st: ['V1','V2','V3'] }, note: '<b>Criterion 3.</b> The ST elevation in V1–V3 is discordant, as expected, but too large: in V2 it is about 4 mm after a 14 mm S wave (ratio 0.29), and in V3 about 3.5 mm after an 8 mm S (ratio 0.45). The original Sgarbossa needs 5 mm and would miss it; the Smith-modified ratio (≥ 0.25) calls it positive. An anterior STEMI.' }] }],
+    { label: 'Inferoposterior STEMI', p: 'stemi_infpost', stage: 'acute', extra: true, hl: { st: ['II','III','aVF','V7','V8','V9'], rec: ['V1','V2','V3'] }, note: 'The commonest setting: inferior ST elevation plus the posterior mirror image in V1–V3.' }] }],
   terr: true,
   quiz: [
     { q: 'ST elevation in II, III and aVF with ST elevation in V4R. Which artery, and which treatment needs particular care?', c: ['Circumflex; IV fluids', 'Proximal RCA; nitrates', 'Proximal RCA; IV fluids', 'LAD; nitrates'], a: 1, why: 'Inferior plus right ventricular infarction means a proximal RCA occlusion. The RV needs filling pressure, so nitrates can cause severe hypotension.' },
     { q: 'Horizontal ST depression in V1–V3 with upright T waves and growing R waves in a patient with chest pain. Next step?', c: ['Reassure: this is ischaemia, not a STEMI', 'Record posterior leads V7–V9', 'Repeat in 24 hours', 'Treat as unstable angina only'], a: 1, why: 'This is the mirror image of a posterior STEMI. V7–V9 show the ST elevation directly; it is treated as a STEMI.' },
     { q: 'ST elevation in V1–V4 points to which artery?', c: ['Right coronary', 'Circumflex', 'Left anterior descending', 'Posterior descending'], a: 2, why: 'The anterior and septal walls are LAD territory.' } ] },
 
-{ id: 'misc', t: 'Electrolytes, drugs and other patterns', lede: 'Some ECG changes point away from the coronary arteries: electrolytes, drugs, pre-excitation, the pericardium and the lungs.',
+{ id: 'mimics', t: 'STEMI or mimic?', lede: 'Plenty of conditions raise the ST segment. The pattern, the reciprocal changes and how the ECG changes over time tell them apart.',
+  body: `
+<h3>When ST elevation is not a STEMI</h3>
+<p>When ST elevation does not fit a coronary territory, or the patient does not fit the ECG, think of the mimics. Compare with an old ECG and repeat the ECG in 15–30 minutes: a STEMI evolves, most mimics do not.</p>
+<div class="tbl"><table><tr><th>Mimic</th><th>Clues</th></tr>
+<tr><td><b>Pericarditis</b></td><td>Widespread concave ST elevation across territories, PR depression, reciprocal change only in aVR (and V1)</td></tr>
+<tr><td><b>Early repolarisation</b></td><td>Mild concave ST elevation with a notched or slurred J point in young people, stable over time</td></tr>
+<tr><td><b>LBBB, LVH, ventricular pacing</b></td><td>ST elevation in V1–V3 opposite to a deep S wave. Use the Smith-modified Sgarbossa criteria (<a href="#ischaemia">chapter 14</a>) for LBBB and pacing</td></tr>
+<tr><td><b>Left ventricular aneurysm</b></td><td>Persistent ST elevation with deep Q waves weeks after an anterior MI; T waves small compared with the QRS</td></tr>
+<tr><td><b>Takotsubo cardiomyopathy</b></td><td>Often indistinguishable from anterior STEMI (often after emotional or physical stress, usually in older women); needs angiography</td></tr>
+<tr><td><b>Brugada type 1</b></td><td>Coved ST elevation of 2 mm or more with T inversion in V1–V2 only, no reciprocal change (<a href="#inherited">chapter 18</a>)</td></tr>
+<tr><td><b>Hyperkalaemia</b></td><td>ST elevation in V1–V2 with peaked T waves and a wide QRS</td></tr></table></div>
+<div data-fig="0"></div>
+<h3>Acute pericarditis</h3>
+<p>Inflammation of the pericardium irritates the epicardium all round the heart, so the injury current points towards the apex from every side. The result:</p>
+<ul><li><b>Widespread concave ("saddle") ST elevation</b> in many leads, not confined to one coronary territory.</li>
+<li><b>PR depression</b> in most leads (atrial injury), with PR elevation and ST depression in aVR, and sometimes V1. There is no other reciprocal ST depression.</li>
+<li>No Q waves, and the T waves stay upright while the ST is raised.</li>
+<li>Often sinus tachycardia. The Spodick sign (a downsloping TP segment) is a helpful extra clue.</li></ul>
+<div class="tip"><b>Serial ECGs: how pericarditis evolves compared with a STEMI.</b> Both change over time, but in different ways. Serial ECGs help to tell them apart.
+<div class="tbl"><table><tr><th></th><th>STEMI</th><th>Pericarditis</th></tr>
+<tr><td><b>First</b></td><td>Hyperacute T waves within minutes, then convex or straight ST elevation in one territory, with reciprocal depression</td><td>Stage 1 (hours to days): concave ST elevation in most leads with PR depression. ST depression only in aVR (and V1)</td></tr>
+<tr><td><b>Next</b></td><td>Q waves within hours while the ST is still up. T waves start to invert <b>before</b> the ST is back on the baseline</td><td>Stage 2 (first week): the ST comes back to the baseline and the T waves flatten. No Q waves</td></tr>
+<tr><td><b>Then</b></td><td>Deep T inversion in the infarct territory over days</td><td>Stage 3 (weeks): T inversion in many leads, but only <b>after</b> the ST is back on the baseline</td></tr>
+<tr><td><b>Finally</b></td><td>Q waves usually persist for good; the T waves may recover</td><td>Stage 4 (weeks to months): back to normal. Nothing permanent is left</td></tr>
+<tr><td><b>Speed</b></td><td>Fast: minutes to hours</td><td>Slow: days to weeks, and not every patient shows all four stages</td></tr></table></div>
+The figure below puts them side by side.</div>
+<div data-fig="1"></div>
+<p>The reverse problem also matters: some coronary occlusions do not meet STEMI criteria (posterior MI, de Winter T waves, some circumflex occlusions). This is why many now talk about <b>occlusion MI</b> rather than STEMI: ongoing ischaemic pain with a suspicious ECG needs a senior opinion even without classic ST elevation.</p>
+`,
+  figs: [
+    { type: '12', title: 'STEMI mimics', opts: [
+      { label: 'Pericarditis', p: 'pericarditis', hl: { st: ['I','II','aVF','V2','V3','V4','V5','V6'], rec: ['aVR'] }, note: 'Concave ST elevation in many leads across more than one territory, PR depression, and the opposite (ST depression, PR elevation) in aVR.' },
+      { label: 'Early repolarisation', p: 'ber', hl: { st: ['V2','V3','V4'] }, note: 'Mild concave ST elevation with a notched or slurred J point, mostly in V2–V4, with tall T waves. Common in young men and stable over time.' },
+      { label: 'LBBB', p: 'lbbb', hl: { st: ['V1','V2','V3'] }, note: 'Discordant ST elevation in V1–V3 after deep S waves: expected in LBBB. Apply the Sgarbossa criteria (chapter 14) before calling it a STEMI.' },
+      { label: 'LVH with strain', p: 'lvh', hl: { st: ['V1','V2','V3'] }, note: 'Deep S waves in V1–V3 with ST elevation opposite to them, and strain (ST depression, T inversion) in the lateral leads.' },
+      { label: 'Brugada type 1', p: 'brugada', stage: '1', hl: { st: ['V1','V2'] }, note: 'Coved ST elevation into an inverted T wave in V1–V2 only, with no reciprocal change.' },
+      { label: 'Hyperkalaemia', p: 'hyperk', sevSlider: true, hl: { st: ['V1','V2','V3'] }, note: 'Peaked T waves, and at higher levels a wide QRS with ST elevation in V1–V2. Check the potassium.' },
+      { label: 'Anterior STEMI (compare)', p: 'stemi_ant', stage: 'acute', hl: { st: ['V1','V2','V3','V4'], rec: ['III','aVF'] }, note: 'For comparison: convex or straight ST elevation in one territory (V1–V4) with reciprocal depression, and loss of R waves.' }] },
+    { type: '12', title: 'Side by side: inferior STEMI and pericarditis over time', matrix: [['Condition', ['Inferior STEMI', 'Pericarditis']], ['Stage', ['Early', 'Days', 'Later', 'Late']]], opts: [
+      { label: 'STEMI early', p: 'stemi_inf', stage: 'acute', hl: { st: ['II','III','aVF'], rec: ['I','aVL'] }, note: '<b>STEMI, hours.</b> Convex or straight ST elevation confined to II, III and aVF, with reciprocal depression in I and aVL. No PR depression.' },
+      { label: 'STEMI days', p: 'stemi_inf', stage: 'evolved', hl: { st: ['II','III','aVF'] }, note: '<b>STEMI, hours to days.</b> Q waves have formed and the T waves are starting to invert while the ST is still slightly raised: T inversion begins before the ST settles, the reverse of pericarditis.' },
+      { label: 'STEMI later', p: 'stemi_inf', stage: 'late', hl: { st: ['II','III','aVF'] }, note: '<b>STEMI, days to weeks.</b> The ST is back on the baseline. Q waves and deep T inversion remain, confined to the infarct territory.' },
+      { label: 'STEMI late', p: 'stemi_inf', stage: 'chronic', hl: { st: ['II','III','aVF'] }, note: '<b>STEMI, weeks to years.</b> The Q waves remain: a permanent scar.' },
+      { label: 'Pericarditis early', p: 'pericarditis', stage: '1', hl: { st: ['I','II','aVF','V2','V3','V4','V5','V6'], rec: ['aVR'] }, note: '<b>Pericarditis stage 1.</b> Concave ST elevation in many leads across territories, PR depression, and ST depression only in aVR.' },
+      { label: 'Pericarditis days', p: 'pericarditis', stage: '2', set: { rate: 88 }, note: '<b>Pericarditis stage 2.</b> The ST is back on the baseline and the T waves are flat. No Q waves have formed.' },
+      { label: 'Pericarditis later', p: 'pericarditis', stage: '3', set: { rate: 76 }, note: '<b>Pericarditis stage 3.</b> Widespread T inversion, now that the ST is flat. Unlike an infarct, it is not limited to one territory and there are no Q waves.' },
+      { label: 'Pericarditis late', p: 'pericarditis', stage: '4', set: { rate: 72 }, note: '<b>Pericarditis stage 4.</b> Back to normal. Nothing permanent is left.' }] }],
+  quiz: [
+    { q: 'Widespread concave ST elevation with PR depression and ST depression only in aVR suggests:', c: ['Inferior STEMI', 'Acute pericarditis', 'Hypokalaemia', 'Left main occlusion'], a: 1, why: 'Diffuse ST elevation crossing territories, PR depression and reciprocal change only in aVR favour pericarditis.' },
+    { q: 'Which finding favours a STEMI over pericarditis?', c: ['PR depression in II', 'ST elevation in most leads', 'Reciprocal ST depression in III and aVF with ST elevation in V1–V4', 'Concave ST segments'], a: 2, why: 'Reciprocal depression in the opposite territory points to a coronary occlusion. Pericarditis gives ST depression only in aVR (and V1).' },
+    { q: 'Serial ECGs in pericarditis typically show:', c: ['Q waves within hours', 'T-wave inversion while the ST is still raised', 'The ST returning to the baseline before the T waves invert', 'Persistent ST elevation for months'], a: 2, why: 'In pericarditis the ST settles first and only then do the T waves invert (stage 3). In a STEMI the T waves start to invert while the ST is still up, and Q waves form.' } ] },
+
+{ id: 'misc', t: 'Electrolytes, drugs and other patterns', lede: 'Some ECG changes point away from the coronary arteries: electrolytes, drugs, pre-excitation, the lungs and temperature.',
   body: `
 <div class="tbl"><table><tr><th>Condition</th><th>Key ECG features</th></tr>
 <tr><td><b>Hyperkalaemia</b></td><td>Tall, narrow, peaked T waves first; then flat P waves and a long PR; then a wide QRS, which can merge into a sine wave before cardiac arrest. Bradycardia, AV block and junctional rhythms also occur. Changes correlate loosely with the potassium level, and a normal ECG does not exclude dangerous hyperkalaemia. ECG changes are an emergency: IV calcium protects the heart within minutes, then insulin with glucose shifts potassium into cells.</td></tr>
@@ -3453,7 +3483,6 @@ The figure below puts them side by side.</div>
 <tr><td><b>Hypocalcaemia</b></td><td>Long QT from a long ST segment.</td></tr>
 <tr><td><b>Digoxin effect</b></td><td>Sagging, "scooped" ST depression, short QT. This is the effect of the drug, not toxicity.</td></tr>
 <tr><td><b>WPW pre-excitation</b></td><td>Short PR, slurred start to the QRS (delta wave), a QRS that is wide to a varying degree, depending on how much of the ventricle is pre-excited. Risk of very fast rhythms if AF occurs.</td></tr>
-<tr><td><b>Acute pericarditis</b></td><td>Widespread concave ST elevation with PR depression; ST depression and PR elevation in aVR.</td></tr>
 <tr><td><b>Pulmonary embolism</b></td><td>Sinus tachycardia is the commonest finding. Right heart strain: T inversion V1–V4 and III, RBBB, right axis shift. S1Q3T3 is a classic but insensitive sign. A normal ECG does not exclude PE.</td></tr>
 <tr><td><b>Hypothermia</b></td><td>Bradycardia, J (Osborn) waves, long intervals, shivering artefact.</td></tr>
 <tr><td><b>Pericardial effusion and tamponade</b></td><td>Low voltage (QRS under 5 mm in all limb leads, or under 10 mm in all chest leads), sinus tachycardia, and <b>electrical alternans</b> (QRS height alternating beat to beat as the heart swings in the fluid). Low voltage also occurs with obesity, emphysema, hypothyroidism and infiltrative disease such as amyloid.</td></tr>
@@ -3469,19 +3498,19 @@ The figure below puts them side by side.</div>
 <li><b>Arrhythmogenic right ventricular cardiomyopathy:</b> T-wave inversion in V1–V3 beyond adolescence and sometimes an epsilon wave (a small notch just after the QRS in V1–V2).</li>
 <li><b>Conduction disease:</b> Mobitz II, complete heart block, bifascicular block, or sinus pauses over 3 seconds.</li></ul>
 <div data-fig="1"></div>`,
-  figs: [{ type: '12', title: 'Non-coronary patterns', opts: [
+  figs: [
+    { type: '12', title: 'Non-coronary patterns', opts: [
     { label: 'Hyperkalaemia', p: 'hyperk', sevSlider: true, hl: { st: ['V2','V3','V4'] }, note: 'Move the potassium slider and watch the sequence: peaked T waves, then P-wave flattening and PR prolongation, then QRS widening.' },
     { label: 'Hypokalaemia', p: 'hypok', sevSlider: true, hl: { st: ['V2','V3'] }, note: 'Flattened T waves and U waves, best seen in V2–V3.' },
     { label: 'Hypercalcaemia', p: 'hyperca', sevSlider: true, note: 'Short QT: the T wave starts almost straight after the QRS.' },
     { label: 'Hypocalcaemia', p: 'hypoca', sevSlider: true, note: 'Long QT from a long, flat ST segment; the T wave itself is normal.' },
     { label: 'Digoxin effect', p: 'dig', hl: { rec: ['V5','V6','I','II'] }, note: 'Scooped ST depression in the lateral leads.' },
     { label: 'WPW', p: 'wpw', note: 'Short PR with a delta wave (slurred QRS upstroke) in most leads.' },
-    { label: 'Pericarditis', p: 'pericarditis', hl: { st: ['I','II','aVF','V2','V3','V4','V5','V6'], rec: ['aVR'] }, note: 'ST elevation in many leads across more than one territory, PR depression, and the opposite (ST depression, PR elevation) in aVR.' },
     { label: 'Pulmonary embolism', p: 'pe', hl: { st: ['I','III'], rec: ['V1','V2','V3'] }, note: 'Sinus tachycardia, S wave in I, Q wave and T inversion in III, and T inversion in V1–V3.' },
     { label: 'Hypothermia', p: 'hypothermia', sevSlider: true, note: 'Osborn (J) waves at the end of the QRS grow as the temperature falls; shivering artefact between 30 and 35 °C.' },
     { label: 'Parkinsonian tremor (right arm)', p: 'normal', set: { tremor: { hz: 5, RA: 0.13 } }, hl: { st: ['I','II','aVR'], rec: ['III'] }, hlKey: 'Red: leads using the right arm, full of artefact. Blue: lead III, which does not use the right arm and stays clean.', note: 'A 5 Hz rest tremor in the right arm makes a regular 300 /min oscillation that can mimic atrial flutter. The QRS complexes are normal and regular underneath, and lead III (left arm to left leg) is clean.' },
     { label: 'Parkinsonian tremor (left arm)', p: 'normal', set: { tremor: { hz: 4.5, LA: 0.13 } }, hl: { st: ['I','III','aVL'], rec: ['II'] }, hlKey: 'Red: leads using the left arm. Blue: lead II, which does not use the left arm and stays clean.', note: 'Left-arm tremor: artefact in I, III and aVL, while lead II (right arm to left leg) is clean.' }] },
-  { type: '12', title: 'Syncope: patterns not to miss', opts: [
+    { type: '12', title: 'Syncope: patterns not to miss', opts: [
     { label: 'Brugada type 1', p: 'brugada', stage: '1', hl: { st: ['V1','V2'] }, note: 'Coved ST elevation sloping down into an inverted T wave in V1–V2, with no reciprocal change: Brugada type 1. Needs cardiology review.' },
     { label: 'Brugada type 2', p: 'brugada', stage: '2', hl: { st: ['V1','V2'] }, note: 'Saddleback ST elevation in V2: suggestive but not diagnostic. Leads placed one or two rib spaces higher, or a drug challenge, can unmask type 1.' },
     { label: 'Long QT', p: 'lqts', note: 'A long QT with notched T waves. Ask about family sudden death and drugs that prolong the QT.' },
@@ -3490,7 +3519,6 @@ The figure below puts them side by side.</div>
   quiz: [
     { q: 'Tall peaked T waves, flat P waves and a QRS of 140 ms. What should you do first?', c: ['Give IV calcium and check potassium urgently', 'Give IV potassium', 'Arrange an echo', 'Start a beta-blocker'], a: 0, why: 'This is hyperkalaemia with QRS widening, a medical emergency. Calcium stabilises the myocardium while you lower the potassium.' },
     { q: 'A short PR interval with a slurred upstroke to the QRS is:', c: ['LBBB', 'WPW pre-excitation', 'First-degree block', 'Hypercalcaemia'], a: 1, why: 'The accessory pathway bypasses the AV node, giving a short PR and an early, slurred delta wave.' },
-    { q: 'Widespread concave ST elevation with PR depression and ST depression only in aVR suggests:', c: ['Inferior STEMI', 'Acute pericarditis', 'Hypokalaemia', 'Left main occlusion'], a: 1, why: 'Diffuse ST elevation crossing territories, PR depression and reciprocal change only in aVR favour pericarditis.' },
     {"q": "A patient on dialysis has this ECG. What is the most likely cause?", "c": ["Hyperkalaemia", "Hypercalcaemia", "Anterior STEMI", "Digoxin effect"], "a": 0, "why": "Tall, narrow, peaked T waves with flattened P waves and a widening QRS: hyperkalaemia. Give IV calcium and check potassium urgently.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "p": "hyperk", "sev": 7.5}]}} ] },
 
 { id: 'inherited', t: 'Inherited and congenital conditions', lede: 'A handful of inherited conditions show up on a resting ECG long before they cause collapse or sudden death. Spotting them can protect a whole family.',
@@ -3717,7 +3745,9 @@ ${ladderSVG()}
 /* ---------- render ---------- */
 const toc = $('#toc'), main = $('#main');
 const NCH = CH.filter(c => !c.appendix).length;
-toc.innerHTML = CH.map((c, i) => `<li><a href="#${c.id}" data-id="${c.id}"><span class="n">${c.appendix ? 'A' : i+1}</span><span>${c.t}</span><span class="tick" aria-label="done">✓</span></a></li>`).join('');
+const PARTS = { basics: 'Foundations', avblock: 'Conduction', afib: 'Fast rhythms', hypertrophy: 'Hypertrophy and ischaemia', misc: 'Other patterns', pacing: 'Devices and practice', ladder: 'Appendix' };
+const partOf = (i) => { let n = 0, name = ''; for (let k = 0; k <= i; k++) if (PARTS[CH[k].id]){ name = PARTS[CH[k].id]; if (!CH[k].appendix) n++; } return CH[i].appendix ? name : `Part ${n} · ${name}`; };
+toc.innerHTML = CH.map((c, i) => `${PARTS[c.id] ? `<li class="part" aria-hidden="true">${partOf(i)}</li>` : ''}<li><a href="#${c.id}" data-id="${c.id}"><span class="n">${c.appendix ? 'A' : i+1}</span><span>${c.t}</span><span class="tick" aria-label="done">✓</span></a></li>`).join('');
 function markToc(id){
   toc.querySelectorAll('a').forEach(a => { a.toggleAttribute('aria-current', false); if (a.dataset.id === id) a.setAttribute('aria-current', 'page'); a.classList.toggle('done', !!state.done[a.dataset.id]); });
   const cur = toc.querySelector('[aria-current]'); if (cur && cur.scrollIntoView && window.innerWidth <= 900) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -3728,7 +3758,7 @@ function show(id, scroll){
   for (const f of FIGS) if (f.io) f.io.disconnect();
   FIGS.length = 0;
   const sec = document.createElement('article'); sec.className = 'chapter' + (c.appendix ? ' appx' : '');
-  sec.innerHTML = `<div class="eyebrow">${c.appendix ? 'Appendix' : `Chapter ${i+1} of ${NCH}`}</div><h2 tabindex="-1">${c.t}</h2><p class="lede">${c.lede}</p>${metaHTML(c)}${c.body}`;
+  sec.innerHTML = `<div class="eyebrow">${c.appendix ? 'Appendix' : `${partOf(i)} · Chapter ${i+1} of ${NCH}`}</div><h2 tabindex="-1">${c.t}</h2><p class="lede">${c.lede}</p>${metaHTML(c)}${c.body}`;
   const inits = [];
   sec.querySelectorAll('[data-fig]').forEach(ph => {
     const n = +ph.dataset.fig;

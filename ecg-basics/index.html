@@ -282,7 +282,7 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .credit a{ color:inherit; }
 .dots{ display:inline-flex; gap:2px; vertical-align:middle; }
 .dots i{ display:inline-block; width:10px; height:10px; border-radius:50%; border:1px solid rgba(0,0,0,.15); }
-.terrbtns button{ display:inline-flex; align-items:center; gap:6px; }
+.terrbtns button{ display:inline-flex; align-items:center; gap:6px; } .terrbtns .tgrp{ flex-basis:100%; font:700 12px var(--font-body); color:var(--muted); margin:4px 0 -2px; }
 .tchip{ display:inline-block; padding:1px 8px; border-radius:10px; color:#fff; font-weight:600; font-size:12.5px; }
 
 
@@ -1937,6 +1937,11 @@ PATHOLOGIES.stemi_inflat = stemi('Inferolateral STEMI', [0.55, 0.75, -0.3], [
   'ST elevation in II, III and aVF plus V5–V6, often with I: the inferolateral wall.',
   'STE in II at least as large as in III, with ST elevation in I, favours the circumflex or a large posterolateral branch; STE III > II with depression in I favours the RCA.',
   'Reciprocal ST depression in aVR, and in V1–V2 when the posterior wall is involved (check V7–V9).'], { extraLeads: true, antT: 0.5 });
+PATHOLOGIES.stemi_inflatrv = stemi('Inferolateral + RV STEMI (proximal RCA, right dominant)', [0.08, 0.92, -0.38], [
+  'Proximal occlusion of a dominant RCA: the inferior and posterolateral walls plus the right ventricle.',
+  'ST elevation in II, III and aVF with V5–V6, plus ST elevation in V1 and V4R from the right ventricle.'], { extraLeads: true,
+  apply(c){ stemiApply(c, this.stDir, c.sev, c.stage, 0); if (c.stage === 'acute'){ const k = c.sev/3, w = { V1: 0.26*k, V2: 0.08*k, V4R: 0.2*k, III: 0.06*k, aVR: 0.03*k }; // RV injury drawn lead by lead: one dipole cannot point at V1/V4R and V5–V6 at once
+      c.add(PLAT(c.D - 0.004, c.tPeak + 0.01, 0.005, 0.045, 1, w, 'st')); c.add(G(c.tPeak - 0.01, 0.07, 0.05, 0.7, w, 't')); } } });
 PATHOLOGIES.stemi_infpda = Object.assign({}, PATHOLOGIES.stemi_inf, { name: 'Inferior STEMI (PDA)' });
 PATHOLOGIES.stemi_rvonly = stemi('Isolated right ventricular infarction', [-0.95, 0.12, 0.3], [], { extraLeads: true });
 
@@ -1973,8 +1978,8 @@ const SITES = {
   dlcx: { n: 8, label: 'Distal circumflex', xy: [650, 330], by: { C: ['stemi_post', ['lcx3', 'pl'], ['posterior']], L: ['stemi_infpostlat', ['lcx3', 'pda', 'pl'], ['inferior', 'lateral', 'posterior']] },
     note: '<b>Distal circumflex.</b> In a co-dominant heart it gives the posterolateral branches: isolated posterior STEMI (ST depression in V1–V3 with upright T waves, ST elevation in V7–V9). In a left-dominant heart it runs on to the crux and gives the PDA as well, so an occlusion here takes out both: inferolateral STEMI with posterior involvement, from the circumflex rather than the RCA (ST elevation in II greater than or equal to III).' },
   prca: { n: 9, label: 'Proximal RCA (before the RV branches)', xy: [121, 334], by: {
-    R: ['stemi_infrv', ['rca1', 'rvb', 'rca2', 'rca3', 'pda', 'pl'], ['inferior', 'rv']], C: ['stemi_infrv', ['rca1', 'rvb', 'rca2', 'rca3', 'pda'], ['inferior', 'rv']], L: ['stemi_rvonly', ['rca1', 'rvb', 'rca2'], ['rv']] },
-    note: '<b>Proximal RCA</b>, before the right ventricular branches: inferior STEMI <i>plus</i> right ventricular infarction. ST elevation in III greater than II, ST elevation in V1, and ≥ 0.5 mm in V4R (≥ 1 mm in men under 30). The RV becomes preload-dependent: avoid nitrates, give fluid for hypotension. The SA and AV nodal arteries usually come from the RCA, so watch for bradycardia and heart block. In a left-dominant heart the small RCA supplies only the RV, giving isolated RV infarction: ST elevation in V1 and V4R (and sometimes V2–V3, mimicking an anterior STEMI) without inferior elevation.' },
+    R: ['stemi_inflatrv', ['rca1', 'rvb', 'rca2', 'rca3', 'pda', 'pl'], ['inferior', 'lateral', 'rv']], C: ['stemi_infrv', ['rca1', 'rvb', 'rca2', 'rca3', 'pda'], ['inferior', 'rv']], L: ['stemi_rvonly', ['rca1', 'rvb', 'rca2'], ['rv']] },
+    note: '<b>Proximal RCA</b>, before the right ventricular branches: inferior STEMI <i>plus</i> right ventricular infarction. In a right-dominant heart the RCA also supplies the posterolateral branches, so the infarct is <b>inferolateral plus RV</b> (ST elevation in V5–V6 as well); in a co-dominant heart it is inferior plus RV. ST elevation in III greater than II, ST elevation in V1, and ≥ 0.5 mm in V4R (≥ 1 mm in men under 30). The RV becomes preload-dependent: avoid nitrates, give fluid for hypotension. The SA and AV nodal arteries usually come from the RCA, so watch for bradycardia and heart block. In a left-dominant heart the small RCA supplies only the RV, giving isolated RV infarction: ST elevation in V1 and V4R (and sometimes V2–V3, mimicking an anterior STEMI) without inferior elevation.' },
   drca: { n: 10, label: 'Mid / distal RCA', xy: [92, 432], by: { R: ['stemi_inflat', ['rca2', 'rca3', 'pda', 'pl'], ['inferior', 'lateral']], C: ['stemi_inf', ['rca2', 'rca3', 'pda'], ['inferior']] },
     note: '<b>Mid or distal RCA</b>, after the RV branches. In a right-dominant heart it still supplies both the PDA and the posterolateral branches, so the infarct is inferolateral: ST elevation in II, III and aVF plus V5–V6, with reciprocal depression in aVL. In a co-dominant heart it ends as the PDA: a pure inferior STEMI (III greater than II points to the RCA). Watch for AV block.' },
   pl: { n: 11, label: 'Posterolateral branch (from the RCA)', xy: [688, 410], by: { R: ['stemi_post', ['pl'], ['posterior']] },
@@ -1983,18 +1988,18 @@ const SITES = {
     note: '<b>Posterior descending artery.</b> Runs down the posterior interventricular groove from the crux and supplies the inferior wall and the inferior third of the septum: a pure inferior STEMI (II, III and aVF, reciprocal depression in aVL), usually smaller than an occlusion further back up the artery and without RV or lateral involvement. It comes from the RCA in right- and co-dominant hearts and from the circumflex in left-dominant hearts.' },
 };
 // territory shortcuts: the usual culprit site for each territory and dominance
-const TERRS = [
-  { label: 'Anteroseptal', cols: ['septal', 'anterior'], site: 'mlad' },
-  { label: 'Anterolateral', cols: ['septal', 'anterior', 'lateral'], site: 'plad' },
-  { label: 'High lateral', cols: ['lateral'], site: 'd1' },
-  { label: 'Lateral', cols: ['lateral'], site: 'om' },
-  { label: 'Inferior', cols: ['inferior'], site: { R: 'pda', C: 'drca', L: 'pda' } },
-  { label: 'Inferior + RV', cols: ['inferior', 'rv'], site: { R: 'prca', C: 'prca', L: 'prca' } },
-  { label: 'Posterior', cols: ['posterior'], site: { R: 'pl', C: 'dlcx', L: 'dlcx' } },
-  { label: 'Inferolateral', cols: ['inferior', 'lateral'], site: { R: 'drca', C: 'drca', L: 'dlcx' } },
-  { label: 'Posterolateral', cols: ['posterior', 'lateral'], site: 'plcx' },
-  { label: 'Anterior + inferior', cols: ['anterior', 'inferior'], site: 'dlad' },
-  { label: 'aVR + diffuse ST depression', cols: ['lm'], site: 'lm' },
+const TERRS = [ // grouped by artery, proximal to distal
+  { g: 'RCA', label: 'Inferolateral + RV', cols: ['inferior', 'lateral', 'rv'], site: { R: 'prca', C: 'prca', L: 'prca' } },
+  { g: 'RCA', label: 'Inferolateral', cols: ['inferior', 'lateral'], site: { R: 'drca', C: 'drca', L: 'dlcx' } },
+  { g: 'RCA', label: 'Posterior', cols: ['posterior'], site: { R: 'pl', C: 'dlcx', L: 'dlcx' } },
+  { g: 'RCA', label: 'Inferior', cols: ['inferior'], site: { R: 'pda', C: 'drca', L: 'pda' } },
+  { g: 'Left main', label: 'aVR + diffuse ST depression', cols: ['lm'], site: 'lm' },
+  { g: 'LAD', label: 'Anterolateral', cols: ['septal', 'anterior', 'lateral'], site: 'plad' },
+  { g: 'LAD', label: 'Anteroseptal', cols: ['septal', 'anterior'], site: 'mlad' },
+  { g: 'LAD', label: 'High lateral', cols: ['lateral'], site: 'd1' },
+  { g: 'LAD', label: 'Anterior + inferior', cols: ['anterior', 'inferior'], site: 'dlad' },
+  { g: 'Circumflex', label: 'Posterolateral', cols: ['posterior', 'lateral'], site: 'plcx' },
+  { g: 'Circumflex', label: 'Lateral', cols: ['lateral'], site: 'om' },
 ];
 // segments: key -> [[points, width, only?], ...] in the 880 x 620 drawing space (front panel x 0-430, back panel x 450-880).
 // only: which dominance shows this piece, e.g. 'R' or 'CL'. Arteries are redrawn over the DBCLS heart (its own arteries removed).
@@ -2260,7 +2265,7 @@ function makeTerritories(){
   for (const d of ['R', 'C', 'L']) for (const k of keys){ const b = SITES[k].by[d]; if (!b) continue; idx[d + k] = opts.length; opts.push({ label: SITES[k].label, p: b[0], stage: 'acute', sevSlider: true, extra: true, site: k, dom: d, set: b[0] === 'stemi_rvonly' ? { sev: 2.5 } : {} }); }
   const st = { dom: 'R', site: 'mlad' };
   box.innerHTML = `<div class="fig" style="margin-bottom:0;border-bottom:0;border-radius:var(--r) var(--r) 0 0"><div class="fig-head"><h4>Block a coronary artery</h4><label>Anatomy <select class="dom">${Object.entries(DOM).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label></div>
-    <div class="opts terrbtns" role="group" aria-label="Territories"><b style="font-size:13px;align-self:center;margin-right:4px">Territory</b>${TERRS.map((t, i) => `<button type="button" data-t="${i}"><span class="dots">${t.cols.map(c => `<i style="background:${TCOL[c]}"></i>`).join('')}</span>${t.label}</button>`).join('')}</div>
+    <div class="opts terrbtns" role="group" aria-label="Territories"><b style="font-size:13px;align-self:center;margin-right:4px">Territory</b>${TERRS.map((t, i) => `${i === 0 || TERRS[i - 1].g !== t.g ? `<span class="tgrp">${t.g}</span>` : ''}<button type="button" data-t="${i}"><span class="dots">${t.cols.map(c => `<i style="background:${TCOL[c]}"></i>`).join('')}</span>${t.label}</button>`).join('')}</div>
     <div class="terr"><div>${corSVG()}<p class="domnote" style="font-size:12.5px;color:var(--muted);margin:4px 0 0"></p><p style="font-size:12.5px;color:var(--muted);margin:4px 0 10px">Left: the heart from the front. Right: the same heart from behind, so the left ventricle is on the left of that picture. Numbered circles are common occlusion sites: tap or click one to block the artery there, and every vessel beyond the block turns grey. Change the anatomy above to see the right coronary or the circumflex take over the back of the heart.</p><p class="credit">Heart drawings adapted from <a href="https://commons.wikimedia.org/wiki/File:202410_Coronary_arteries_anterior_view.svg" target="_blank" rel="noopener">Coronary arteries, anterior</a> and <a href="https://commons.wikimedia.org/wiki/File:202410_Coronary_arteries_posterior_view.svg" target="_blank" rel="noopener">posterior view</a> by DBCLS (TogoTV), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. The arteries were removed and redrawn.</p></div>
     <div>${leadMapHTML()}<div class="legend">${Object.entries(TCOL).filter(([k]) => k !== 'lm').map(([k, c]) => `<i style="--c:${c}">${TNAME[k]}</i>`).join('')}<i style="--c:var(--surface);--b:var(--info)">↓ Reciprocal ST depression</i></div>
     <p class="tnote" style="font-size:14px;margin:10px 0 0"></p></div></div></div>`;

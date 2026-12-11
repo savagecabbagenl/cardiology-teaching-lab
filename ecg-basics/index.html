@@ -1546,6 +1546,7 @@ const HP = { // 300 x 240 drawing space, aligned with the traced heart in heart-
   rbb: [[136, 138], [133, 152], [133, 166], [138, 180], [148, 192], [160, 200]], lbb: [[136, 138], [141, 146]],
   laf: [[141, 146], [153, 145], [167, 142], [182, 138], [196, 133]], lpf: [[141, 146], [146, 160], [156, 176], [172, 192], [190, 203], [206, 209]],
   pR: [[[160, 200], [142, 207], [122, 207], [105, 199]], [[160, 200], [178, 212], [196, 226]]],
+  pRt: [[[142, 207], [139, 218]], [[122, 207], [117, 196]], [[122, 207], [118, 218]], [[105, 199], [97, 188]], [[178, 212], [172, 224]]],
   pLa: [[[196, 133], [206, 127]], [[196, 133], [208, 141]], [[182, 138], [190, 150]]], pLp: [[[206, 209], [217, 199], [222, 180]], [[206, 209], [200, 222]], [[172, 192], [180, 180]], [[190, 203], [186, 216]]],
   RA: 'M78 105 C82 90 98 80 112 86 C122 96 124 112 124 124 C118 136 100 144 84 150 C72 146 70 125 78 105 Z',
   LA: 'M136 92 C150 78 172 74 180 86 C184 100 178 116 166 128 C155 127 144 126 136 118 C133 108 133 99 136 92 Z',
@@ -1563,7 +1564,7 @@ function heartSite(f){
 const HX = { // extra geometry for arrhythmia circuits and devices
   fp: [[127, 131], [128, 121], [124, 113], [117, 110]], sp: [[117, 110], [110, 117], [107, 127], [112, 134], [121, 134], [127, 131]],
   apA: [204, 117], apV: [211, 128], flut: [99, 118, 16, 12], scar: [206, 196], vtLoop: [206, 196, 14, 7.5],
-  leadRA: [[103, 30], [100, 70], [87, 92]], leadRV: [[103, 30], [102, 62], [107, 88], [118, 110], [126, 140], [142, 175], [162, 205]],
+  leadRA: [[103, 30], [100, 70], [87, 92]], leadRV: [[103, 30], [102, 62], [106, 90], [110, 115], [116, 145], [134, 182], [152, 206]],
   leadLV: [[103, 30], [102, 62], [108, 90], [124, 122], [150, 129], [185, 123], [206, 130], [220, 155]],
   leadHis: [[103, 30], [102, 62], [110, 95], [124, 122], [133, 135]], leadLB: [[103, 30], [102, 62], [110, 95], [124, 122], [135, 139], [141, 146]],
 };
@@ -1616,13 +1617,20 @@ function drawHeart(f){
     if (/^(AAI|DDD|DOO|VDD)$/.test(pm) && pm !== 'VDD') leads.push(HX.leadRA);
     if (pm !== 'AAI') leads.push(P.pmSite === 'his_s' || P.pmSite === 'his_ns' ? HX.leadHis : P.pmSite === 'lbbap' ? HX.leadLB : HX.leadRV);
     if (pm !== 'AAI' && P.pmSite === 'biv') leads.push(HX.leadLV);
-    for (const L of leads){ polyl(L, 1.7, '#9aa8a4', 0.75); const e = L[L.length-1]; g.fillStyle = '#c4d0cc'; g.beginPath(); g.arc(e[0], e[1], 2.2, 0, 7); g.fill(); }
-    if (f.icd) polyl([[118, 110], [126, 140], [142, 175]], 4, '#c4d0cc', 0.8);
+    // device and leads in blue, a colour used for nothing else in the drawing, so they cannot be mistaken for the conduction system
+    const LC = '#4da3ff', can = [[44, 14], [80, 14], [80, 36], [44, 36]];
+    g.globalAlpha = 0.95; g.fillStyle = '#16324f'; g.strokeStyle = LC; g.lineWidth = 1.4; g.beginPath(); g.roundRect ? g.roundRect(36, 14, 44, 22, 6) : g.rect(36, 14, 44, 22); g.fill(); g.stroke(); g.globalAlpha = 1;
+    lab(f.icd ? 'ICD' : 'pacemaker', 58, 25, 'center', LC);
+    polyl([[80, 26], [96, 26], [103, 30]], 2.4, LC, 0.95);
+    const nm = (L) => L === HX.leadRA ? ['RA lead', 60, 70, 'right'] : L === HX.leadLV ? ['LV lead|(coronary sinus)', 240, 162, 'left'] : L === HX.leadHis ? ['His lead', 60, 150, 'right'] : L === HX.leadLB ? ['Left bundle|lead', 60, 150, 'right'] : ['RV lead', 240, 186, 'left'];
+    for (const L of leads){ polyl(L, 3.6, bg, 0.9); polyl(L, 2.2, LC, 0.95); const e = L[L.length-1]; g.fillStyle = LC; g.beginPath(); g.arc(e[0], e[1], 2.8, 0, 7); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 0.8; g.globalAlpha = 0.9; g.stroke(); g.globalAlpha = 1;
+      const [t, x, y, al] = nm(L); g.globalAlpha = 0.5; g.strokeStyle = LC; g.lineWidth = 0.5; g.beginPath(); g.moveTo(al === 'right' ? x + 1.5 : x - 1.5, y); g.lineTo(e[0], e[1]); g.stroke(); g.globalAlpha = 1; t.split('|').forEach((ln, i, arr) => lab(ln, x, y + (i - (arr.length - 1)/2)*7.4, al, LC)); }
+    if (f.icd){ polyl([[118, 110], [126, 140], [142, 175]], 5, LC, 0.9); lab('shock coil', 60, 230, 'right', LC); }
   }
   // resting conduction system (traced drawing)
   // the traced drawing's left bundle is a fan of lines that hides the two fascicles: clip it out of the LV and draw the left system as distinct strokes
-  if (HART){ g.save(); const cp = new Path2D(); cp.rect(0, 0, 300, 240); cp.moveTo(131, 141); [[205, 118], [232, 160], [234, 214], [212, 238], [176, 226], [150, 204], [137, 196]].forEach(q => cp.lineTo(q[0], q[1])); cp.closePath(); g.clip(cp, 'evenodd'); g.globalAlpha = 0.42; g.fillStyle = ink; g.fill(HART.y); g.restore(); g.globalAlpha = 1; }
-  polyl(HP.rbb, 1.7, ink, 0.55); polyl(HP.lbb, 2.6, ink, 0.55); polyl(HP.laf, 1.7, ink, 0.55); polyl(HP.lpf, 3, ink, 0.55); for (const pp of [...HP.pLa, ...HP.pLp]) polyl(pp, 0.9, ink, 0.45);
+  if (HART){ g.save(); const cp = new Path2D(); cp.rect(0, 0, 300, 240); cp.moveTo(80, 154); [[129, 136], [205, 118], [232, 160], [234, 214], [212, 240], [150, 236], [96, 220], [78, 190]].forEach(q => cp.lineTo(q[0], q[1])); cp.closePath(); g.clip(cp, 'evenodd'); g.globalAlpha = 0.42; g.fillStyle = ink; g.fill(HART.y); g.restore(); g.globalAlpha = 1; }
+  polyl(HP.his, 2.6, ink, 0.55); polyl(HP.rbb, 1.7, ink, 0.55); for (const pp of [...HP.pR, ...HP.pRt]) polyl(pp, 0.9, ink, 0.45); polyl(HP.lbb, 2.6, ink, 0.55); polyl(HP.laf, 1.7, ink, 0.55); polyl(HP.lpf, 3, ink, 0.55); for (const pp of [...HP.pLa, ...HP.pLp]) polyl(pp, 0.9, ink, 0.45);
   // labels with leader lines, outside the heart
   const tag = (t, x, y, al, to) => { g.globalAlpha = 0.35; g.strokeStyle = txt; g.lineWidth = 0.5; g.beginPath(); g.moveTo(al === 'right' ? x + 1.5 : x - 1.5, y); g.lineTo(to[0], to[1]); g.stroke(); g.globalAlpha = 1; t.split('|').forEach((ln, i, arr) => lab(ln, x, y + (i - (arr.length - 1)/2)*7.4, al)); };
   tag('SA node', 60, 97, 'right', [86, 98]); tag('AV node', 60, 122, 'right', [118, 126]); tag('Right bundle', 60, 176, 'right', [133, 168]); tag('Purkinje fibres', 60, 205, 'right', [104, 200]);
@@ -1770,8 +1778,8 @@ function drawHeart(f){
       if (st === 'his_s'){ burst(132, 135, v.t, 'His pacing'); infra(v.t, true); }
       else if (st === 'his_ns'){ burst(132, 135, v.t, 'His pacing'); ring(133, 136, v.t, 0.05, ''); infra(v.t - 0.035, true); }
       else if (st === 'lbbap'){ burst(141, 146, v.t, 'left bundle pacing'); infra(v.t - 0.022, false); }
-      else if (st === 'biv'){ ring(162, 205, v.t, D, 'BiV pacing'); ring(220, 155, v.t, D, ''); }
-      else ring(162, 205, v.t, D, 'RV pacing');
+      else if (st === 'biv'){ ring(152, 206, v.t, D, 'BiV pacing'); ring(220, 155, v.t, D, ''); }
+      else ring(152, 206, v.t, D, 'RV pacing');
     }
   });
   // caption: what the latest impulses did

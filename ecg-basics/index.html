@@ -85,8 +85,26 @@ main{ min-width:0; display:flex; flex-direction:column; gap:16px; }
 .chapter th, .chapter td{ text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
 .chapter th{ font-family:var(--font-head); font-weight:600; background:var(--surface-2); }
 .chapter code, .mono{ font-family:var(--font-mono); font-size:.92em; }
-.key{ border-left:3px solid var(--accent); background:var(--accent-soft); padding:10px 14px; border-radius:0 8px 8px 0; margin:14px 0; }
-.key b:first-child{ display:block; font-family:var(--font-head); font-size:13px; letter-spacing:.06em; text-transform:uppercase; margin-bottom:2px; }
+.key{ border-left:3px solid var(--fg); background:var(--surface-2); padding:10px 14px; border-radius:0 8px 8px 0; margin:18px 0; }
+.warn{ border-left:4px solid var(--accent); background:var(--accent-soft); padding:10px 14px; border-radius:0 8px 8px 0; margin:18px 0; }
+.warn > b:first-child::before{ content:'⚠ '; }
+.bedside{ border:1px solid color-mix(in srgb, var(--ok) 45%, transparent); border-left:4px solid var(--ok); background:var(--ok-soft); padding:10px 14px; border-radius:0 8px 8px 0; margin:18px 0; }
+.bedside::before{ content:'At the bedside'; display:block; font:700 11px var(--font-head); letter-spacing:.08em; text-transform:uppercase; color:var(--ok); margin-bottom:2px; }
+.bedside ul, .bedside ol{ margin:4px 0 0; padding-left:20px; } .bedside li{ margin:3px 0; }
+.key > b:first-child, .warn > b:first-child, .bedside > b:first-child, .tip > b:first-child{ display:block; font-family:var(--font-head); font-size:13px; letter-spacing:.06em; text-transform:uppercase; margin-bottom:2px; }
+details.more{ border:1px solid var(--line); border-radius:var(--r); margin:18px 0; background:var(--surface); }
+details.more > summary{ cursor:pointer; list-style:none; padding:10px 14px; font-family:var(--font-head); font-weight:600; font-size:15.5px; display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; }
+details.more > summary::-webkit-details-marker{ display:none; }
+details.more > summary::before{ content:'▸'; color:var(--muted); transition:transform .15s; display:inline-block; }
+details.more[open] > summary::before{ transform:rotate(90deg); }
+details.more > summary .more-tag{ font:700 11px var(--font-head); letter-spacing:.07em; text-transform:uppercase; color:var(--info); border:1px solid var(--info); border-radius:99px; padding:1px 8px; }
+details.more > summary .more-min{ color:var(--muted); font-weight:400; font-size:13.5px; }
+details.more[open]{ padding:0 14px 6px; } details.more[open] > summary{ padding:10px 0; border-bottom:1px solid var(--line); margin-bottom:8px; }
+.track{ display:flex; align-items:center; gap:4px; font-size:13px; flex-wrap:wrap; } .track span{ color:var(--muted); margin-right:2px; }
+.track button{ font:inherit; border:1px solid var(--line); background:var(--surface); color:var(--fg); border-radius:99px; padding:4px 10px; cursor:pointer; }
+.track button[aria-pressed="true"]{ background:var(--fg); color:var(--surface); border-color:var(--fg); }
+.bedidx{ border-left:4px solid var(--ok); background:var(--ok-soft); padding:8px 14px; border-radius:0 8px 8px 0; margin:12px 0; font-size:14.5px; } .bedidx b{ color:var(--ok); }
+body.trk-bed .rail a.hasbed .n::after{ content:'●'; color:var(--ok); font-size:9px; margin-left:3px; vertical-align:2px; }
 .tip{ border-left:3px solid var(--info); background:var(--info-soft); padding:10px 14px; border-radius:0 8px 8px 0; margin:14px 0; }
 .steps{ counter-reset:s; list-style:none; padding-left:0 !important; }
 .steps li{ counter-increment:s; position:relative; padding-left:34px; margin:8px 0; }
@@ -340,6 +358,31 @@ details.deeper > summary{ cursor:pointer; font-family:var(--font-head); font-wei
 :focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
 .sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 @media print{ .rail, .ctl-home, .switch, .fig-foot, .nav{ display:none !important; } .layout{ display:block; } }
+
+/* ---- reading flow (Dec 2026 restructure) ---- */
+.chapter h3{ margin-top:40px; padding-top:18px; border-top:1px solid var(--line); }
+.chapter .jump + h3, .chapter .obj + h3, .chapter .bedidx + h3{ border-top:0; padding-top:0; margin-top:26px; }
+.chapter h2[tabindex="-1"]:focus{ outline:none; }
+.fig{ margin-top:22px; margin-bottom:22px; }
+.fig-foot{ font-family:var(--font-body); font-size:13.5px; } .cal{ font-family:var(--font-body); }
+.fig.no-hint .cal{ display:none; }
+.heartbox[hidden]{ display:none !important; }
+.jump{ margin:12px 0 4px; font-size:14.5px; } .jump > summary{ cursor:pointer; font-family:var(--font-head); font-weight:600; color:var(--muted); font-size:13px; letter-spacing:.06em; text-transform:uppercase; }
+.jump ol{ margin:6px 0 0; padding-left:20px; columns:2 240px; column-gap:28px; } .jump li{ margin:2px 0; break-inside:avoid; } .jump a{ text-decoration:none; } .jump a:hover{ text-decoration:underline; }
+.jump .tag{ font:700 10px var(--font-head); letter-spacing:.06em; text-transform:uppercase; color:var(--info); margin-left:5px; }
+.totop{ position:fixed; left:18px; bottom:18px; z-index:20; border:1px solid var(--line); background:var(--surface); color:var(--fg); border-radius:99px; padding:7px 12px; font:600 13px var(--font-body); cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.12); opacity:0; pointer-events:none; transition:opacity .2s; }
+.totop.on{ opacity:1; pointer-events:auto; }
+@media (max-width: 640px){
+  body{ font-size:16px; } .chapter p, .chapter li{ line-height:1.6; }
+  .opts{ flex-wrap:nowrap !important; overflow-x:auto; scroll-snap-type:x proximity; padding-bottom:6px !important; } .opts > *{ flex:0 0 auto; scroll-snap-align:start; }
+  .opts.terrbtns{ flex-wrap:wrap !important; }
+  .tbl table.stack, .tbl table.stack tbody, .tbl table.stack tr, .tbl table.stack td{ display:block; width:auto; }
+  .tbl table.stack tr:first-child{ display:none; }
+  .tbl table.stack tr{ border:1px solid var(--line); border-radius:8px; margin:8px 0; padding:4px 0; }
+  .tbl table.stack td{ border:0; padding:4px 12px; }
+  .tbl table.stack td[data-label]::before{ content:attr(data-label); display:block; font:700 11px var(--font-head); letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  .jump ol{ columns:1; }
+}
 </style>
 </head>
 <body>
@@ -350,6 +393,7 @@ details.deeper > summary{ cursor:pointer; font-family:var(--font-head); font-wei
     <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="7" fill="var(--accent)"/><path d="M4 19h6l2-4 3 10 4-17 3 11h8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>
     <div><h1>ECG Basics</h1><p>A step-by-step course for medical students, residents, and cath lab and CCU staff, with live strips from the ECG Rhythm Lab model</p></div>
   </div>
+  <div class="track" role="group" aria-label="Who is reading: sets which extras open by default"><span>I'm a</span><button type="button" data-t="stu">Student</button><button type="button" data-t="res">Resident</button><button type="button" data-t="bed">Cath lab / CCU</button></div>
   <label class="switch" title="Draws a ladder diagram under every strip: atria (A), AV junction (AV) and ventricles (V)"><input type="checkbox" id="ladder-all"> Ladder diagrams</label>
 </header>
 
@@ -374,7 +418,7 @@ const $ = (s, el) => (el || document).querySelector(s);
 let CSSC = {};
 const css = (n) => CSSC[n] !== undefined ? CSSC[n] : (CSSC[n] = getComputedStyle(document.documentElement).getPropertyValue(n).trim());
 const store = { get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
-const state = { ladder: store.get('ecgb-ladder', false), done: store.get('ecgb-done', {}), quiz: store.get('ecgb-quiz', {}) };
+const state = { track: store.get('ecgb-track', 'stu'), ladder: store.get('ecgb-ladder', false), done: store.get('ecgb-done', {}), quiz: store.get('ecgb-quiz', {}) };
 
 /* ---------- ECG parameter presets (built on the shared engine) ---------- */
 function mkP(o){
@@ -2687,15 +2731,16 @@ const CH = [
 <h3>What changing the settings does</h3>
 <ul><li><b>Paper speed 50 mm/s:</b> everything is stretched sideways to twice the width. Each small square is now 20 ms, the heart rate looks half as fast, and the PR, QRS and QT look twice as long. Used to see fine detail such as P waves in a fast rhythm.</li><li><b>Paper speed 12.5 mm/s:</b> squashed to half the width, so each small square is 80 ms and the rate looks doubled. Used for long rhythm recordings.</li><li><b>Gain 20 mm/mV:</b> every wave is twice as tall, which helps with small complexes (for example in obesity or a pericardial effusion) but can make normal voltages look like hypertrophy.</li><li><b>Gain 5 mm/mV:</b> every wave is half as tall. Machines often switch to this automatically when complexes are very large, so a half-height calibration step is a warning that voltages are bigger than they look.</li></ul>
 <p>Try each setting on the ECG below (the tabs show each one, or use the Paper speed and Gain menus) and use the calipers: the time in milliseconds stays the same, only the number of squares changes.</p>
-<h3>The 15-lead ECG</h3>
+<details class="more"><summary><span class="more-tag">Going further</span> The 15-lead ECG (right-sided and posterior leads) <span class="more-min">· 1 min</span></summary>
 <p>The standard 12 leads have no direct view of the right ventricle or the back of the left ventricle. A <b>15-lead ECG</b> looks at both. On most machines it is not three extra cables: after the standard 12-lead you <b>move three of the chest electrodes</b> and record a second tracing. Usually V4 goes to <b>V4R</b> (5th intercostal space, right midclavicular line) for the right ventricle, and V5 and V6 go to <b>V8</b> (tip of the left scapula) and <b>V9</b> (between the scapula and the spine), level with V6, for the posterior wall. Some teams use V7–V9 or V3R–V4R instead. Record it in an inferior STEMI, or when V1–V3 show ST depression that could be a posterior MI. The machine still prints those channels as V4, V5 and V6, so relabel the tracing by hand. The toggle above shows that second tracing.</p>
+</details>
 <h3>Limb leads look at the frontal plane</h3>
 <p>Four electrodes on the limbs (right leg is only the ground) give six leads that look at the heart from the front, like the face of a clock: <b>I, II, III, aVR, aVL and aVF</b>.</p>
 <h3>Chest leads look at the horizontal plane</h3>
 <ul><li><b>V1:</b> 4th intercostal space, right sternal edge. <b>V2:</b> 4th intercostal space, left sternal edge.</li><li><b>V3:</b> midway between V2 and V4. <b>V4:</b> 5th intercostal space, midclavicular line.</li><li><b>V5:</b> anterior axillary line, level with V4. <b>V6:</b> midaxillary line, level with V4.</li></ul>
 <div data-leadmap></div>
 <p>Use the buttons to compare the standard 12-lead with the 15-lead, posterior and right-sided placements, then press <b>Quiz me</b> and place each electrode yourself. The commonest real-world errors are V1 and V2 placed too high (in the 2nd or 3rd space), which can mimic an old septal infarct, and V5 and V6 following the curve of the 5th space instead of staying level with V4.</p>
-<div class="key"><b>Recording a good ECG</b><ul><li>Check the patient's identity, explain the test and expose the chest; ask them to lie still and relaxed, arms resting.</li><li>Prepare the skin if needed: clean, dry, and shave or clip hair where an electrode will go.</li><li><b>Limb electrodes</b> go on the arms and legs (wrists and ankles, or the upper arms and lower torso when needed), away from bone and big muscles: in North America (AHA colours) white right arm, black left arm, red left leg, green right leg ("white on right, smoke over fire"); in Europe and the UK (IEC) red right arm, yellow left arm, green left leg, black right leg.</li><li>Place the chest electrodes by counting rib spaces, not by eye. In women, place V4–V6 under the breast, not on it.</li><li>Check speed (25 mm/s) and gain (10 mm/mV) before printing; record any symptoms and the time on the tracing.</li></ul></div>
+<div class="bedside"><b>Recording a good ECG</b><ul><li>Check the patient's identity, explain the test and expose the chest; ask them to lie still and relaxed, arms resting.</li><li>Prepare the skin if needed: clean, dry, and shave or clip hair where an electrode will go.</li><li><b>Limb electrodes</b> go on the arms and legs (wrists and ankles, or the upper arms and lower torso when needed), away from bone and big muscles: in North America (AHA colours) white right arm, black left arm, red left leg, green right leg ("white on right, smoke over fire"); in Europe and the UK (IEC) red right arm, yellow left arm, green left leg, black right leg.</li><li>Place the chest electrodes by counting rib spaces, not by eye. In women, place V4–V6 under the breast, not on it.</li><li>Check speed (25 mm/s) and gain (10 mm/mV) before printing; record any symptoms and the time on the tracing.</li></ul></div>
 <h3>Which leads look where</h3>
 <div class="tbl"><table><tr><th>Wall</th><th>Leads</th></tr><tr><td>Inferior</td><td>II, III, aVF</td></tr><tr><td>High lateral</td><td>I, aVL</td></tr><tr><td>Low lateral</td><td>V5, V6</td></tr><tr><td>Septal</td><td>V1, V2</td></tr><tr><td>Anterior</td><td>V3, V4</td></tr><tr><td>Right ventricle</td><td>V1, V4R (right-sided leads)</td></tr><tr><td>Posterior</td><td>No direct view; mirror image in V1–V3, direct view in V7–V9</td></tr></table></div>
 <p>aVR looks into the cavity of the heart from the right shoulder, so in a normal ECG almost everything in aVR points down.</p>
@@ -2785,6 +2830,7 @@ const CH = [
 <p>Bedside and ambulance monitors use 3 or 5 electrodes (right arm, left arm, left leg; a 5-lead set adds a right leg and one chest electrode) and usually show lead II, which shows P waves well. Monitors filter the signal more heavily than a 12-lead machine in diagnostic mode, which can distort the ST segment, so never judge ST elevation from a monitor: record a 12-lead ECG.</p>
 <p><b>Artefact</b> is the commonest cause of alarming-looking rhythms on telemetry. Clues: the patient is well; the patient's own QRS complexes can be seen marching through the "arrhythmia" at their normal rate; and the artefact is in some leads but not others. Brushing teeth, shivering, tremor, chest physiotherapy and loose electrodes can all mimic VT or VF.</p>
 <div data-fig="3"></div>
+<div class="bedside"><b>Cardiac monitoring</b><ul><li><b>Look at the patient before the monitor.</b> Check the pulse, blood pressure and level of consciousness before treating an alarm.</li><li>Choose a lead that shows P waves clearly (usually II), and a second lead (V1, or MCL1 on a 3-lead set) to help sort out wide-complex rhythms.</li><li>When you see artefact, check the electrodes, the skin preparation and the cables before calling it an arrhythmia.</li><li>Save or print a strip of any new rhythm, including its onset and offset, and record a 12-lead ECG if the patient is stable.</li></ul></div>
 <div class="tip"><b>Optional: the ladder diagram.</b> Each strip can show a ladder diagram: the atria (A), the AV junction (AV) and the ventricles (V) as three tiers, with each impulse as a line. It shows where each beat started and whether it got through. It is explained fully in the <a href="#ladder">appendix on ladder diagrams</a>, which you can read at any point; otherwise ignore it for now.</div>`,
   figs: [
     { type: '12', live: true, heart: true, title: 'Sinus rhythms and ectopic beats', opts: [
@@ -2902,7 +2948,7 @@ const CH = [
 <li><b>Useless when the rhythm is irregular</b> (AF, ectopics), because there is no single R–R.</li>
 <li><b>Does not separate the sex-specific limits</b> or deal with a wide QRS.</li></ul>
 <p>Treat it as a screening glance. If the T wave looks late, or the patient is on QT-prolonging drugs, measure and correct the QT properly.</p>
-<details class="deeper"><summary>Go deeper: The QTc formulas compared (Bazett and Fridericia are enough to start)</summary>
+<details class="more"><summary><span class="more-tag">Going further</span> The QTc formulas compared (Bazett and Fridericia are enough to start)</summary>
 <p>All of these use the QT and the heart rate (HR, beats per minute) or the RR interval (RR, in seconds, which is 60 ÷ HR).</p>
 <div class="tbl"><table><tr><th>Formula</th><th>Calculation</th><th>Notes</th></tr>
 <tr><td><b>Bazett</b> (1920)</td><td class="mono">QT ÷ √RR</td><td>The most widely used and the default on most machines. Over-corrects at fast rates (QTc too long) and under-corrects at slow rates.</td></tr>
@@ -2922,9 +2968,14 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <h3>Worked example on a 12-lead, with a QTc calculator</h3>
 <p>Choose an example or move the sliders. The beat boxed on the 12-lead is enlarged underneath with each step marked, and the calculator works out the QTc from that beat by every formula.</p>
 <div data-fig="1"></div>
-<h3>QT with a wide QRS</h3>
-<p>A bundle branch block or ventricular pacing lengthens the QT because the QRS is longer, not because repolarisation is. Options: measure the <b>JT interval</b> (QT minus QRS duration; JTc above about 360 ms is long), or subtract the extra QRS width (QTc − (QRS − 100 ms)), or use a dedicated correction such as Bogossian (QT − 0.5 × QRS duration) before correcting for rate.</p>
+<h3>Long and short QT: causes</h3>
+
 <ul><li><b>Long QTc</b> (over about 450 ms in men, 460 ms in women; over 500 ms is high risk for torsades): drugs (many antibiotics, antipsychotics, antiemetics, antiarrhythmics), hypokalaemia, hypomagnesaemia, hypocalcaemia, congenital long QT syndrome, bradycardia.</li><li><b>Short QTc</b> (under about 360 ms): hypercalcaemia, digoxin, rare congenital short QT.</li></ul>
+<details class="more"><summary><span class="more-tag">Going further</span> Measuring the QT when the QRS is wide (bundle branch block, pacing) <span class="more-min">· 1 min</span></summary>
+<p>A bundle branch block or ventricular pacing lengthens the QT because the QRS is longer, not because repolarisation is. Options: measure the <b>JT interval</b> (QT minus QRS duration; JTc above about 360 ms is long), or subtract the extra QRS width (QTc − (QRS − 100 ms)), or use a dedicated correction such as Bogossian (QT − 0.5 × QRS duration) before correcting for rate.</p>
+</details>
+<div class="bedside"><b>QT monitoring</b><ul><li>Measure the QTc before a QT-prolonging drug is started, and again after it is started or the dose is increased.</li><li>Use the same lead (II or V5) and the same correction formula each time, so that the numbers can be compared.</li><li><b>Report</b> a QTc over 500 ms, a rise of more than 60 ms, or new ectopic beats or runs of polymorphic VT.</li><li>Check potassium and magnesium and keep them in the upper normal range. Low potassium, low magnesium and a slow heart rate all make torsades more likely.</li></ul></div>
+
 `,
   figs: [{ type: 'strip', title: 'Change the intervals (4 s, enlarged)', annotate: true, secs: 4, opts: [{ label: 'Adjustable', set: { noise: 0, wander: 0 }, sliders: [
       { key: 'rate', label: 'Rate', min: 45, max: 130, step: 1, unit: '/min' }, { key: 'pr', label: 'PR interval', min: 100, max: 320, step: 5, unit: 'ms' },
@@ -2988,7 +3039,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <h3>AV dissociation is not always complete heart block</h3>
 <p>"AV dissociation" only means the atria and ventricles are beating independently. It also happens <b>without any block</b>, when a lower pacemaker simply runs faster than a slow sinus node: accelerated junctional rhythm, AIVR, or VT. Call it complete heart block only when the <b>atrial rate is faster</b> than the ventricular rate and P waves that land at times when they should conduct still fail to do so.</p>
 <h3>Treating a slow heart rate</h3>
-<div class="key"><b>Bradycardia: what to do (adult, UK/ERC style; check local protocols)</b><ol><li>Assess the patient (ABCDE), give oxygen if needed, get IV access, record a 12-lead ECG, and look for reversible causes (drugs, potassium, ischaemia).</li><li>Look for <b>adverse features</b>: shock, syncope, myocardial ischaemia or heart failure.</li><li>If present: <b>atropine 500 micrograms IV</b>, repeated up to 3 mg. Do not rely on it in infranodal block or after heart transplantation.</li><li>If that fails: apply pads and start <b>transcutaneous pacing</b> (check a pulse to confirm mechanical capture, and give analgesia), or an isoproterenol or epinephrine infusion; get expert help for temporary transvenous pacing.</li><li>Even without adverse features, Mobitz II, complete block with a wide QRS, a recent asystolic pause or ventricular pauses over 3 seconds carry a risk of asystole: monitor, get expert help, and have pacing ready.</li></ol></div>`,
+<div class="bedside"><b>Bradycardia: what to do (adult, UK/ERC style; check local protocols)</b><ol><li>Assess the patient (ABCDE), give oxygen if needed, get IV access, record a 12-lead ECG, and look for reversible causes (drugs, potassium, ischaemia).</li><li>Look for <b>adverse features</b>: shock, syncope, myocardial ischaemia or heart failure.</li><li>If present: <b>atropine 500 micrograms IV</b>, repeated up to 3 mg. Do not rely on it in infranodal block or after heart transplantation.</li><li>If that fails: apply pads and start <b>transcutaneous pacing</b> (check a pulse to confirm mechanical capture, and give analgesia), or an isoproterenol or epinephrine infusion; get expert help for temporary transvenous pacing.</li><li>Even without adverse features, Mobitz II, complete block with a wide QRS, a recent asystolic pause or ventricular pauses over 3 seconds carry a risk of asystole: monitor, get expert help, and have pacing ready.</li></ol></div>`,
   figs: [{ type: '12', live: true, heart: true, ladder: true, tspeed: 0.5, title: 'AV block, step by step', opts: [
     { label: 'Normal', r: 'sinus', site: 'Normal: every impulse pauses briefly in the AV node (the PR interval), then races down the His–Purkinje system.' },
     { label: '1st degree', r: 'avb1', site: 'Slow conduction (not block) in the AV node: every impulse gets through, but late.' },
@@ -3056,7 +3107,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <tr><td>Over 100 /min</td><td>AF with fast (rapid) ventricular response</td><td>New AF, sepsis, thyrotoxicosis, dehydration, heart failure, alcohol</td></tr>
 <tr><td>60–100 /min</td><td>Rate-controlled AF</td><td>Usually treated AF</td></tr>
 <tr><td>Under 60 /min</td><td>AF with slow ventricular response</td><td>Too much rate-control medication, AV-node disease. A regular slow rhythm in AF means complete heart block with an escape rhythm (or digoxin toxicity)</td></tr></table></div>
-<div class="key"><b>Danger: AF with pre-excitation (WPW)</b>An accessory pathway can conduct AF to the ventricles far faster than the AV node: an irregular, very fast (often over 200 /min) wide-complex tachycardia whose QRS width varies from beat to beat. AV-node blockers (adenosine, verapamil, diltiazem, digoxin, beta-blockers) and IV amiodarone can make it worse and trigger VF. Use synchronised cardioversion, or procainamide (or ibutilide) if stable, and get expert help.</div>
+<div class="warn"><b>Danger: AF with pre-excitation (WPW)</b>An accessory pathway can conduct AF to the ventricles far faster than the AV node: an irregular, very fast (often over 200 /min) wide-complex tachycardia whose QRS width varies from beat to beat. AV-node blockers (adenosine, verapamil, diltiazem, digoxin, beta-blockers) and IV amiodarone can make it worse and trigger VF. Use synchronised cardioversion, or procainamide (or ibutilide) if stable, and get expert help.</div>
 <p>Clinically, AF is described as paroxysmal (stops within 7 days), persistent or permanent. The main risk is stroke from clot in the left atrial appendage: anticoagulation is guided by a stroke risk score (CHA₂DS₂-VA in the 2024 ESC guideline; CHA₂DS₂-VASc in the 2023 US guideline) whatever the rhythm strategy.</p>
 <h3>Atrial flutter</h3>
 <p>Flutter is a single large re-entry circuit. In <b>typical flutter</b> the impulse circles the right atrium around the tricuspid valve, through a narrow isthmus between the valve and the inferior vena cava (the target for ablation), about 300 times a minute (range 240–340).</p>
@@ -3115,7 +3166,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <li><b>If the circuit is in the atria</b> (flutter, AF, most atrial tachycardias), the atria carry on. The ventricular rate drops for a few seconds and the flutter or f waves appear. This is a diagnostic test, not a treatment.</li>
 <li><b>Sinus tachycardia</b> slows briefly and then speeds up again.</li>
 <li><b>VT</b> usually does not change, because the circuit is in the ventricle.</li></ul>
-<div class="key"><b>Doing it</b><b>Modified Valsalva</b> (REVERT trial): semi-recumbent at 45°, blow into a 10 ml syringe hard enough to move the plunger (about 40 mmHg) for 15 seconds, then lie flat immediately and have someone raise the legs to 45° for 15 seconds. It stops about 4 in 10 episodes, versus about 1 in 6 with a standard Valsalva. Carotid sinus massage is an alternative (not with a carotid bruit or previous stroke).<br><b>Adenosine</b>: 6 mg as a rapid IV bolus into a large proximal vein, immediately flushed with 20 ml saline, on a monitor with a running rhythm strip; then 12 mg, then 18 mg if needed (adult doses, UK/ERC; the AHA algorithm uses 6 mg then 12 mg). Check your local formulary. Its half-life is under 10 seconds. Warn the patient: a few seconds of flushing, chest tightness and a brief feeling that something terrible is happening.</div>
+<div class="bedside"><b>Doing it</b><b>Modified Valsalva</b> (REVERT trial): semi-recumbent at 45°, blow into a 10 ml syringe hard enough to move the plunger (about 40 mmHg) for 15 seconds, then lie flat immediately and have someone raise the legs to 45° for 15 seconds. It stops about 4 in 10 episodes, versus about 1 in 6 with a standard Valsalva. Carotid sinus massage is an alternative (not with a carotid bruit or previous stroke).<br><b>Adenosine</b>: 6 mg as a rapid IV bolus into a large proximal vein, immediately flushed with 20 ml saline, on a monitor with a running rhythm strip; then 12 mg, then 18 mg if needed (adult doses, UK/ERC; the AHA algorithm uses 6 mg then 12 mg). Check your local formulary. Its half-life is under 10 seconds. Warn the patient: a few seconds of flushing, chest tightness and a brief feeling that something terrible is happening.</div>
 <ul><li><b>Cautions:</b> asthma or severe COPD (bronchospasm), heart transplant, a central line, dipyridamole or carbamazepine (exaggerated effect: start at 3 mg), theophylline or lots of caffeine (blunted effect).</li>
 <li><b>Never</b> give adenosine, other AV-node blockers or IV amiodarone for <b>irregular wide-complex tachycardia</b> that could be pre-excited AF: blocking the node pushes more impulses down the accessory pathway.</li>
 <li>If adenosine fails or is unsuitable: IV verapamil or diltiazem (not with a broad QRS or poor ventricular function), or a beta-blocker. Synchronised cardioversion if the patient is unstable.</li></ul>
@@ -3163,16 +3214,6 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <tr><td>Initial R wave in aVR</td><td>Activation starting at the apex or inferior wall (Vereckei algorithm)</td></tr></table></div>
 <div data-avd></div>
 <p>A history of myocardial infarction, heart failure or cardiomyopathy makes VT much more likely, whatever the ECG.</p>
-<h3>Two stepwise algorithms</h3>
-<p>Both work through a short list of questions in order. The first "yes" means VT; only if every answer is "no" is SVT with aberration likely. Neither is perfect (each is about 85–90% accurate in studies, less in everyday hands), so they support, and never overrule, the rule "if in doubt, it is VT".</p>
-<div class="tbl"><table><tr><th>Step</th><th>Brugada algorithm (1991): the chest leads</th><th>Vereckei aVR algorithm (2008): lead aVR only</th></tr>
-<tr><td>1</td><td>Is there <b>no RS complex</b> in any chest lead (every V1–V6 QRS is all R, or QS)? → VT</td><td>Is there an <b>initial R wave</b> in aVR (the QRS starts upward)? → VT</td></tr>
-<tr><td>2</td><td>Is the <b>RS interval over 100 ms</b> in any chest lead (from the start of the R wave to the deepest point of the S)? → VT</td><td>Is there an <b>initial r or q wider than 40 ms</b>? → VT</td></tr>
-<tr><td>3</td><td>Is there <b>AV dissociation</b>? → VT</td><td>Is there a <b>notch on the downstroke</b> of a predominantly negative QRS? → VT</td></tr>
-<tr><td>4</td><td>Do <b>V1–V2 and V6 match VT morphology</b>? (RBBB-like: monophasic R or qR in V1, R/S under 1 or QS in V6. LBBB-like: broad R over 30 ms or over 60 ms to the S nadir, or a notched S in V1–V2; any Q in V6.) → VT</td><td>Is <b>vi/vt ≤ 1</b>? Measure the voltage change in the first 40 ms (vi) and the last 40 ms (vt) of the QRS. VT starts slowly through muscle, so vi is small → VT</td></tr>
-<tr><td>Otherwise</td><td>SVT with aberration</td><td>SVT with aberration</td></tr></table></div>
-<p><b>Why aVR works:</b> aVR looks up at the heart from the right shoulder. In SVT with bundle branch block the wavefront starts in the septum, moving away from aVR, so the QRS starts negative and fast. In VT from the apex or the inferior wall, activation starts by moving <i>towards</i> aVR (an initial R), or starts slowly in diseased muscle (a broad initial r or q, a small vi).</p>
-<div data-zoom="vt"></div>
 <h3>Differential diagnosis of a wide-complex tachycardia</h3>
 <ul><li><b>Ventricular tachycardia</b>: about 80% overall and over 90% after a myocardial infarction. Includes the idiopathic VTs of structurally normal hearts: <b>fascicular VT</b> (young patient, RBBB-like QRS of only 120–140 ms with left axis deviation; often mistaken for SVT with aberration; stops with IV verapamil) and <b>outflow-tract VT</b> (LBBB-like with an inferior axis).</li>
 <li><b>SVT with aberration</b>: any SVT (AVNRT, <b>orthodromic AVRT</b>, atrial tachycardia, flutter) conducted with a pre-existing or rate-related bundle branch block.</li>
@@ -3189,9 +3230,21 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <li><b>Look for other causes of a broad QRS:</b> <b>hyperkalaemia</b> (check a blood gas for potassium), <b>sodium-channel blocker poisoning</b> such as tricyclic antidepressants (terminal R in aVR), a <b>paced rhythm</b> (look for spikes), and antidromic AVRT (chapter 10).</li>
 <li><b>Then apply the criteria</b> above. If in doubt, it is VT.</li></ol>
 <p>Adenosine is only considered for a <b>regular, monomorphic</b> wide-complex tachycardia in a stable patient, under expert guidance; never for an irregular one.</p>
-<div class="key"><b>Management in one line</b>Pulseless: defibrillate (ALS algorithm). Pulse with adverse features (shock, syncope, ischaemia, heart failure): synchronised cardioversion. Stable: record a 12-lead ECG first and get expert help. Synchronised cardioversion under sedation is first-line; if it is not suitable, give procainamide (or amiodarone). An <b>irregular</b> wide-complex tachycardia may be pre-excited AF: avoid amiodarone and AV-node blockers (chapter 9).</div>
+<div class="bedside"><b>Managing VT</b>Pulseless: defibrillate (ALS algorithm). Pulse with adverse features (shock, syncope, ischaemia, heart failure): synchronised cardioversion. Stable: record a 12-lead ECG first and get expert help. Synchronised cardioversion under sedation is first-line; if it is not suitable, give procainamide (or amiodarone). An <b>irregular</b> wide-complex tachycardia may be pre-excited AF: avoid amiodarone and AV-node blockers (chapter 9).</div>
 <div data-fig="0"></div>
-<div class="tip"><b>Watch the heart and the ladder.</b> Press <b>Adenosine</b> during VT: nothing happens, because the circuit does not involve the AV node. (Rare idiopathic outflow-tract VT can stop with adenosine, so a response does not prove SVT.) In VT the atrial lines keep their own regular rhythm, the ventricular beats start on their own (dots), and now and then a sinus impulse gets through between VT beats: that is a capture beat (C) on the ladder and a narrow beat on the strip.</div>`,
+<div class="tip"><b>Watch the heart and the ladder.</b> Press <b>Adenosine</b> during VT: nothing happens, because the circuit does not involve the AV node. (Rare idiopathic outflow-tract VT can stop with adenosine, so a response does not prove SVT.) In VT the atrial lines keep their own regular rhythm, the ventricular beats start on their own (dots), and now and then a sinus impulse gets through between VT beats: that is a capture beat (C) on the ladder and a narrow beat on the strip.</div>
+<details class="more"><summary><span class="more-tag">Going further</span> Two stepwise algorithms: Brugada and Vereckei (aVR) <span class="more-min">· 2 min</span></summary>
+<p>Both work through a short list of questions in order. The first "yes" means VT; only if every answer is "no" is SVT with aberration likely. Neither is perfect (each is about 85–90% accurate in studies, less in everyday hands), so they support, and never overrule, the rule "if in doubt, it is VT".</p>
+<div class="tbl"><table><tr><th>Step</th><th>Brugada algorithm (1991): the chest leads</th><th>Vereckei aVR algorithm (2008): lead aVR only</th></tr>
+<tr><td>1</td><td>Is there <b>no RS complex</b> in any chest lead (every V1–V6 QRS is all R, or QS)? → VT</td><td>Is there an <b>initial R wave</b> in aVR (the QRS starts upward)? → VT</td></tr>
+<tr><td>2</td><td>Is the <b>RS interval over 100 ms</b> in any chest lead (from the start of the R wave to the deepest point of the S)? → VT</td><td>Is there an <b>initial r or q wider than 40 ms</b>? → VT</td></tr>
+<tr><td>3</td><td>Is there <b>AV dissociation</b>? → VT</td><td>Is there a <b>notch on the downstroke</b> of a predominantly negative QRS? → VT</td></tr>
+<tr><td>4</td><td>Do <b>V1–V2 and V6 match VT morphology</b>? (RBBB-like: monophasic R or qR in V1, R/S under 1 or QS in V6. LBBB-like: broad R over 30 ms or over 60 ms to the S nadir, or a notched S in V1–V2; any Q in V6.) → VT</td><td>Is <b>vi/vt ≤ 1</b>? Measure the voltage change in the first 40 ms (vi) and the last 40 ms (vt) of the QRS. VT starts slowly through muscle, so vi is small → VT</td></tr>
+<tr><td>Otherwise</td><td>SVT with aberration</td><td>SVT with aberration</td></tr></table></div>
+<p><b>Why aVR works:</b> aVR looks up at the heart from the right shoulder. In SVT with bundle branch block the wavefront starts in the septum, moving away from aVR, so the QRS starts negative and fast. In VT from the apex or the inferior wall, activation starts by moving <i>towards</i> aVR (an initial R), or starts slowly in diseased muscle (a broad initial r or q, a small vi).</p>
+<div data-zoom="vt"></div>
+</details>
+`,
   figs: [{ type: '12', live: true, ladder: true, heart: true, acts: ['aden'], title: 'Wide-complex tachycardias', opts: [
     { label: 'Monomorphic VT', r: 'vt', site: 'A re-entry circuit around scar in the left ventricle (amber loop). Each lap exits the scar and spreads slowly through muscle: a broad QRS. The sinus node carries on at its own rate; its impulses mostly stop in the AV node, made refractory by the VT.', note: 'Regular broad complexes at about 170 /min, right bundle-like with an extreme axis. P waves march through independently; watch for the occasional narrow capture beat.' },
     { label: 'Slower VT (130 /min)', r: 'vt', set: { vrate: 130 }, note: 'At slower rates there is more time between beats, so dissociated P waves and capture beats are easier to see.' },
@@ -3233,7 +3286,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <tr><td><b>Asystole</b></td><td>A flat or gently wavering line</td><td>Non-shockable: CPR, epinephrine, reversible causes</td></tr>
 <tr><td><b>Ventricular standstill</b></td><td>P waves with no QRS (complete block, no escape)</td><td>Non-shockable: CPR; pacing may help</td></tr>
 <tr><td><b>Pulseless electrical activity (PEA)</b></td><td>Any organised rhythm that should give a pulse, but there is none</td><td>Non-shockable: CPR, epinephrine, look hard for reversible causes</td></tr></table></div>
-<div class="key"><b>Is it really asystole?</b>Fine VF can look almost flat. Before calling asystole, check that the leads are attached, increase the gain, and look at a second lead.</div>
+<div class="bedside"><b>Is it really asystole?</b>Fine VF can look almost flat. Before calling asystole, check that the leads are attached, increase the gain, and look at a second lead.</div>
 <div data-fig="1"></div>
 `,
   figs: [
@@ -3275,7 +3328,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <li><b>Left atrial enlargement:</b> a deep, broad terminal negative P wave in V1 (see below).</li>
 <li><b>Left axis deviation:</b> a mild leftward shift, usually still within normal, sometimes beyond −30°.</li>
 <li><b>Slight QRS widening</b> (often 100–110 ms, but under 120 ms) and a <b>delayed R-peak time</b> ("intrinsicoid deflection": from the start of the QRS to the peak of R) of 50 ms or more in V5–V6.</li></ul>
-<h3>The Romhilt–Estes point score</h3>
+<details class="more"><summary><span class="more-tag">Going further</span> The Romhilt–Estes point score <span class="more-min">· 1 min</span></summary>
 <p>Combines voltage with the non-voltage features. 5 points or more means LVH; 4 means probable LVH.</p>
 <div class="tbl"><table><tr><th>Feature</th><th>Points</th></tr>
 <tr><td>Voltage: any limb-lead R or S ≥ 20 mm, or S in V1 or V2 ≥ 30 mm, or R in V5 or V6 ≥ 30 mm</td><td>3</td></tr>
@@ -3284,6 +3337,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <tr><td>Left axis deviation of −30° or more</td><td>2</td></tr>
 <tr><td>QRS duration ≥ 90 ms</td><td>1</td></tr>
 <tr><td>R-peak time in V5 or V6 ≥ 50 ms</td><td>1</td></tr></table></div>
+</details>
 <div class="key"><b>Voltage is not everything</b>Thin, young adults (especially under 35–40) and athletes often meet voltage criteria with normal hearts. Obesity, lung disease, pericardial effusion and breast tissue reduce voltage and hide LVH. In LBBB the voltage criteria do not apply. Taken together, ECG criteria are specific but miss most cases: echocardiography (or cardiac MRI) is the test for hypertrophy.</div>
 <p>Try each example below. The close-up shows exactly what to measure in V1, V3, V5 and aVL, and every criterion is worked out from the tracing. Use the slider to make the ventricle "thicker" and watch which criteria turn positive first; switch the patient between man and woman to see the sex-specific thresholds change.</p>
 <div data-fig="0"></div>
@@ -3327,6 +3381,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <div data-fig="0"></div>
 
 <div class="key"><b>STEMI criteria</b>New ST elevation at the J point in at least <b>two contiguous leads</b>: ≥ 1 mm in all leads except V2–V3, where the threshold is ≥ 2 mm in men aged 40 or over, ≥ 2.5 mm in men under 40 and ≥ 1.5 mm in women. "Contiguous" means next to each other anatomically (for example II and aVF, or V2 and V3).</div>
+<div class="bedside"><b>Chest pain and ST changes on the unit or in the cath lab</b><ul><li>New or worse chest pain: record a 12-lead ECG within 10 minutes, compare it with the last one, and repeat every 15–30 minutes while the pain continues and the first ECG is not diagnostic.</li><li>For ST-segment monitoring, use the lead that showed the most ST deviation on the diagnostic ECG.</li><li><b>During PCI</b>, ST elevation in the territory of the treated artery while the balloon is inflated is expected. It should settle once the balloon is down.</li><li><b>Tell the operator or physician at once</b> about ST elevation that persists after balloon deflation or after the procedure, new chest pain, or new ST changes on the monitor. These can mean acute vessel closure, dissection or a blocked side branch.</li><li>After reperfusion, a slow, regular wide-complex rhythm (accelerated idioventricular rhythm, 50–110 /min) is common and usually harmless. It is not treated as VT.</li></ul></div>
 <h3>Pathological Q waves</h3>
 <p>Small, narrow q waves are normal in the lateral leads (septal activation) and a Q wave in III or aVR alone means nothing. A Q wave suggests old infarction when it is <b>≥ 40 ms wide</b> (one small square) or deeper than a quarter of the following R wave, in two contiguous leads. The formal definition (4th Universal Definition of MI) uses ≥ 30 ms and ≥ 1 mm deep, or in V2–V3 any Q wave over 20 ms or a QS complex.</p>
 <h3>Patterns that are dangerous without ST elevation</h3>
@@ -3348,11 +3403,15 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <tr><td><b>1. Concordant ST elevation</b> ≥ 1 mm in any lead with a positive QRS</td><td>The ST goes the <i>same</i> way as the QRS: never normal in LBBB</td><td>5 points</td><td>Positive</td></tr>
 <tr><td><b>2. Concordant ST depression</b> ≥ 1 mm in V1, V2 or V3</td><td>Depression where the QRS is negative: often a posterior STEMI</td><td>3 points</td><td>Positive</td></tr>
 <tr><td><b>3. Excessively discordant ST elevation</b> in a lead with a negative QRS</td><td>Discordant, but too much for the size of the QRS: often an anterior STEMI</td><td>≥ 5 mm: 2 points</td><td>ST elevation ≥ 25% of the depth of the preceding S wave (ST/S ratio)</td></tr></table></div>
+<p><b>In practice:</b> current guidelines (ESC 2023) say that LBBB or a paced rhythm in a patient with ongoing symptoms of ischaemia should be managed as a possible coronary occlusion, whether or not the block is new. A positive Sgarbossa result makes the case stronger; a negative one does not rule it out. Compare with an old ECG and get senior help.</p>
+<details class="more"><summary><span class="more-tag">Going further</span> Original versus Smith-modified, measuring the ST/S ratio, paced rhythms <span class="more-min">· 1 min</span></summary>
 <ul><li><b>Original Sgarbossa:</b> a score of 3 or more is very specific for an acute MI (about 90%) but insensitive (roughly a quarter to a third of infarcts are caught). A score under 3 does not rule out an MI.</li>
 <li><b>Smith-modified Sgarbossa:</b> any one criterion is positive. Replacing the fixed 5 mm with a ratio makes criterion 3 fair to small and large QRS complexes. In validation it was about 80% sensitive and 99% specific for a coronary occlusion.</li>
 <li><b>How to measure the ratio:</b> ST elevation at the J point divided by the depth of the S wave in the same lead (both in mm, measured from the PR segment). 4 mm of ST elevation after a 14 mm S wave is 0.29: positive. The same 4 mm after a 25 mm S wave is 0.16: negative.</li>
 <li><b>Paced rhythms:</b> a right ventricular paced QRS behaves like LBBB, and the same criteria are used. The evidence is thinner, so a negative result reassures even less.</li>
-<li><b>In practice:</b> current guidelines (ESC 2023) say that LBBB or a paced rhythm in a patient with ongoing symptoms of ischaemia should be managed as a possible coronary occlusion, whether or not the block is new. A positive Sgarbossa result makes the case stronger; a negative one does not rule it out. Compare with an old ECG and get senior help.</li></ul>
+</ul>
+</details>
+
 <div data-fig="3"></div>
 `,
   figs: [
@@ -3396,7 +3455,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <tr><td><span class="tchip" style="background:#5b4636">Posterior</span></td><td>V7–V9 (posterior leads); mirror image in V1–V3</td><td>Posterior (inferobasal) wall</td><td>Circumflex or the RCA's posterolateral branch</td></tr></table></div>
 <p>Then use the simulator. Pick the anatomy (right dominant, co-dominant or left dominant), then either choose a territory (which jumps to its usual culprit site) or click any numbered site on the arteries to block it there. The lead map shows ST elevation in the territory's colour and reciprocal depression in blue, and the 12-lead underneath (with V4R and V7–V9 added on the bottom row) shows the result.</p>
 <div data-terr></div>
-<div class="key"><b>Right ventricular infarction</b>A proximal RCA occlusion can infarct the right ventricle as well as the inferior wall. Clues: ST elevation in III greater than II, ST elevation in V1, and ST elevation in V4R. The right ventricle then depends on filling pressure, so <b>nitrates and other vasodilators can drop the blood pressure sharply</b>: avoid them, and give IV fluid if the patient is hypotensive. Record right-sided leads in every inferior STEMI.</div>
+<div class="warn"><b>Right ventricular infarction</b>A proximal RCA occlusion can infarct the right ventricle as well as the inferior wall. Clues: ST elevation in III greater than II, ST elevation in V1, and ST elevation in V4R. The right ventricle then depends on filling pressure, so <b>nitrates and other vasodilators can drop the blood pressure sharply</b>: avoid them, and give IV fluid if the patient is hypotensive. Record right-sided leads in every inferior STEMI.</div>
 <div class="tip"><b>Dominance.</b> The artery that gives off the posterior descending artery (PDA) is called dominant. About 80% of people are right dominant (PDA from the RCA), about 5–10% left dominant (from the circumflex) and the rest co-dominant (figures vary between studies: right dominance 70–85%). That is why an inferior STEMI is usually, but not always, the RCA. Try the inferior territory in each anatomy.</div>
 <h3>Posterior STEMI: reading the back of the heart from the front</h3>
 <p>No standard lead faces the posterior wall. V1–V3 face the anterior wall, directly opposite it, so they see a posterior infarct <b>from behind, as a mirror image</b>:</p>
@@ -3404,7 +3463,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <tr><td>ST elevation over the posterior wall</td><td><b>ST depression</b>, usually horizontal and deepest in V2–V3</td></tr>
 <tr><td>T-wave inversion over the posterior wall</td><td><b>Upright, often tall T waves</b>. This separates it from anterior ischaemia, where the depressed ST usually ends in an inverted T</td></tr>
 <tr><td>Posterior Q waves (later)</td><td><b>Tall, broad R waves</b> in V1–V2 (R taller than S, R 40 ms or wider, with an upright T wave)</td></tr></table></div>
-<div class="key"><b>The flip-and-mirror trick</b>Turn the ECG upside down, then look at V1–V3 through the back of the paper (hold it up to the light, or look at it in a mirror). Turning it upside down makes the ST depression into ST elevation and the tall R waves into Q waves. Looking through the back puts time running left to right again. What you see is roughly what a lead on the patient's back would record: a classic STEMI. The figure below does the flip for you, next to a real posterior lead.</div>
+<div class="tip"><b>The flip-and-mirror trick</b>Turn the ECG upside down, then look at V1–V3 through the back of the paper (hold it up to the light, or look at it in a mirror). Turning it upside down makes the ST depression into ST elevation and the tall R waves into Q waves. Looking through the back puts time running left to right again. What you see is roughly what a lead on the patient's back would record: a classic STEMI. The figure below does the flip for you, next to a real posterior lead.</div>
 <ul><li><b>Confirm with posterior leads:</b> V7 at the posterior axillary line, V8 at the tip of the scapula, V9 beside the spine, all at the level of V6. ST elevation ≥ 0.5 mm (≥ 1 mm in men under 40) is diagnostic.</li>
 <li>Posterior STEMI is treated as a STEMI (immediate reperfusion). It often accompanies an inferior or lateral STEMI but can be isolated, when it is easily missed.</li>
 <li>Other causes of ST depression in V1–V3: anterior subendocardial ischaemia (T waves usually inverted), RBBB, RVH, digoxin.</li></ul>
@@ -3489,6 +3548,7 @@ The figure below puts them side by side.</div>
 <tr><td><b>Sodium-channel blocker poisoning</b> (tricyclic antidepressants and others)</td><td>Sinus tachycardia, broad QRS, right axis shift with a tall terminal R wave in aVR. QRS over 100 ms predicts seizures, over 160 ms ventricular arrhythmias. Treat with IV sodium bicarbonate.</td></tr>
 <tr><td><b>Tremor artefact</b> (Parkinson's disease, essential tremor, shivering, rigors)</td><td>Regular baseline oscillation at the tremor frequency: 4–6 Hz in Parkinson's rest tremor, which is 240–360 /min and can look like atrial flutter or even VT. Clues: the patient's own QRS complexes march through it at their normal rate, and the artefact is largest in the leads that use the shaking limb. A lead that does not use that limb is clean (right-arm tremor spares lead III; left-arm tremor spares lead II). Ask the patient to rest their arms, or move the limb electrodes to the shoulders and hips, and repeat.</td></tr></table></div>
 <div data-fig="0"></div>
+<div class="bedside"><b>Suspected hyperkalaemia</b><ul><li>Peaked T waves, a wide QRS or a new bradycardia in a patient at risk (kidney failure, dialysis, potassium-sparing drugs): put the patient on a monitor and send an urgent potassium level.</li><li>ECG changes plus a high potassium: <b>IV calcium first</b>. It protects the heart within minutes but lasts only 30–60 minutes.</li><li>Then lower the potassium (insulin with dextrose, then other measures as ordered), and check the blood glucose afterwards.</li></ul></div>
 <h3>Can't-miss ECGs in syncope</h3>
 <p>Most syncope is vasovagal, but a few ECG patterns point to a risk of sudden death and need cardiology review before the patient goes home:</p>
 <ul><li><b>Brugada type 1:</b> coved ST elevation of 2 mm or more in V1–V2 with T-wave inversion.</li>
@@ -3611,13 +3671,13 @@ The figure below puts them side by side.</div>
 <li><b>Refractory periods and blanking</b>: windows when a channel ignores signals so the device does not react to its own spikes or to the T wave. The most important is <b>PVARP</b> (post-ventricular atrial refractory period, about 250 ms): stops the atrial lead from tracking retrograde P waves after a ventricular beat.</li>
 <li><b>Output and sensitivity</b>: voltage and pulse width of each spike (set with a safety margin above the capture threshold), and how big a signal must be to count as sensed.</li></ul>
 <div data-fig="0"></div>
-<h3>Where the ventricular lead sits</h3>
+<details class="more"><summary><span class="more-tag">Going further</span> Where the ventricular lead sits: RV, CRT and conduction-system pacing <span class="more-min">· 4 min</span></summary>
 <p>Pacing the right ventricular apex activates the ventricles muscle to muscle: a broad, LBBB-like QRS with left axis deviation. Over years, a high burden of RV pacing causes dyssynchrony and heart failure in 10–20% of people. Hence:</p>
 <ul><li><b>Cardiac resynchronisation therapy (CRT)</b>: pacing both ventricles together to correct the delay from LBBB. Indicated for heart failure with LVEF 35% or less despite medicines, in sinus rhythm with LBBB and QRS 150 ms or more (also considered with QRS 130–149 ms; the evidence is weaker without LBBB, and CRT does not help with QRS under 130 ms). It is also preferred over RV pacing in patients with reduced LVEF who need ventricular pacing for high-grade AV block. In AF, rate control or AV-node ablation is needed to reach near-constant biventricular pacing. It improves symptoms and survival only if pacing happens nearly all the time (aim for over 98% biventricular pacing), so AV delays are programmed short. ECG: dominant R in V1, Q or QS in lead I, right or northwest axis, QRS narrower than with RV pacing. Losing the R in V1 or a positive lead I suggests the LV lead has stopped capturing, or that the patient's own conduction or fusion is taking over. Some correctly working systems lack a dominant R in V1, so compare with the post-implant ECG. CRT-P is a pacemaker; CRT-D adds a defibrillator.</li>
 <li><b>His bundle pacing</b>: selective capture gives a spike, an isoelectric gap and then a normal QRS; non-selective capture fuses local septal muscle with His capture (a pseudo-delta wave).</li>
 <li><b>Left bundle branch area pacing (LBBAP)</b>: the lead is screwed deep into the septum. The QRS has an RBBB-like pattern in V1 because the right bundle is reached late, but is relatively narrow (about 110–130 ms). His bundle pacing often fails to correct block lying below the pacing site, which is one reason left bundle area pacing is now used more.</li></ul>
 <div data-fig="1"></div>
-<details class="deeper"><summary>Go deeper: Special features ("proprietary" algorithms)</summary>
+<details class="more"><summary><span class="more-tag">Going further</span> Special features ("proprietary" algorithms)</summary>
 <p>Each manufacturer has its own names, but the ideas are shared:</p>
 <div class="tbl"><table><tr><th>Feature</th><th>What it does</th><th>What it looks like on the ECG</th></tr>
 <tr><td><b>Rate hysteresis</b></td><td>After a sensed beat, the device waits for a <i>lower</i> hysteresis rate (say 50) before pacing; once pacing it runs at the lower rate (say 60). Search hysteresis periodically pauses pacing to look for the patient's own rhythm.</td><td>Pauses longer than the programmed lower rate. Not a malfunction.</td></tr>
@@ -3629,13 +3689,15 @@ The figure below puts them side by side.</div>
 <tr><td><b>Capture management</b></td><td>Measures the capture threshold automatically and adjusts output; may deliver a backup spike after a missed capture.</td><td>Occasional double spikes or varying output.</td></tr>
 <tr><td><b>Sleep / rest rate, rate-drop response, noise reversion</b></td><td>Lower rate at night; fast pacing for sudden drops in rate (vasovagal syncope); asynchronous pacing during continuous electrical noise.</td><td>Variable lower rate; bursts of faster pacing.</td></tr></table></div>
 </details>
+</details>
 <h3>Troubleshooting</h3>
 <ul><li><b>Failure to capture</b>: spikes with no P or QRS after them. Lead displacement or fracture, rising threshold (early after implant, hyperkalaemia, drugs, ischaemia), battery depletion.</li>
 <li><b>Undersensing</b>: the device misses the patient's own beats and paces when it should not: spikes clearly after the native QRS (on the ST segment or T wave), or spikes that ignore the escape interval. A spike <b>inside</b> the start of a native QRS is usually normal: <b>fusion</b> (paced and native activation merge, changing the QRS shape) or <b>pseudofusion</b> (the spike lands on a native QRS it does not change), because the lead senses the beat later than the surface ECG shows it.</li>
 <li><b>Failure to output</b>: no spike when one is due. Lead fracture or loose connection, battery depletion, oversensing, or the device programmed off. Bipolar spikes can be invisible on the ECG, so check with the machine's pacing-spike detection or a programmer before calling it.</li>
 <li><b>Oversensing</b>: the device "sees" signals that are not heartbeats (muscle activity, electromagnetic interference, lead fracture, T waves) and withholds pacing: unexplained pauses. Dangerous in pacing-dependent patients. A magnet removes sensing and proves it.</li></ul>
-<div class="key"><b>Device safety</b><ul><li><b>MRI:</b> only with an MR-conditional system (generator and leads). The device clinic reprograms before the scan (asynchronous if pacing-dependent, otherwise a non-pacing or sensing mode; ICD therapies off), the patient is monitored, and settings are restored afterwards.</li><li><b>External cardioversion or defibrillation:</b> place pads anteroposterior and at least 8 cm from the generator, then have the device checked.</li><li><b>After surgery with diathermy, a shock or cardioversion:</b> interrogate the device.</li><li><b>After an ICD shock:</b> one shock and well: device check within a day or so. Two or more shocks in 24 hours (electrical storm), chest pain, syncope or ongoing symptoms: emergency. Driving rules after a shock vary by country.</li><li><b>End of battery life:</b> at the replacement indicator (ERI) many pacemakers switch to a simple mode, often VVI at a fixed rate (for example 65 /min) with rate response off. VVI pacing at 65 in someone with a dual-chamber device is a clue.</li></ul></div>
+<div class="warn"><b>Device safety</b><ul><li><b>MRI:</b> only with an MR-conditional system (generator and leads). The device clinic reprograms before the scan (asynchronous if pacing-dependent, otherwise a non-pacing or sensing mode; ICD therapies off), the patient is monitored, and settings are restored afterwards.</li><li><b>External cardioversion or defibrillation:</b> place pads anteroposterior and at least 8 cm from the generator, then have the device checked.</li><li><b>After surgery with diathermy, a shock or cardioversion:</b> interrogate the device.</li><li><b>After an ICD shock:</b> one shock and well: device check within a day or so. Two or more shocks in 24 hours (electrical storm), chest pain, syncope or ongoing symptoms: emergency. Driving rules after a shock vary by country.</li><li><b>End of battery life:</b> at the replacement indicator (ERI) many pacemakers switch to a simple mode, often VVI at a fixed rate (for example 65 /min) with rate response off. VVI pacing at 65 in someone with a dual-chamber device is a clue.</li></ul></div>
 <div data-fig="2"></div>
+<div class="bedside"><b>Temporary pacing</b><ul><li>Check every shift and after every move: connections secure, settings (mode, rate, output, sensitivity) as prescribed, and the pacing box within reach with a spare battery.</li><li><b>Capture:</b> every spike is followed by a QRS, and by a pulse.</li><li><b>Sensing:</b> no spikes fall inside the patient's own QRS complexes or T waves.</li><li>Threshold checks are done by trained staff according to local protocol.</li><li>With transcutaneous pacing, confirm mechanical capture by feeling for a femoral pulse (the electrical artefact can hide the QRS), and give analgesia and sedation.</li></ul></div>
 <h3>Implantable cardioverter-defibrillators (ICDs)</h3>
 <p>An ICD is a pacemaker with a <b>shock coil</b> on the right ventricular lead (a thicker segment on the X-ray) and a large capacitor. It continuously measures the R–R interval and sorts each beat into programmed rate <b>zones</b>:</p>
 <ul><li><b>VT zone</b> (for example 150–200 /min): first <b>anti-tachycardia pacing (ATP)</b>, a burst of about 8 beats slightly faster than the VT that terminates most slower VTs without pain; then shocks if needed.</li>
@@ -3747,7 +3809,7 @@ const toc = $('#toc'), main = $('#main');
 const NCH = CH.filter(c => !c.appendix).length;
 const PARTS = { basics: 'Foundations', avblock: 'Conduction', afib: 'Fast rhythms', hypertrophy: 'Hypertrophy and ischaemia', misc: 'Other patterns', pacing: 'Devices and practice', ladder: 'Appendix' };
 const partOf = (i) => { let n = 0, name = ''; for (let k = 0; k <= i; k++) if (PARTS[CH[k].id]){ name = PARTS[CH[k].id]; if (!CH[k].appendix) n++; } return CH[i].appendix ? name : `Part ${n} · ${name}`; };
-toc.innerHTML = CH.map((c, i) => `${PARTS[c.id] ? `<li class="part" aria-hidden="true">${partOf(i)}</li>` : ''}<li><a href="#${c.id}" data-id="${c.id}"><span class="n">${c.appendix ? 'A' : i+1}</span><span>${c.t}</span><span class="tick" aria-label="done">✓</span></a></li>`).join('');
+toc.innerHTML = CH.map((c, i) => `${PARTS[c.id] ? `<li class="part" aria-hidden="true">${partOf(i)}</li>` : ''}<li><a href="#${c.id}" data-id="${c.id}"${c.body.includes('class="bedside"') ? ' class="hasbed"' : ''}><span class="n">${c.appendix ? 'A' : i+1}</span><span>${c.t}</span><span class="tick" aria-label="done">✓</span></a></li>`).join('');
 function markToc(id){
   toc.querySelectorAll('a').forEach(a => { a.toggleAttribute('aria-current', false); if (a.dataset.id === id) a.setAttribute('aria-current', 'page'); a.classList.toggle('done', !!state.done[a.dataset.id]); });
   const cur = toc.querySelector('[aria-current]'); if (cur && cur.scrollIntoView && window.innerWidth <= 900) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -3771,6 +3833,12 @@ function show(id, scroll){
   sec.querySelectorAll('[data-zoom]').forEach(zp => { const w = zp.dataset.zoom === 'vt' ? makeZoom(ZOOM_VT, 'Zoom in: applying the algorithms') : zp.dataset.zoom === 'svt' ? makeZoom(ZOOM_SVT, 'Zoom in: AVNRT and sinus rhythm in the same patient') : makeZoom(ZOOM_INH, 'Zoom in: the beats that give it away'); zp.replaceWith(w.el); inits.push(w.init); });
   const tp = sec.querySelector('[data-terr]'); if (tp){ const w = makeTerritories(); tp.replaceWith(w.el); inits.push(w.init); }
   glossify(sec);
+  sec.querySelectorAll('.bedside').forEach((bx, k) => { bx.id = c.id + '-bedside-' + (k + 1); });
+  if (state.track === 'res') sec.querySelectorAll('details.more').forEach(x => { x.open = true; });
+  const beds = [...sec.querySelectorAll('.bedside')];
+  if (state.track === 'bed' && beds.length){ const ix = document.createElement('div'); ix.className = 'bedidx'; ix.innerHTML = `<b>For cath lab and CCU staff:</b> ${beds.map(bx => `<a href="#${c.id}" data-jump="${bx.id}">${bx.querySelector('b').textContent}</a>`).join(' · ')}`;
+    ix.querySelectorAll('a').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); document.getElementById(a.dataset.jump).scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+    const obj = sec.querySelector('.obj'); (obj || sec.querySelector('.lede')).after(ix); }
   if (i < CH.findIndex(x => x.id === 'rhythm')) sec.querySelectorAll('.lad, .ladhelp').forEach(x => { (x.classList.contains('lad') ? x.parentElement : x).hidden = true; });
   if (c.quiz && c.quiz.length) sec.appendChild(makeQuiz(c.quiz, c.id, inits));
   const nav = document.createElement('div'); nav.className = 'nav';
@@ -3778,8 +3846,20 @@ function show(id, scroll){
   nav.innerHTML = `<span>${prev ? `<a class="btn" href="#${prev.id}">← ${prev.t}</a>` : ''}</span><button type="button" class="btn done-btn">${state.done[c.id] ? 'Marked as done ✓' : 'Mark chapter as done'}</button><span>${next ? `<a class="btn primary" href="#${next.id}">${next.t} →</a>` : ''}</span>`;
   $('.done-btn', nav).addEventListener('click', (e) => { state.done[c.id] = !state.done[c.id]; store.set('ecgb-done', state.done); e.target.textContent = state.done[c.id] ? 'Marked as done ✓' : 'Mark chapter as done'; markToc(c.id); });
   sec.appendChild(nav);
+  // in-chapter contents: every section heading, with collapsed extras tagged
+  const hs = [...sec.querySelectorAll(':scope > h3, :scope > details.more')];
+  if (hs.length > 2){ const jp = document.createElement('details'); jp.className = 'jump'; jp.open = innerWidth > 900;
+    jp.innerHTML = `<summary>In this chapter</summary><ol>${hs.map((h, k) => { h.id = h.id || `${c.id}-s${k + 1}`; const adv = h.tagName === 'DETAILS'; const t = adv ? h.querySelector('summary').childNodes[1].textContent.trim() : h.textContent; return `<li><a href="#${c.id}" data-jump="${h.id}">${t}</a>${adv ? '<span class="tag">Going further</span>' : ''}</li>`; }).join('')}</ol>`;
+    jp.querySelectorAll('a').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); const t = document.getElementById(a.dataset.jump); if (t.tagName === 'DETAILS') t.open = true; t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+    (sec.querySelector('.bedidx') || sec.querySelector('.obj') || sec.querySelector('.lede')).after(jp); }
+  // phones: tables with a header row become stacked cards
+  sec.querySelectorAll('.tbl table').forEach(t => { const hr = t.rows[0]; if (!hr || t.rows.length < 2 || [...hr.cells].some(x => x.tagName !== 'TH') || hr.cells.length < 3) return; const lab = [...hr.cells].map(x => x.textContent.trim()); t.classList.add('stack'); [...t.rows].slice(1).forEach(r => [...r.cells].forEach((cell, k) => { if (lab[k]) cell.dataset.label = lab[k]; })); });
   main.replaceChildren(sec);
   inits.forEach(f => f());
+  // lighter figures: the measuring hint on the first figure only; the heart animation on the first live figure only (others on request)
+  sec.querySelectorAll('.fig').forEach((fg, k) => { if (k) fg.classList.add('no-hint'); });
+  sec.querySelectorAll('.heartbox').forEach((hb, k) => { if (!k) return; hb.hidden = true; const ft = hb.closest('.fig') && hb.closest('.fig').querySelector('.fig-foot'); if (!ft) return;
+    const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'btn'; bt.textContent = 'Show heart animation'; bt.addEventListener('click', () => { hb.hidden = !hb.hidden; bt.textContent = hb.hidden ? 'Show heart animation' : 'Hide heart animation'; dispatchEvent(new Event('resize')); }); ft.prepend(bt); });
   markToc(c.id);
   document.title = `${c.t} · ECG Basics`;
   if (scroll){ window.scrollTo({ top: 0 }); if (navigated){ const h = $('h2', sec); if (h) h.focus({ preventScroll: true }); } }
@@ -3790,6 +3870,12 @@ ladAll.addEventListener('change', () => { state.ladder = ladAll.checked; store.s
 const route = () => show((location.hash || '#basics').slice(1), true);
 addEventListener('hashchange', route);
 route();
+const totop = document.createElement('button'); totop.type = 'button'; totop.className = 'totop'; totop.textContent = '↑ Top'; totop.addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' })); document.body.appendChild(totop);
+addEventListener('scroll', () => totop.classList.toggle('on', scrollY > innerHeight*2), { passive: true });
+const setTrack = (t) => { state.track = t; store.set('ecgb-track', t); document.body.classList.remove('trk-stu', 'trk-res', 'trk-bed'); document.body.classList.add('trk-' + t); document.querySelectorAll('.track button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t))); };
+document.querySelectorAll('.track button').forEach(b => b.addEventListener('click', () => { setTrack(b.dataset.t); show((location.hash || '#basics').slice(1)); }));
+setTrack(state.track);
+document.addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('details') && e.target.open) dispatchEvent(new Event('resize')); }, true);
 let rz = 0; addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => FIGS.forEach(drawFig)); });
 const mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', () => { CSSC = {}; FIGS.forEach(drawFig); });
 window.__ecgb = { CH, FIGS, show, measureSim, mkP };

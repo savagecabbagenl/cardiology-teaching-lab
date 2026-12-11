@@ -1177,6 +1177,17 @@ function rateQuizSetup(f){
 RHYTHMS.avrt = Object.assign({}, RHYTHMS.avnrt, { name: 'Orthodromic AVRT', preset: { vrate: 195 } });
 RHYTHMS.fvt = Object.assign({}, RHYTHMS.vt, { name: 'Fascicular VT', preset: { rate: 80, vrate: 160 } });
 RHYTHMS.avrta = Object.assign({}, RHYTHMS.avnrt, { name: 'Antidromic AVRT', preset: { vrate: 190 } });
+/* wide QRS from muscle-to-muscle activation: the T wave points the other way (secondary repolarisation change) and starts after a short ST,
+   so at fast rates it does not run straight off the J point and read as ST elevation */
+function discordantT(m){
+  const q = m.comps.filter(cp => cp.tag === 'q' && cp.p);
+  if (!q.length) return m;
+  const n = q[0].p.length, net = new Array(n).fill(0);
+  for (const cp of q){ const area = cp.a != null ? (cp.sl + cp.sr) : 1; for (let i = 0; i < n; i++) net[i] += cp.p[i]*(cp.sl + cp.sr); }
+  const mx = Math.max(...net.map(Math.abs)) || 1, D = m.D || 0.14;
+  const T = { k: 'g', c: D + 0.11, sl: 0.05, sr: 0.04, a: 1, v: null, tag: 't', p: net.map(x => -0.32*x/mx) };
+  return Object.assign({}, m, { comps: m.comps.filter(cp => cp.tag !== 't' && cp.tag !== 'st').concat([T]), s1: Math.max(m.s1, D + 0.3) });
+}
 function hookSim(sim, f){
   const addV0 = sim.addV, senseV0 = sim.pmSenseV, doAP0 = sim.doAP, doVP0 = sim.doVP, ac0 = sim.autoCycle, doA0 = sim.doAtrial;
   sim.saBlk = [];
@@ -1191,18 +1202,18 @@ function hookSim(sim, f){
     // antidromic AVRT: down the accessory pathway (whole ventricle pre-excited, broad QRS), back up the AV node
     if (this.p.rhythm === 'avrta' && v.kind === 'avnrt' && !v.anti){
       v.anti = true; const rr = v.t - this.lastV > 0.2 && v.t - this.lastV < 2 ? v.t - this.lastV : 0.32;
-      v.m = buildConducted(this.e, { rr, preexc: { k: 1.6, lead: 0.09 }, deltaDir: dir(-0.5, 0.45, 0.72) });
+      v.m = buildVentricular('pvc', Object.assign({}, this.e, { pvcOrigin: 'lv' }), { rr, t: v.t }); // fully pre-excited: activation starts at the left-lateral pathway insertion, like a beat from the LV base
       if (v.retro){ v.retro.anti = true; v.retro.t = v.t + 0.2; }
     }
     // fascicular (idiopathic left) VT: re-entry using the left posterior fascicle, so the QRS is only modestly broad, RBBB-like with left axis
     if (this.p.rhythm === 'fvt' && v.kind === 'vt' && !v.fasc){
       v.fasc = true; const rr = v.t - this.lastV > 0.2 && v.t - this.lastV < 2 ? v.t - this.lastV : 0.375;
-      v.m = buildConducted(Object.assign({}, this.e, { path: PATHOLOGIES.bifasc, axis: -75, qrs: 0.13 }), { rr });
+      v.m = discordantT(buildConducted(Object.assign({}, this.e, { path: PATHOLOGIES.bifasc, axis: -75, qrs: 0.13 }), { rr }));
     }
     // CPVT / digoxin: bidirectional VT, alternating between two left-ventricular origins (RBBB pattern with left, then right axis)
     if (this.p.rhythm === 'bivt' && v.kind === 'vt' && !v.bi){
       this.biN = (this.biN || 0) + 1; v.bi = this.biN % 2 ? 'p' : 'a'; const rr = v.t - this.lastV > 0.2 && v.t - this.lastV < 2 ? v.t - this.lastV : 0.34;
-      v.m = buildConducted(Object.assign({}, this.e, { path: PATHOLOGIES.rbbb, axis: v.bi === 'p' ? -70 : 115, qrs: 0.13 }), { rr });
+      v.m = discordantT(buildConducted(Object.assign({}, this.e, { path: PATHOLOGIES.rbbb, axis: v.bi === 'p' ? -70 : 115, qrs: 0.13 }), { rr }));
     }
     // typical AVNRT: draw the retrograde P a little larger so the pseudo r′ (V1) and pseudo S (II, III, aVF) can be seen
     if (v.kind === 'avnrt' && !v.avrt && !v.anti && v.retro && v.retro.m && !v.retro.big){ v.retro.big = true; v.retro.m = Object.assign({}, v.retro.m, { comps: v.retro.m.comps.map(cp => Object.assign({}, cp, { p: cp.p.map(x => x*1.4) })) });
@@ -1713,7 +1724,7 @@ const META = {
   bbb: { level: 'core', step: 6, obj: ['Diagnose RBBB and LBBB from V1 and V6', 'Recognise left anterior and posterior fascicular block', 'Know why LBBB matters in suspected MI'] },
   afib: { level: 'core', step: 2, obj: ['Recognise AF and atrial flutter, including flutter at 150 /min', 'Explain what sets the ventricular rate', 'Recognise pre-excited AF and the drugs to avoid'] },
   svt: { level: 'core', step: 2, obj: ['Tell AVNRT from AVRT on the ECG', 'Explain how vagal manoeuvres and adenosine work, and use them safely', 'Recognise when adenosine is dangerous'] },
-  vt: { level: 'core', step: 2, obj: ['Assume VT in a regular broad-complex tachycardia', 'Use features that favour VT over SVT with aberration', 'Follow a step-by-step approach and initial management'] },
+  vt: { level: 'core', step: 2, obj: ['Assume VT in a regular wide-complex tachycardia', 'Use features that favour VT over SVT with aberration', 'Follow a step-by-step approach and initial management'] },
   pmvt: { level: 'core', step: 2, obj: ['Separate torsades from polymorphic VT with a normal QT', 'Recognise the short–long–short trigger', 'Know the treatment of each'] },
   hypertrophy: { level: 'core', step: 5, obj: ['Apply Sokolow–Lyon and Cornell voltage criteria', 'Recognise strain pattern, RVH and atrial enlargement', 'Know the limits of voltage criteria'] },
   ischaemia: { level: 'core', step: 7, obj: ['Describe how a STEMI evolves on the ECG', 'Apply the STEMI thresholds by lead, age and sex', 'Recognise STEMI equivalents: posterior MI, de Winter, Wellens, BBB with symptoms'] },
@@ -2285,7 +2296,7 @@ const CASES = [
   { p: 'wpw', answer: '<b>Wolff–Parkinson–White pattern.</b> Short PR, slurred QRS upstroke (delta wave), a widened QRS with secondary ST-T changes.' },
   { p: 'pericarditis', answer: '<b>Acute pericarditis.</b> Widespread concave ST elevation with PR depression, reciprocal changes only in aVR (and V1), sinus tachycardia.' },
   { p: 'pe', answer: '<b>Pattern consistent with acute pulmonary embolism.</b> Sinus tachycardia, right-sided strain (T inversion V1–V4 and III), S1Q3T3. These signs are neither sensitive nor specific.' },
-  { r: 'vt', answer: '<b>Monomorphic ventricular tachycardia.</b> Regular broad-complex tachycardia; look for AV dissociation, capture and fusion beats.' },
+  { r: 'vt', answer: '<b>Monomorphic ventricular tachycardia.</b> Regular wide-complex tachycardia; look for AV dissociation, capture and fusion beats.' },
 ];
 function mysteryFig(){
   let last = -1;
@@ -2438,7 +2449,7 @@ function makeDualPath(){
 function zoomBeat(o, L, w){
   const P = mkP({ p: o.p, stage: o.stage, r: o.r, set: Object.assign({ noise: 0, wander: 0, rsa: 0 }, o.set || {}) });
   const sim = hookSim(new Sim(P, 7, -9), {}); sim.advance(8);
-  const v = sim.ven.find(x => x.t > 4 && x.m) || sim.ven[sim.ven.length - 1];
+  const v = sim.ven.find(x => x.t > 4 && x.m && (!o.kind || x.kind === o.kind)) || sim.ven[sim.ven.length - 1];
   const li = LI[L], pts = []; for (let t = w[0]; t <= w[1] + 1e-9; t += 0.002) pts.push([t, signal(sim, v.t + t, li, { clean: true })]);
   const base = signal(sim, v.t - 0.03, li, { clean: true }); // PR segment = baseline
   return { m: v.m, pts, base, y: (t) => signal(sim, v.t + t, li, { clean: true }) };
@@ -2511,6 +2522,16 @@ const ZOOM_SVT = [
   { label: 'Same patient in sinus rhythm', r: 'sinus', set: { rate: 78 }, leads: [{ L: 'V1', w: [-0.2, 0.3], marks: [{ at: m => m.D - 0.005, txt: 'no r′', dx: 16 }] },
       { L: 'II', w: [-0.2, 0.3], marks: [{ at: m => m.D - 0.005, txt: 'end of QRS: no extra S', up: false, dx: 16 }, { at: () => -0.11, txt: 'normal P before the QRS', dx: -10 }] }],
     note: 'In sinus rhythm the end of the QRS is clean. The r′ and S that vanished were the hidden P waves.' },
+];
+const ZOOM_VT = [
+  { label: 'VT (scar)', r: 'vt', kind: 'vt', leads: [
+      { L: 'aVR', w: [-0.06, 0.32], marks: [{ at: () => 0.03, txt: 'initial R in aVR', dx: -14 }], spans: [{ a: () => 0, b: () => 0.04, txt: 'vi' }, { a: m => m.D - 0.04, b: m => m.D, txt: 'vt' }] },
+      { L: 'V4', w: [-0.06, 0.32], marks: [{ at: m => m.D*0.55, txt: 'all R, no S wave', dx: 16 }] }],
+    note: 'Monomorphic VT. aVR: the QRS starts with an R wave (step 1 of the aVR algorithm), and the early part (vi) is slower than the end (vt). V4: a broad, entirely positive QRS with no S wave. On the full 12-lead, V1–V4 are all R and V5–V6 are QS, so there is no RS complex in any chest lead: VT at step 1 of the Brugada algorithm.' },
+  { label: 'SVT with LBBB', r: 'avnrt', p: 'lbbb', set: { vrate: 170 }, leads: [
+      { L: 'aVR', w: [-0.06, 0.32], marks: [{ at: () => 0.02, txt: 'starts negative, fast', up: false, dx: 14 }], spans: [{ a: () => 0, b: () => 0.04, txt: 'vi' }, { a: m => m.D - 0.04, b: m => m.D, txt: 'vt' }] },
+      { L: 'V1', w: [-0.06, 0.32], marks: [{ at: () => 0.04, txt: 'QS with a fast, smooth downstroke', up: false, dx: 14 }] }],
+    note: 'SVT conducted with LBBB. The septum and conduction system are used at first, so the QRS starts quickly and away from aVR: no initial R, vi greater than vt.' },
 ];
 function ladderSVG(){
   const T = [20, 60, 120, 160], ln = (x1, y1, x2, y2, c, d) => `<line class="p ${c || ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"${d ? ' stroke-dasharray="4 3"' : ''}/>`;
@@ -2656,14 +2677,14 @@ const CH = [
 <tr><td>Atrial fibrillation</td><td>Irregularly irregular, no P waves, wavy baseline</td></tr>
 <tr><td>Atrial flutter</td><td>Sawtooth flutter waves at about 300 /min; with 2:1 block the ventricular rate is about 150</td></tr>
 <tr><td>SVT (AVNRT)</td><td>Regular narrow complex at 140–250 /min, P waves hidden in or just after the QRS</td></tr>
-<tr><td>Ventricular tachycardia</td><td>Regular broad complex; treat any regular broad-complex tachycardia as VT until proven otherwise</td></tr>
+<tr><td>Ventricular tachycardia</td><td>Regular broad complex; treat any regular wide-complex tachycardia as VT until proven otherwise</td></tr>
 <tr><td>Ventricular fibrillation</td><td>Chaotic, no recognisable QRS: cardiac arrest, defibrillate</td></tr></table></div>
 <div data-fig="1"></div>
 <h3>Cardiac arrest rhythms</h3>
 <p>In a collapsed patient, check for signs of life and a pulse first: the monitor alone never makes the diagnosis. Then sort the rhythm into shockable or non-shockable.</p>
 <div class="tbl"><table><tr><th>Rhythm</th><th>What you see</th><th>Action</th></tr>
 <tr><td><b>Ventricular fibrillation</b> (coarse or fine)</td><td>Chaotic waves with no QRS. Over minutes, coarse VF becomes fine VF and then asystole</td><td>Shockable: defibrillate, CPR</td></tr>
-<tr><td><b>Pulseless VT</b></td><td>Regular broad-complex tachycardia with no pulse</td><td>Shockable: defibrillate, CPR</td></tr>
+<tr><td><b>Pulseless VT</b></td><td>Regular wide-complex tachycardia with no pulse</td><td>Shockable: defibrillate, CPR</td></tr>
 <tr><td><b>Asystole</b></td><td>A flat or gently wavering line</td><td>Non-shockable: CPR, adrenaline, reversible causes</td></tr>
 <tr><td><b>Ventricular standstill</b></td><td>P waves with no QRS (complete block, no escape)</td><td>Non-shockable: CPR; pacing may help</td></tr>
 <tr><td><b>Pulseless electrical activity (PEA)</b></td><td>Any organised rhythm that should give a pulse, but there is none</td><td>Non-shockable: CPR, adrenaline, look hard for reversible causes</td></tr></table></div>
@@ -2678,7 +2699,7 @@ const CH = [
     { type: '12', live: true, heart: true, title: 'Sinus rhythms and ectopic beats', opts: [
       { label: 'Sinus rhythm', r: 'sinus' }, { label: 'Sinus arrhythmia', r: 'sinus_arr' }, { label: 'PACs', r: 'sinus_pac' }, { label: 'PVCs (bigeminy)', r: 'sinus_pvc' }, { label: 'PVCs (occasional)', r: 'sinus', set: { pvc: 'occasional' } }, { label: 'Junctional rhythm', r: 'junctional' }] },
     { type: '12', live: true, heart: true, title: 'Tachyarrhythmias', opts: [
-      { label: 'Atrial fibrillation', r: 'af' }, { label: 'Flutter 2:1', r: 'flutter' }, { label: 'Flutter 4:1', r: 'flutter4' }, { label: 'SVT (AVNRT)', r: 'avnrt', note: 'Regular narrow-complex tachycardia at 180 /min with no visible P waves. Note the ST depression in II, III, aVF and V3–V6 with ST elevation in aVR: rate-related ST depression is common in SVT and usually does not mean coronary disease. Repeat the ECG once in sinus rhythm.' }, { label: 'Orthodromic AVRT', r: 'avrt', note: 'Regular narrow-complex tachycardia at 195 /min. The circuit runs down the AV node and back up an accessory pathway, so the retrograde P wave sits in the ST segment, clearly after the QRS (inverted in II, III and aVF). This is the usual tachycardia in WPW.' }, { label: 'Antidromic AVRT', r: 'avrta', note: 'Regular broad-complex tachycardia at 190 /min. The circuit runs the other way: down the accessory pathway, so the whole ventricle is activated muscle to muscle (fully pre-excited), then back up the AV node. On the surface ECG it can look exactly like VT: if in doubt, treat it as VT.' }, { label: 'Ventricular tachycardia', r: 'vt' }, { label: 'Torsades de pointes', r: 'tdp' }, { label: 'Ventricular fibrillation', r: 'vf' }] },
+      { label: 'Atrial fibrillation', r: 'af' }, { label: 'Flutter 2:1', r: 'flutter' }, { label: 'Flutter 4:1', r: 'flutter4' }, { label: 'SVT (AVNRT)', r: 'avnrt', note: 'Regular narrow-complex tachycardia at 180 /min with no visible P waves. Note the ST depression in II, III, aVF and V3–V6 with ST elevation in aVR: rate-related ST depression is common in SVT and usually does not mean coronary disease. Repeat the ECG once in sinus rhythm.' }, { label: 'Orthodromic AVRT', r: 'avrt', note: 'Regular narrow-complex tachycardia at 195 /min. The circuit runs down the AV node and back up an accessory pathway, so the retrograde P wave sits in the ST segment, clearly after the QRS (inverted in II, III and aVF). This is the usual tachycardia in WPW.' }, { label: 'Antidromic AVRT', r: 'avrta', note: 'Regular wide-complex tachycardia at 190 /min. The circuit runs the other way: down the accessory pathway, so the whole ventricle is activated muscle to muscle (fully pre-excited), then back up the AV node. On the surface ECG it can look exactly like VT: if in doubt, treat it as VT.' }, { label: 'Ventricular tachycardia', r: 'vt' }, { label: 'Torsades de pointes', r: 'tdp' }, { label: 'Ventricular fibrillation', r: 'vf' }] },
     { type: '12', live: true, heart: true, title: 'Sinus node dysfunction', opts: [
       { label: 'Sinus bradycardia', r: 'sinus_brady', note: 'Sinus rate 42 /min: normal P waves and PR, just slow. Normal in athletes and during sleep; a problem if it causes symptoms or does not rise with exercise.' },
       { label: 'SA exit block', r: 'sa_exit', note: 'Every so often a whole P–QRS–T is missing. The pause is exactly two P–P intervals: the sinus node fired on time, but the impulse did not get out.' },
@@ -2728,12 +2749,12 @@ const CH = [
 <h3>Extreme (northwest) axis</h3>
 <p>An axis between −90° and ±180° means the ventricles are being depolarised from the apex upwards and to the right: the opposite of normal. Lead I and aVF are both negative, and aVR, which normally shows a negative QRS, is upright. It is sometimes called "no man's land" (a zone nothing normal reaches) because normal conduction from the AV node and bundle branches cannot produce it.</p>
 <div class="tbl"><table><tr><th>Cause</th><th>Clues</th></tr>
-<tr><td><b>Ventricular rhythm</b> (VT, ventricular escape, ventricular ectopics)</td><td>Wide QRS. In a broad-complex tachycardia, an extreme axis strongly favours VT over SVT with aberration</td></tr>
+<tr><td><b>Ventricular rhythm</b> (VT, ventricular escape, ventricular ectopics)</td><td>Wide QRS. In a wide-complex tachycardia, an extreme axis strongly favours VT over SVT with aberration</td></tr>
 <tr><td><b>Lead misplacement</b> (left and right arm electrodes swapped)</td><td>P wave and QRS both inverted in lead I, upright in aVR, chest leads normal. Repeat the ECG before drawing conclusions</td></tr>
 <tr><td><b>Dextrocardia</b></td><td>Inverted P and QRS in lead I, plus poor R-wave progression across the chest leads; right-sided chest leads look normal</td></tr>
 <tr><td><b>Severe hyperkalaemia</b>, sodium-channel blocker toxicity</td><td>Very wide, bizarre QRS; peaked T waves (potassium) or a tall terminal R in aVR (tricyclics)</td></tr>
 <tr><td><b>Ventricular pacing</b>, complex congenital heart disease, severe RVH</td><td>Pacing spikes; known history</td></tr></table></div>
-<div class="tip"><b>What to do.</b> First check the electrodes: an unexpected extreme axis on a routine ECG is often a lead swap. If the QRS is wide and the patient is unwell, treat a broad-complex tachycardia with an extreme axis as VT until proven otherwise.</div>
+<div class="tip"><b>What to do.</b> First check the electrodes: an unexpected extreme axis on a routine ECG is often a lead swap. If the QRS is wide and the patient is unwell, treat a wide-complex tachycardia with an extreme axis as VT until proven otherwise.</div>
 <div data-fig="3"></div>`,
   figs: [
   { type: '12', loopQRS: true, title: 'Quick method: worked examples', hex: true, wheel: true, axisWork: 'quick', hlKey: 'Red: leads I and aVF. Blue: lead II, the tie-breaker.', opts: [
@@ -2752,7 +2773,7 @@ const CH = [
     note: 'Watch I and aVF (highlighted). Find the axis where lead II becomes equally up and down: that is −30°, the border of left axis deviation. Where is aVL isoelectric?' }] },
   { type: '12', loopQRS: true, title: 'Extreme axis: examples', opts: [
     { label: 'Extreme axis (−150°)', p: 'normal', set: { axis: -150 }, hl: { st: ['aVR'], rec: ['I','aVF'] }, hlKey: 'Red: upright aVR. Blue: negative I and aVF.', note: 'Narrow QRS with I and aVF both negative and aVR upright. With a narrow QRS, suspect lead misplacement or dextrocardia before anything else.' },
-    { label: 'Ventricular tachycardia', r: 'vt', hl: { st: ['aVR'], rec: ['I','aVF'] }, hlKey: 'Red: upright aVR. Blue: negative I and aVF.', note: 'A broad-complex tachycardia with the axis around −110°: the extreme axis strongly favours VT.' },
+    { label: 'Ventricular tachycardia', r: 'vt', hl: { st: ['aVR'], rec: ['I','aVF'] }, hlKey: 'Red: upright aVR. Blue: negative I and aVF.', note: 'A wide-complex tachycardia with the axis around −110°: the extreme axis strongly favours VT.' },
     { label: 'Left/right arm leads swapped', p: 'lara', hl: { st: ['I','aVR'] }, hlKey: 'Red: lead I and aVR.', note: 'Lead I is upside down (P wave, QRS and T all inverted) and aVR and aVL swap places, as do leads II and III, so aVR may look upright. Here it mimics right axis deviation; the chest leads are normal. Re-site the electrodes and repeat.' }] }],
   quiz: [
     { q: 'Lead I is positive and aVF is positive. The axis is:', c: ['Normal', 'Left axis deviation', 'Right axis deviation', 'Extreme'], a: 0, why: 'Both positive puts the axis between 0° and +90°.' },
@@ -2951,7 +2972,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <tr><td>Over 100 /min</td><td>AF with fast (rapid) ventricular response</td><td>New AF, sepsis, thyrotoxicosis, dehydration, heart failure, alcohol</td></tr>
 <tr><td>60–100 /min</td><td>Rate-controlled AF</td><td>Usually treated AF</td></tr>
 <tr><td>Under 60 /min</td><td>AF with slow ventricular response</td><td>Too much rate-control medication, AV-node disease. A regular slow rhythm in AF means complete heart block with an escape rhythm (or digoxin toxicity)</td></tr></table></div>
-<div class="key"><b>Danger: AF with pre-excitation (WPW)</b>An accessory pathway can conduct AF to the ventricles far faster than the AV node: an irregular, very fast (often over 200 /min) broad-complex tachycardia whose QRS width varies from beat to beat. AV-node blockers (adenosine, verapamil, diltiazem, digoxin, beta-blockers) and IV amiodarone can make it worse and trigger VF. Use synchronised cardioversion, or procainamide (or ibutilide) if stable, and get expert help.</div>
+<div class="key"><b>Danger: AF with pre-excitation (WPW)</b>An accessory pathway can conduct AF to the ventricles far faster than the AV node: an irregular, very fast (often over 200 /min) wide-complex tachycardia whose QRS width varies from beat to beat. AV-node blockers (adenosine, verapamil, diltiazem, digoxin, beta-blockers) and IV amiodarone can make it worse and trigger VF. Use synchronised cardioversion, or procainamide (or ibutilide) if stable, and get expert help.</div>
 <p>Clinically, AF is described as paroxysmal (stops within 7 days), persistent or permanent. The main risk is stroke from clot in the left atrial appendage: anticoagulation is guided by a stroke risk score (CHA₂DS₂-VA in the 2024 ESC guideline; CHA₂DS₂-VASc in the 2023 US guideline) whatever the rhythm strategy.</p>
 <h3>Atrial flutter</h3>
 <p>Flutter is a single large re-entry circuit. In <b>typical flutter</b> the impulse circles the right atrium around the tricuspid valve, through a narrow isthmus between the valve and the inferior vena cava (the target for ablation), about 300 times a minute (range 240–340).</p>
@@ -2972,7 +2993,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { label: 'Flutter, variable block', r: 'flutter', set: { avnERP: 470 }, note: 'Ratios changing between 3:1 and 4:1, so the rhythm is irregular, but the sawtooth is constant: this is flutter, not AF.' }] }],
   quiz: [
     { q: 'Regular narrow-complex tachycardia at exactly 150 /min, no obvious P waves. Most likely?', c: ['Sinus tachycardia', 'Atrial flutter with 2:1 block', 'Atrial fibrillation', 'Ventricular tachycardia'], a: 1, why: 'Flutter at about 300 /min with 2:1 block gives a ventricular rate near 150. Look for a hidden flutter wave in the T wave.' },
-    { q: 'An irregular broad-complex tachycardia at 230 /min with varying QRS width in a young patient. Which drug should you avoid?', c: ['Procainamide', 'Verapamil', 'Ibutilide', 'Synchronised cardioversion'], a: 1, why: 'This is pre-excited AF. AV-node blockers such as verapamil, adenosine or digoxin can speed conduction down the accessory pathway and cause VF.' },
+    { q: 'An irregular wide-complex tachycardia at 230 /min with varying QRS width in a young patient. Which drug should you avoid?', c: ['Procainamide', 'Verapamil', 'Ibutilide', 'Synchronised cardioversion'], a: 1, why: 'This is pre-excited AF. AV-node blockers such as verapamil, adenosine or digoxin can speed conduction down the accessory pathway and cause VF.' },
     { q: 'A patient with known AF now has a regular rhythm at 42 /min with narrow QRS. What has happened?', c: ['Spontaneous return to sinus rhythm', 'Complete heart block with a junctional escape', 'Atrial flutter 4:1', 'Normal rate control'], a: 1, why: 'AF with a slow regular ventricular rate means none of the fibrillatory impulses are conducting: complete AV block with an escape rhythm (check digoxin levels).' },
     {"q": "What is this rhythm?", "c": ["Atrial flutter with 4:1 block", "Atrial fibrillation", "Sinus rhythm with PACs", "Junctional rhythm"], "a": 0, "why": "Regular sawtooth flutter waves at about 300 /min, negative in the inferior leads, with every fourth one conducted: flutter with 4:1 block.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "r": "flutter4", "set": {"noise": 4}}]}} ] },
 
@@ -3012,7 +3033,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <li><b>VT</b> usually does not change, because the circuit is in the ventricle.</li></ul>
 <div class="key"><b>Doing it</b><b>Modified Valsalva</b> (REVERT trial): semi-recumbent at 45°, blow into a 10 ml syringe hard enough to move the plunger (about 40 mmHg) for 15 seconds, then lie flat immediately and have someone raise the legs to 45° for 15 seconds. It stops about 4 in 10 episodes, versus about 1 in 6 with a standard Valsalva. Carotid sinus massage is an alternative (not with a carotid bruit or previous stroke).<br><b>Adenosine</b>: 6 mg as a rapid IV bolus into a large proximal vein, immediately flushed with 20 ml saline, on a monitor with a running rhythm strip; then 12 mg, then 18 mg if needed (adult doses, UK/ERC; the AHA algorithm uses 6 mg then 12 mg). Check your local formulary. Its half-life is under 10 seconds. Warn the patient: a few seconds of flushing, chest tightness and a brief feeling that something terrible is happening.</div>
 <ul><li><b>Cautions:</b> asthma or severe COPD (bronchospasm), heart transplant, a central line, dipyridamole or carbamazepine (exaggerated effect: start at 3 mg), theophylline or lots of caffeine (blunted effect).</li>
-<li><b>Never</b> give adenosine, other AV-node blockers or IV amiodarone for <b>irregular broad-complex tachycardia</b> that could be pre-excited AF: blocking the node pushes more impulses down the accessory pathway.</li>
+<li><b>Never</b> give adenosine, other AV-node blockers or IV amiodarone for <b>irregular wide-complex tachycardia</b> that could be pre-excited AF: blocking the node pushes more impulses down the accessory pathway.</li>
 <li>If adenosine fails or is unsuitable: IV verapamil or diltiazem (not with a broad QRS or poor ventricular function), or a beta-blocker. Synchronised cardioversion if the patient is unstable.</li></ul>
 <div data-fig="0"></div>
 <div class="tip"><b>Try it.</b> Pick AVNRT or AVRT and press <b>Modified Valsalva</b> or <b>Adenosine</b>. Watch the AV node in the heart diagram and the ladder: the tachycardia stops at the node. Then try the same on flutter, AF, sinus tachycardia and (in the VT chapter) on VT.</div>`,
@@ -3037,7 +3058,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { q: 'Why does adenosine stop orthodromic AVRT?', c: ['It blocks the accessory pathway', 'It blocks the AV node, which is part of the circuit', 'It suppresses the sinus node', 'It prolongs the ventricular refractory period'], a: 1, why: 'Adenosine acts on the AV node. The circuit uses the node to go down, so one blocked impulse breaks it. Accessory pathways are generally not affected.' },
     {"q": "A stable patient has this tachycardia. What is the best first treatment?", "c": ["A modified Valsalva manoeuvre", "Adenosine 3 mg", "IV verapamil before any vagal manoeuvre", "Synchronised DC cardioversion"], "a": 0, "why": "A regular narrow-complex tachycardia with no visible P waves in a stable patient: try a vagal manoeuvre first (the modified Valsalva works in about 4 in 10), then adenosine 6 mg.", "fig": {"type": "12", "title": "Tracing for this question", "opts": [{"label": "Tracing", "r": "avnrt", "set": {"vrate": 180, "noise": 4}}]}, "w": {"1": "The usual first dose is 6 mg; 3 mg is for patients on dipyridamole or with a heart transplant or central line.", "3": "Cardioversion is for patients with adverse features (shock, syncope, ischaemia, heart failure)."}} ] },
 
-{ id: 'vt', t: 'Monomorphic ventricular tachycardia', lede: 'A regular broad-complex tachycardia in which every QRS looks the same: one focus or one circuit in the ventricles, firing fast.',
+{ id: 'vt', t: 'Monomorphic ventricular tachycardia', lede: 'A regular wide-complex tachycardia in which every QRS looks the same: one focus or one circuit in the ventricles, firing fast.',
   body: `
 <h3>What it is</h3>
 <p>Ventricular tachycardia (VT) is three or more ventricular beats in a row at over 100 /min. It is <b>sustained</b> if it lasts 30 seconds or causes collapse, otherwise non-sustained. In <b>monomorphic</b> VT each QRS has the same shape, because each beat starts from the same place: usually a re-entry circuit around scar from an old infarct or cardiomyopathy, or less often a single irritable focus in a structurally normal heart.</p>
@@ -3046,7 +3067,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <li>The QRS shape tells you roughly where it starts. A <b>right bundle-like</b> pattern (positive in V1) means a left ventricular origin; a <b>left bundle-like</b> pattern (negative in V1) means a right ventricular or septal origin. Left bundle-like VT with an inferior axis (tall in II, III, aVF) comes from the right ventricular outflow tract: a common, usually benign idiopathic VT in young people.</li>
 <li>The T waves point the opposite way to the QRS.</li></ul>
 <h3>VT or SVT with aberration?</h3>
-<p>Both give a regular broad-complex tachycardia. Assume VT: it is far commoner, especially in anyone with heart disease, and treating VT as SVT can be fatal. These features prove or strongly favour VT:</p>
+<p>Both give a regular wide-complex tachycardia. Assume VT: it is far commoner, especially in anyone with heart disease, and treating VT as SVT can be fatal. These features prove or strongly favour VT:</p>
 <div class="tbl"><table><tr><th>Feature</th><th>Why it points to VT</th></tr>
 <tr><td><b>AV dissociation</b>: P waves marching through at a slower, independent rate</td><td>The atria are not driving the ventricles. Specific, but visible in under half of cases</td></tr>
 <tr><td><b>Capture beats</b>: an occasional early, narrow, normal-looking QRS</td><td>A sinus impulse arrived when the ventricles were ready and conducted normally</td></tr>
@@ -3057,7 +3078,17 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <tr><td>No RS complex in any chest lead, or an RS interval (start of R to bottom of S) over 100 ms</td><td>Slow initial activation (Brugada algorithm)</td></tr>
 <tr><td>Initial R wave in aVR</td><td>Activation starting at the apex or inferior wall (Vereckei algorithm)</td></tr></table></div>
 <p>A history of myocardial infarction, heart failure or cardiomyopathy makes VT much more likely, whatever the ECG.</p>
-<h3>Differential diagnosis of a broad-complex tachycardia</h3>
+<h3>Two stepwise algorithms</h3>
+<p>Both work through a short list of questions in order. The first "yes" means VT; only if every answer is "no" is SVT with aberration likely. Neither is perfect (each is about 85–90% accurate in studies, less in everyday hands), so they support, and never overrule, the rule "if in doubt, it is VT".</p>
+<div class="tbl"><table><tr><th>Step</th><th>Brugada algorithm (1991): the chest leads</th><th>Vereckei aVR algorithm (2008): lead aVR only</th></tr>
+<tr><td>1</td><td>Is there <b>no RS complex</b> in any chest lead (every V1–V6 QRS is all R, or QS)? → VT</td><td>Is there an <b>initial R wave</b> in aVR (the QRS starts upward)? → VT</td></tr>
+<tr><td>2</td><td>Is the <b>RS interval over 100 ms</b> in any chest lead (from the start of the R wave to the deepest point of the S)? → VT</td><td>Is there an <b>initial r or q wider than 40 ms</b>? → VT</td></tr>
+<tr><td>3</td><td>Is there <b>AV dissociation</b>? → VT</td><td>Is there a <b>notch on the downstroke</b> of a predominantly negative QRS? → VT</td></tr>
+<tr><td>4</td><td>Do <b>V1–V2 and V6 match VT morphology</b>? (RBBB-like: monophasic R or qR in V1, R/S under 1 or QS in V6. LBBB-like: broad R over 30 ms or over 60 ms to the S nadir, or a notched S in V1–V2; any Q in V6.) → VT</td><td>Is <b>vi/vt ≤ 1</b>? Measure the voltage change in the first 40 ms (vi) and the last 40 ms (vt) of the QRS. VT starts slowly through muscle, so vi is small → VT</td></tr>
+<tr><td>Otherwise</td><td>SVT with aberration</td><td>SVT with aberration</td></tr></table></div>
+<p><b>Why aVR works:</b> aVR looks up at the heart from the right shoulder. In SVT with bundle branch block the wavefront starts in the septum, moving away from aVR, so the QRS starts negative and fast. In VT from the apex or the inferior wall, activation starts by moving <i>towards</i> aVR (an initial R), or starts slowly in diseased muscle (a broad initial r or q, a small vi).</p>
+<div data-zoom="vt"></div>
+<h3>Differential diagnosis of a wide-complex tachycardia</h3>
 <ul><li><b>Ventricular tachycardia</b>: about 80% overall and over 90% after a myocardial infarction. Includes the idiopathic VTs of structurally normal hearts: <b>fascicular VT</b> (young patient, RBBB-like QRS of only 120–140 ms with left axis deviation; often mistaken for SVT with aberration; stops with IV verapamil) and <b>outflow-tract VT</b> (LBBB-like with an inferior axis).</li>
 <li><b>SVT with aberration</b>: any SVT (AVNRT, <b>orthodromic AVRT</b>, atrial tachycardia, flutter) conducted with a pre-existing or rate-related bundle branch block.</li>
 <li><b>Pre-excited tachycardia</b>: <b>antidromic AVRT</b>, or AF, flutter or atrial tachycardia conducted down an accessory pathway (pre-excited AF is irregular and very fast).</li>
@@ -3065,18 +3096,18 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
 <li><b>Metabolic and drugs</b>: hyperkalaemia, and sodium-channel blockers such as tricyclic antidepressants or flecainide.</li>
 <li><b>Artefact</b>: tremor or rhythmic movement that mimics VT on a monitor.</li>
 <li>Irregular and changing shape: <b>polymorphic VT, torsades or VF</b> (chapter 12).</li></ul>
-<h3>Broad-complex tachycardia at the bedside: a step-by-step approach</h3>
+<h3>Wide-complex tachycardia at the bedside: a step-by-step approach</h3>
 <ol class="steps"><li><b>Is there a pulse, and is the patient stable?</b> No pulse: arrest algorithm. Shock, syncope, chest pain or heart failure: synchronised cardioversion now.</li>
 <li><b>Is it real?</b> <b>Artefact</b> can look exactly like VT on a monitor: tremor, shivering, brushing teeth, chest physiotherapy or a loose electrode ("toothbrush VT"). Clues: the patient is well with a normal pulse, normal QRS complexes keep marching through the "tachycardia" at the underlying rate, and some leads are clean (lead III when the movement is in the right arm). Look at the patient before you shock.</li>
 <li><b>Regular or irregular?</b> Regular: treat as VT. Irregular: think of AF with bundle branch block, <b>pre-excited AF</b> (very fast, varying QRS width; avoid AV-node blockers and amiodarone) or polymorphic VT (chapter 12).</li>
 <li><b>Compare with an old ECG.</b> The same QRS shape in sinus rhythm (a known bundle branch block) makes SVT with aberration more likely; a new shape favours VT.</li>
 <li><b>Look for other causes of a broad QRS:</b> <b>hyperkalaemia</b> (check a blood gas for potassium), <b>sodium-channel blocker poisoning</b> such as tricyclic antidepressants (terminal R in aVR), a <b>paced rhythm</b> (look for spikes), and antidromic AVRT (chapter 10).</li>
 <li><b>Then apply the criteria</b> above. If in doubt, it is VT.</li></ol>
-<p>Adenosine is only considered for a <b>regular, monomorphic</b> broad-complex tachycardia in a stable patient, under expert guidance; never for an irregular one.</p>
-<div class="key"><b>Management in one line</b>Pulseless: defibrillate (ALS algorithm). Pulse with adverse features (shock, syncope, ischaemia, heart failure): synchronised cardioversion. Stable: record a 12-lead ECG first and get expert help. Synchronised cardioversion under sedation is first-line; if it is not suitable, give procainamide (or amiodarone). An <b>irregular</b> broad-complex tachycardia may be pre-excited AF: avoid amiodarone and AV-node blockers (chapter 9).</div>
+<p>Adenosine is only considered for a <b>regular, monomorphic</b> wide-complex tachycardia in a stable patient, under expert guidance; never for an irregular one.</p>
+<div class="key"><b>Management in one line</b>Pulseless: defibrillate (ALS algorithm). Pulse with adverse features (shock, syncope, ischaemia, heart failure): synchronised cardioversion. Stable: record a 12-lead ECG first and get expert help. Synchronised cardioversion under sedation is first-line; if it is not suitable, give procainamide (or amiodarone). An <b>irregular</b> wide-complex tachycardia may be pre-excited AF: avoid amiodarone and AV-node blockers (chapter 9).</div>
 <div data-fig="0"></div>
 <div class="tip"><b>Watch the heart and the ladder.</b> Press <b>Adenosine</b> during VT: nothing happens, because the circuit does not involve the AV node. (Rare idiopathic outflow-tract VT can stop with adenosine, so a response does not prove SVT.) In VT the atrial lines keep their own regular rhythm, the ventricular beats start on their own (dots), and now and then a sinus impulse gets through between VT beats: that is a capture beat (C) on the ladder and a narrow beat on the strip.</div>`,
-  figs: [{ type: '12', live: true, ladder: true, heart: true, acts: ['aden'], title: 'Broad-complex tachycardias', opts: [
+  figs: [{ type: '12', live: true, ladder: true, heart: true, acts: ['aden'], title: 'Wide-complex tachycardias', opts: [
     { label: 'Monomorphic VT', r: 'vt', site: 'A re-entry circuit around scar in the left ventricle (amber loop). Each lap exits the scar and spreads slowly through muscle: a broad QRS. The sinus node carries on at its own rate; its impulses mostly stop in the AV node, made refractory by the VT.', note: 'Regular broad complexes at about 170 /min, right bundle-like with an extreme axis. P waves march through independently; watch for the occasional narrow capture beat.' },
     { label: 'Slower VT (130 /min)', r: 'vt', set: { vrate: 130 }, note: 'At slower rates there is more time between beats, so dissociated P waves and capture beats are easier to see.' },
     { label: 'Pre-excited AF (irregular)', r: 'af', p: 'wpw', set: { avnERP: 320, apERP: 180, vERP: 170 }, note: 'Irregular, very fast and broad, with QRS width varying beat to beat: AF conducting down an accessory pathway. Do not give adenosine, AV-node blockers or amiodarone: cardiovert, or give procainamide.' },
@@ -3086,8 +3117,8 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { label: 'Antidromic AVRT', r: 'avrta', site: 'Down the accessory pathway, through the ventricles muscle to muscle, back up the His bundle and AV node to the atria.', note: 'Regular broad complexes at 190 /min: every QRS is fully pre-excited through the accessory pathway, so it can look exactly like VT. Clues are a young patient, a delta wave on an old ECG and 1:1 retrograde P waves. If in doubt, treat as VT.' },
     { label: 'Artefact ("toothbrush VT")', r: 'sinus', acts: [], set: { tremor: { hz: 6, RA: 0.45 } }, note: 'Not a tachycardia at all: rhythmic right-arm movement makes large regular waves at about 360 /min that look like VT. Clues: the patient is well, the narrow QRS complexes march through at their normal rate (look between the waves), and lead III, which does not use the right arm, is clean.' }] }],
   quiz: [
-    { q: 'A regular broad-complex tachycardia at 180 /min in a man with a previous MI. The most likely diagnosis is:', c: ['SVT with aberration', 'Ventricular tachycardia', 'Sinus tachycardia with BBB', 'Atrial flutter 2:1'], a: 1, why: 'After an MI, a regular broad-complex tachycardia is VT in the vast majority of cases. Treat it as VT.' },
-    { q: 'Which finding most specifically supports VT in a broad-complex tachycardia?', c: ['Rate over 200', 'Capture or fusion beats', 'Left axis deviation', 'QRS of 130 ms'], a: 1, why: 'Capture and fusion beats show a separate sinus rhythm reaching the ventricles: the tachycardia must be ventricular.' },
+    { q: 'A regular wide-complex tachycardia at 180 /min in a man with a previous MI. The most likely diagnosis is:', c: ['SVT with aberration', 'Ventricular tachycardia', 'Sinus tachycardia with BBB', 'Atrial flutter 2:1'], a: 1, why: 'After an MI, a regular wide-complex tachycardia is VT in the vast majority of cases. Treat it as VT.' },
+    { q: 'Which finding most specifically supports VT in a wide-complex tachycardia?', c: ['Rate over 200', 'Capture or fusion beats', 'Left axis deviation', 'QRS of 130 ms'], a: 1, why: 'Capture and fusion beats show a separate sinus rhythm reaching the ventricles: the tachycardia must be ventricular.' },
     { q: 'All chest leads show broad, entirely negative QRS complexes during a tachycardia. This is called:', c: ['Negative concordance', 'Poor R-wave progression', 'Typical LBBB', 'Electrical alternans'], a: 0, why: 'Concordance (all up or all down in V1–V6) cannot be produced by bundle branch block and strongly favours VT.' } ] },
 
 { id: 'pmvt', t: 'Polymorphic VT and torsades de pointes', lede: 'When the QRS shape changes from beat to beat, the first question is: what was the QT before it started?',
@@ -3372,7 +3403,7 @@ At this rate Bazett gives a borderline-long QTc, while the others agree it is no
     { label: 'Primum ASD', p: 'asd1', note: 'Incomplete RBBB with left axis deviation and a long PR: the defect sits near the AV node and the anterior fascicle.' },
     { label: 'Dextrocardia', p: 'dextro', note: 'Everything upside down in lead I and the R wave shrinks across the chest leads. True dextrocardia, or swapped arm leads (check V1–V6).' }] },
     { type: '12', live: true, heart: true, ladder: true, title: 'Rhythms in inherited conditions', opts: [
-    { label: 'CPVT: bidirectional VT', r: 'bivt', set: { rate: 120, vrate: 180 }, site: 'Calcium leaks from the sarcoplasmic reticulum during adrenaline surges and triggers beats alternately from two sites in the left ventricle (near the two fascicles), so the axis flips every beat.', note: 'Regular broad-complex tachycardia whose QRS axis alternates every beat (look at the limb leads). In a young person on exertion this is CPVT until proven otherwise; in an older patient think of digoxin toxicity.' },
+    { label: 'CPVT: bidirectional VT', r: 'bivt', set: { rate: 120, vrate: 180 }, site: 'Calcium leaks from the sarcoplasmic reticulum during adrenaline surges and triggers beats alternately from two sites in the left ventricle (near the two fascicles), so the axis flips every beat.', note: 'Regular wide-complex tachycardia whose QRS axis alternates every beat (look at the limb leads). In a young person on exertion this is CPVT until proven otherwise; in an older patient think of digoxin toxicity.' },
     { label: 'Congenital heart block', r: 'chb', set: { rate: 110, vrate: 55 }, site: 'Complete block in the AV node, damaged before birth (maternal anti-Ro antibodies). A junctional pacemaker below it takes over: narrow QRS.', note: 'P waves at 110 /min and narrow QRS complexes at 55 /min with no relationship between them. Narrow escape and a steady rate are typical of the congenital form.' },
     { label: 'Long QT: torsades', r: 'sinus', p: 'lqt2', set: { rate: 62 }, acts: ['tdp'], status0: 'Sinus rhythm with LQT2. Press the button to see how torsades starts.', note: 'In LQTS torsades is often pause-dependent: an ectopic, a pause, then an ectopic on the T wave.' },
     { label: 'WPW (Ebstein, PRKAG2)', r: 'sinus', p: 'wpw', note: 'Short PR and a delta wave. Look for a structural cause in the family: Ebstein anomaly or PRKAG2 cardiomyopathy.' }] }],
@@ -3567,7 +3598,7 @@ function show(id, scroll){
   });
   const lmp = sec.querySelector('[data-leadmap]'); if (lmp){ const w = makeLeadMap(); lmp.replaceWith(w.el); inits.push(w.init); }
   const dpp = sec.querySelector('[data-dualpath]'); if (dpp){ const w = makeDualPath(); dpp.replaceWith(w.el); inits.push(w.init); window.__dp = w; }
-  sec.querySelectorAll('[data-zoom]').forEach(zp => { const w = zp.dataset.zoom === 'svt' ? makeZoom(ZOOM_SVT, 'Zoom in: AVNRT and sinus rhythm in the same patient') : makeZoom(ZOOM_INH, 'Zoom in: the beats that give it away'); zp.replaceWith(w.el); inits.push(w.init); });
+  sec.querySelectorAll('[data-zoom]').forEach(zp => { const w = zp.dataset.zoom === 'vt' ? makeZoom(ZOOM_VT, 'Zoom in: applying the algorithms') : zp.dataset.zoom === 'svt' ? makeZoom(ZOOM_SVT, 'Zoom in: AVNRT and sinus rhythm in the same patient') : makeZoom(ZOOM_INH, 'Zoom in: the beats that give it away'); zp.replaceWith(w.el); inits.push(w.init); });
   const tp = sec.querySelector('[data-terr]'); if (tp){ const w = makeTerritories(); tp.replaceWith(w.el); inits.push(w.init); }
   glossify(sec);
   if (i < CH.findIndex(x => x.id === 'rhythm')) sec.querySelectorAll('.lad, .ladhelp').forEach(x => { (x.classList.contains('lad') ? x.parentElement : x).hidden = true; });

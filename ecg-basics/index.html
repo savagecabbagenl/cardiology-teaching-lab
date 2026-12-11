@@ -1341,6 +1341,21 @@ function intervene(f, kind){
     rest = Object.assign({}, cur, { rhythm: 'sinus', rate: 84, avnERP: 260 });
     msg = `<b>The AV node blocks for a moment.</b> The node is part of the ${r === 'avnrt' ? 're-entry circuit (slow and fast pathways)' : r === 'avrta' ? 'circuit (down the accessory pathway, back up the node)' : 'circuit (down the node, up the accessory pathway)'}, so one blocked impulse breaks the loop: the tachycardia stops, usually ending with a retrograde P wave.`;
     after = 'Sinus rhythm restored. Press <b>New strip</b> to start the tachycardia again.';
+  } else if (atr === 'af' && cur.pathology === 'wpw'){
+    // pre-excited AF: blocking the node leaves the accessory pathway as the only route, and adenosine also shortens atrial refractoriness
+    // (more, faster fibrillation waves) and triggers a catecholamine surge: the ventricular rate rises and can degenerate into VF
+    eff = Object.assign({}, cur, { avnERP: 2500, apERP: A ? 140 : 170, vERP: A ? 140 : 165 }); dur = A ? 3.2 : 3; rest = cur;
+    msg = A ? '<b>Danger: the AV node is blocked, but the accessory pathway is not.</b> Every impulse now has to use the pathway, which has no protective delay, and adenosine also speeds up the fibrillation. The ventricular rate climbs, with broad, pre-excited complexes.'
+            : '<b>The AV node slows, but the accessory pathway carries on.</b> Vagal manoeuvres do nothing useful here and can make conduction down the pathway faster.';
+    after = 'Effect gone, but this was a dangerous test. In pre-excited AF avoid adenosine, beta-blockers, calcium-channel blockers, digoxin and IV amiodarone. Use synchronised DC cardioversion (or IV procainamide or ibutilide if stable).';
+    if (A){
+      later(f, at, () => { sim.setParams(eff, f.tNow); sim.lastAPin = Math.min(sim.lastAPin, f.tNow - 0.3); f.annot.push({ t: f.tNow, txt: 'AV node blocked: all impulses via the pathway', row: 1 }); f.status = msg; });
+      later(f, at + dur, () => { sim.setParams(Object.assign({}, cur, { rhythm: 'vf', pathology: 'wpw' }), f.tNow); f.annot.push({ t: f.tNow, txt: 'Degenerates into VF', row: 0 });
+        f.status = '<b>Ventricular fibrillation.</b> The ventricles were driven so fast down the accessory pathway that organised activation broke down. Cardiac arrest: defibrillate now.'; });
+      later(f, at + dur + 4.2, () => { sim.setParams(Object.assign({}, cur, { rhythm: 'sinus', rate: 78, pathology: 'wpw' }), f.tNow); f.annot.push({ t: f.tNow, txt: 'Defibrillation (unsynchronised)', row: 1 });
+        f.status = '<b>Defibrillated back to sinus rhythm with pre-excitation</b> (short PR, delta wave). ' + after + ' Refer for ablation of the pathway. Press <b>New strip</b> to start again.'; });
+      f.busy = at + dur + 5; return;
+    }
   } else if (atr === 'flutter' || atr === 'af'){
     eff = Object.assign({}, cur, { avnERP: A ? 1700 : 900, escRate: 20 }); dur = A ? 4 : 3; rest = cur;
     msg = `<b>The AV node blocks for a few seconds, but the ${atr === 'af' ? 'fibrillation' : 'flutter circuit'} carries on in the atria.</b> With the QRS complexes out of the way the ${atr === 'af' ? 'f waves' : 'sawtooth flutter waves'} are easy to see: this is a diagnostic test, not a cure.`;

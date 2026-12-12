@@ -1058,7 +1058,7 @@ function contSignal(sim, t, li){
         const [f, ph] = AFF[k];
         const env = 0.6 + 0.4*Math.sin(2*Math.PI*0.37*t + k*2.1);
         const w = Math.sin(2*Math.PI*f*t + ph + 1.3*Math.sin(2*Math.PI*0.53*t + k)) * env;
-        s += 0.05 * w * projOf(AFV[k], tech)[li] * fade;
+        s += 0.05 * (sim.p.afAmp || 1) * w * projOf(AFV[k], tech)[li] * fade; // afAmp: coarse AF
       }
     } else if (sg.kind === 'vf'){
       const env = 0.55 + 0.45*Math.sin(2*Math.PI*0.21*t) * Math.sin(2*Math.PI*0.13*t + 1);

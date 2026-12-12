@@ -346,7 +346,7 @@ details.deeper > summary{ cursor:pointer; font-family:var(--font-head); font-wei
 .ex-d1{ color:var(--ok); border-color:var(--ok); } .ex-d3{ color:var(--accent); border-color:var(--accent); } .ex-act{ border-style:dashed; }
 .ex-prog{ height:4px; border-radius:2px; background:var(--line); margin:8px 0 4px; overflow:hidden; } .ex-prog span{ display:block; height:100%; background:var(--fg); }
 .exq p.stem{ font-size:15.5px; }
-.exq:not(.answered) .acts .st{ visibility:hidden; }
+.exq:not(.answered) .acts .st{ display:none; }
 .ex-why{ margin-top:14px; }
 .ex-res{ margin:0 0 6px; } .ex-res.ok b{ color:var(--ok); } .ex-res.no b{ color:var(--accent); }
 .ex-exp{ margin:0; padding-left:0; list-style:none; display:flex; flex-direction:column; gap:6px; }
@@ -1465,7 +1465,7 @@ function intervene(f, kind){
       later(f, at, () => { sim.setParams(eff, f.tNow); sim.lastAPin = Math.min(sim.lastAPin, f.tNow - 0.3); f.annot.push({ t: f.tNow, txt: 'AV node blocked: all impulses via the pathway', row: 1 }); f.status = msg; });
       later(f, at + dur, () => { sim.setParams(Object.assign({}, cur, { rhythm: 'vf', pathology: 'wpw' }), f.tNow); f.annot.push({ t: f.tNow, txt: 'Degenerates into VF', row: 0 });
         f.status = '<b>Ventricular fibrillation.</b> The ventricles were driven so fast down the accessory pathway that organised activation broke down. Cardiac arrest: defibrillate now.'; });
-      later(f, at + dur + 4.2, () => { sim.setParams(Object.assign({}, cur, { rhythm: 'sinus', rate: 78, pathology: 'wpw' }), f.tNow); f.annot.push({ t: f.tNow, txt: 'Defibrillation (unsynchronised)', row: 1 });
+      later(f, at + dur + 4.2, () => { sim.setParams(Object.assign({}, cur, { rhythm: 'sinus', rate: 78, pathology: 'wpw', pr: 200, apERP: 280, avnERP: 260, vERP: 260 }), f.tNow); sim.lastAPin = f.tNow - 1; f.annot.push({ t: f.tNow, txt: 'Defibrillation (unsynchronised)', row: 1 });
         f.status = '<b>Defibrillated back to sinus rhythm with pre-excitation</b> (short PR, delta wave). ' + after + ' Refer for ablation of the pathway. Press <b>New strip</b> to start again.'; });
       f.busy = at + dur + 5; return;
     }
@@ -2073,7 +2073,7 @@ function makeExam(){
       <p class="sr" aria-live="polite" id="ex-say"></p>
       <div class="ex-nav"><button type="button" class="btn ex-prev"${qi ? '' : ' disabled'}>← Previous</button><button type="button" class="btn primary ex-next"${done ? '' : ' hidden'}>${qi + 1 < n ? 'Next question →' : 'See my results →'}</button></div>`;
     const card = $('.exq', wrap);
-    if (q.f){ const w = makeFig(figSpec(q.f, q)); $('.qfig', card).appendChild(w.el); liveFig = w.f; w.el.querySelectorAll('.lad, .ladhelp').forEach(x => { (x.classList.contains('lad') ? x.parentElement : x).hidden = true; }); if (wrap.isConnected) w.init(); else requestAnimationFrame(w.init); }
+    if (q.f){ const w = makeFig(figSpec(q.f, q)); $('.qfig', card).appendChild(w.el); w.el.insertAdjacentHTML('beforeend', '<p class="sr" aria-live="polite"></p>'); w.el.addEventListener('click', (ev) => { const b = ev.target.closest('.acts .ab button'); if (b) w.el.lastElementChild.textContent = b.textContent.replace(/^\W+/, '') + ': watch the strip. Use Pause to freeze it.'; }); liveFig = w.f; w.el.querySelectorAll('.lad, .ladhelp').forEach(x => { (x.classList.contains('lad') ? x.parentElement : x).hidden = true; }); if (wrap.isConnected) w.init(); else requestAnimationFrame(w.init); }
     const mark = (b, txt, cls, sym) => { b.classList.add(cls); b.insertAdjacentHTML('afterbegin', `<span class="mk" aria-hidden="true">${sym}</span><span class="sr">${txt}: </span>`); };
     const reveal = (i, fc) => {
       card.classList.add('answered');

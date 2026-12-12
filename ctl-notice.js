@@ -72,7 +72,7 @@
 
   function pageName() {
     var t = (doc.title || '').trim();
-    return t || location.pathname.split('/').filter(Boolean).pop() || 'Home page';
+    return (t || location.pathname.split('/').filter(Boolean).pop() || 'Home page') + (window.ctlReportExtra ? ' ' + window.ctlReportExtra : '');
   }
 
   function details() {
@@ -117,6 +117,8 @@
       .replace(/\{page\}/g, encodeURIComponent(pageName()))
       .replace(/\{details\}/g, encodeURIComponent(details()));
   }
+
+  window.ctlReportHref = function (extra) { var o = window.ctlReportExtra; window.ctlReportExtra = extra; try { return reportHref(); } finally { window.ctlReportExtra = o; } };
 
   // Keep the button clear of bars fixed to the bottom of the screen (e.g. Ticker Talks controls).
   function placeButton(btn) {

@@ -24,7 +24,7 @@
   --font-body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-head:"IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
   --font-mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --r:10px; --on-accent:#fff; --ctl-line:#8a99a4; color-scheme:light;
+  --r:10px; --on-accent:#fff; --ctl-line:#758592; color-scheme:light;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg:#0f1418; --surface:#161d22; --surface-2:#1b242a; --line:#2a353d; --fg:#e4eaee; --muted:#93a3ad;
@@ -128,7 +128,7 @@ body.trk-bed .rail a.hasbed .n::after{ content:'●'; color:var(--ok); font-size
 .ctrl output{ font-family:var(--font-mono); color:var(--accent); font-size:12.5px; }
 .ctrl input{ width:100%; accent-color:var(--accent); margin:2px 0; }
 .paper-wrap{ overflow-x:auto; background:var(--paper); margin-top:10px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
-.paper-wrap canvas{ display:block; cursor:crosshair; touch-action:pan-x pan-y; }
+.paper-wrap canvas{ display:block; cursor:crosshair; touch-action:pan-x pan-y pinch-zoom; }
 .fig-foot{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:8px 14px; font-size:12.5px; color:var(--muted); }
 .fig-foot button, .btn{ font:inherit; font-size:13px; font-weight:500; padding:6px 12px; border-radius:8px; border:1px solid var(--ctl-line); background:var(--surface); color:var(--fg); cursor:pointer; }
 .fig-foot button:hover, .btn:hover{ border-color:var(--muted); }
@@ -360,6 +360,24 @@ details.deeper > summary{ cursor:pointer; font-family:var(--font-head); font-wei
 .ex-review{ padding-left:0; list-style:none; font-size:14px; }
 .ex-review li{ border-bottom:1px solid var(--line); padding:6px 0; }
 .ex-review summary{ cursor:pointer; } .ex-review .mk{ font-weight:700; } .ex-review li.ok .mk{ color:var(--ok); } .ex-review li.no .mk{ color:var(--accent); }
+.exam .ex-qh{ font:inherit; font-size:14px; font-weight:600; margin:0; padding:0; border:0; }
+.ex-end.armed{ border-color:var(--accent); color:var(--accent); }
+.ex-tag{ font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; margin-left:6px; }
+.ex-exp li.ok .ex-tag, .ex-exp li.ok .mk{ color:var(--ok); } .ex-exp li.no .ex-tag, .ex-exp li.no .mk{ color:var(--accent); }
+.exq .choices button.picked{ border-color:var(--fg); box-shadow:inset 0 0 0 1px var(--fg); }
+.ex-learn{ margin:4px 0 10px; color:var(--muted); }
+.chapter .ex-setup h3{ margin-top:0; padding-top:0; border-top:0; }
+.chapter .ex-exp, .chapter .ex-review{ padding-left:0; } .chapter .ex-exp li{ max-width:none; }
+.exq .choices, .ex-nav{ margin-right:56px; }
+body:has(.exam) .totop{ display:none; }
+.fig.big .paper-wrap{ background:linear-gradient(to left, rgba(0,0,0,.14), transparent 18px) right/18px 100% no-repeat local, var(--paper); }
+@media (max-width:640px){
+  .exq{ padding:12px 0; border-inline:0; border-radius:0; margin-inline:-16px; }
+  .exq .stem, .exq .choices, .exq .ex-why{ padding-inline:12px; }
+  .exq .qfig .fig{ border-inline:0; border-radius:0; }
+  .exq .choices{ margin-right:0; } .ex-nav{ margin-inline:0 52px; }
+}
+@media (pointer:coarse){ .exq .choices button, .ex-nav .btn, .ex-end, .exq .fig-foot button, .exq .acts .ab button, .exq .mon-bar select, .exq .mon-bar button, .exq .opts button, .ex-pill{ min-height:44px; } .exq .choices{ gap:8px; } }
 /* quiz */
 .quiz{ margin-top:28px; border-top:1px solid var(--line); padding-top:6px; }
 .q{ border:1px solid var(--line); border-radius:var(--r); padding:14px 16px; margin:12px 0; background:var(--surface-2); }
@@ -512,8 +530,8 @@ function drawFig(f){
   const sp = f.speed || 25, gain = f.gain || 10;
   // On phones a standard 4-column 12-lead is too wide to read, so it is stacked: limb leads (first 5 s) above
   // chest leads (next 5 s), then the rhythm strip in two halves. Same time scale, half the width.
-  const compact = is12 && wrap.clientWidth < 560 && !f.rateDemo && !f.qtZoom && !f.lead15 && !f.opt.extra && !(f.ladder && !f.live);
-  const W = compact ? wrap.clientWidth : Math.max(is12 ? 780 : 680, wrap.clientWidth);
+  const compact = !f.big && is12 && wrap.clientWidth < 560 && !f.rateDemo && !f.qtZoom && !f.lead15 && !f.opt.extra && !(f.ladder && !f.live);
+  const W = f.big ? Math.max(1100, wrap.clientWidth) : compact ? wrap.clientWidth : Math.max(is12 ? (f.lead15 || f.opt.extra || f.qtZoom ? 780 : 560) : 680, wrap.clientWidth);
   const secs = f.secs || 250/sp, colDur = secs/4, half = secs/2, MMW = X0MM + (compact ? half : secs)*sp + 4;
   const pxmm = W / MMW;
   const grid = f.lead15 ? GRID15 : GRID;
@@ -1126,7 +1144,7 @@ function makeFig(spec){
     (spec.qtZoom ? `<div class="mon-bar" style="background:var(--surface-2);color:var(--fg)"><b>Enlarged beat</b><label>From lead <select class="zl"><option>II</option><option>V5</option></select></label></div><div class="paper-wrap" style="margin-top:0"><canvas class="zoom" role="img" aria-label="Enlarged beat showing how the QT is measured"></canvas></div><div class="qtcalc caption" style="border-top:0"></div>` : '') +
     (spec.closeup ? `<div class="mon-bar" style="background:var(--surface-2);color:var(--fg)"><b>${spec.closeTitle || (spec.closeup === 'lvh' ? 'Close-up of the leads used in the voltage criteria (1 small square = 1 mm = 0.1 mV)' : 'P waves close up (enlarged; each small square is 1 mm and 40 ms)')}</b></div><div class="paper-wrap" style="margin-top:0;overflow-x:auto"><canvas class="close" role="img" aria-label="Close-up of the measured leads"></canvas></div><div class="crit caption" style="border-top:0"></div>` : '') +
     `<div class="meas" hidden></div><div class="answer" hidden></div>` +
-    `<div class="fig-foot"><button type="button" class="rev">Show measurements</button><button type="button" class="new">New strip</button>${spec.mystery ? '<button type="button" class="ans primary btn">Reveal diagnosis</button>' : ''}<span class="cal" role="status">Tap or click the tracing twice to measure an interval.</span><span class="hlkey"></span></div>` +
+    `<div class="fig-foot"><button type="button" class="rev"${spec.exam && !spec.meas ? ' hidden' : ''}>Show measurements</button>${spec.exam ? `<button type="button" class="big" aria-pressed="false">Enlarge tracing</button>` : '<button type="button" class="new">New strip</button>'}${spec.mystery ? '<button type="button" class="ans primary btn">Reveal diagnosis</button>' : ''}<span class="cal" role="status">Tap or click the tracing twice to measure an interval.</span><span class="hlkey"></span></div>` +
     `<div class="caption" hidden></div>`;
   f.cv = $('canvas', el);
   const lad = $('.lad', el); lad.checked = f.ladder;
@@ -1139,7 +1157,8 @@ function makeFig(spec){
   el.querySelectorAll('.opts button[data-i]').forEach(b => b.addEventListener('click', () => select(+b.dataset.i)));
   if (spec.matrix){ f.mv = spec.matrix.map(() => 0); el.querySelectorAll('.opts button[data-g]').forEach(b => b.addEventListener('click', () => { f.mv[+b.dataset.g] = +b.dataset.v; select(f.mv.reduce((acc, v, g) => acc*spec.matrix[g][1].length + v, 0)); })); }
   $('.rev', el).addEventListener('click', () => { const m = $('.meas', el); m.hidden = !m.hidden; $('.rev', el).textContent = m.hidden ? 'Show measurements' : 'Hide measurements'; fillMeas(); });
-  $('.new', el).addEventListener('click', () => { if (spec.mystery){ spec.mystery(f); return; } f.seed++; rebuild(); });
+  if ($('.new', el)) $('.new', el).addEventListener('click', () => { if (spec.mystery){ spec.mystery(f); return; } f.seed++; rebuild(); });
+  if ($('.big', el)) $('.big', el).addEventListener('click', (e) => { f.big = !f.big; e.target.setAttribute('aria-pressed', String(f.big)); e.target.textContent = f.big ? 'Fit to screen' : 'Enlarge tracing'; el.classList.toggle('big', f.big); drawFig(f); if (f.big) $('.paper-wrap', el).scrollLeft = 0; });
   if (spec.mystery) $('.ans', el).addEventListener('click', () => { const a = $('.answer', el); a.hidden = false; a.innerHTML = f.opt.answer; });
   f.cv.addEventListener('click', (ev) => {
     const r = f.cv.getBoundingClientRect(), G = f.geom; let t = ((ev.clientX - r.left)/G.pxmm - X0MM)/(f.speed || 25);
@@ -1212,7 +1231,7 @@ function makeFig(spec){
     buildCtrls(); rebuild();
     if (spec.live){
       const acts = f.opt.acts || spec.acts || [], ab = $('.acts', el);
-      ab.hidden = !acts.length; $('.ab', ab).innerHTML = acts.map((k) => `<button type="button" data-act="${k}">${ACTS[k].label}</button>`).join(' ');
+      ab.hidden = !acts.length; $('.ab', ab).innerHTML = acts.map((k) => `<button type="button" data-act="${k}">${(spec.actLabels && spec.actLabels[k]) || ACTS[k].label}</button>`).join(' ');
       ab.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => { if (!f.playing){ f.playing = true; $('.play', el).textContent = 'Pause'; } ACTS[b.dataset.act].fn(f); }));
     }
     if (spec.onSelect) spec.onSelect(f, i);
@@ -1375,7 +1394,7 @@ function qrsLoop(m, tech){
 }
 function later(f, at, fn){ f.events.push({ at, fn }); }
 function drawAnnot(g, f, X, t0, t1, H){
-  if (!f.annot || !f.annot.length) return;
+  if (!f.annot || !f.annot.length || f.hideAnnot) return;
   const now = f.tNow, col = css('--mon-ap'), W = X(t1);
   g.save(); g.font = `600 11px ${css('--font-mono')}`; g.textBaseline = 'alphabetic';
   for (const a of f.annot){
@@ -1458,8 +1477,12 @@ function intervene(f, kind){
     msg = '<b>Sinus tachycardia slows and the AV node may briefly block</b>, then the rate creeps back up. The rhythm was never a circuit, so nothing is terminated.';
     after = 'Effect gone; the sinus rate is back where it was. Look for the cause (pain, fever, bleeding, sepsis, PE).';
   } else {
+    // ventricular tachycardia: the node blocks (no capture or fusion beats get through) but the ventricular circuit runs on
+    const blk = Object.assign({}, cur, { avnERP: 2500 });
+    later(f, at, () => { sim.setParams(blk, f.tNow); f.annot.push({ t: f.tNow, txt: A ? 'Drug reaches AV node' : 'Vagal effect', row: 1 }); });
+    later(f, at + 4, () => { sim.setParams(cur, f.tNow); });
     later(f, at, () => { f.status = '<b>No effect.</b> The circuit is in the ventricle, so blocking the AV node does not touch it. (A few idiopathic outflow-tract VTs do respond to adenosine; most VT does not.)'; });
-    f.busy = at + 1; return;
+    f.busy = at + 4.5; return;
   }
   later(f, at, () => { sim.setParams(eff, f.tNow); f.annot.push({ t: f.tNow, txt: A ? 'Drug reaches AV node' : 'Vagal effect', row: 1 }); f.status = msg; });
   later(f, at + dur, () => { sim.setParams(rest, f.tNow); f.status = after; });
@@ -1477,7 +1500,8 @@ function icdRun(f, kind){
     later(f, t + 3.2, () => {
       f.annot.push({ t: f.tNow, txt: `Detected → ATP, 8 beats at ${Math.round(atpCl*1000)} ms`, row: 1 });
       f.status = `<b>Anti-tachycardia pacing (ATP):</b> a painless burst of 8 paced beats slightly faster than the VT (88% of its cycle length, ${Math.round(atpCl*1000)} ms). The paced wavefronts enter the re-entry circuit and collide with it.`;
-      sim.setParams(Object.assign({}, base, { rhythm: 'vt', vrate: 182, pmMode: 'VOO', pmLR: Math.round(60/atpCl), pmSite: 'rva' }), f.tNow);
+      // the burst captures from the first spike and takes over the circuit, so the VT source is silenced while it runs
+      sim.setParams(Object.assign({}, base, { rhythm: 'asystole', pmMode: 'VOO', pmLR: Math.round(60/atpCl), pmSite: 'rva' }), f.tNow);
       let n = 0;
       f.onV = (f, s, v) => { if (v.kind !== 'vpace' || ++n < 8) return; f.onV = null; s.setParams(base, v.t + 0.001); s.nextA = v.t + 0.55;
         later(f, v.t, () => { f.annot.push({ t: v.t + 0.2, txt: 'VT terminated', row: 0 }); f.status = '<b>VT terminated without a shock.</b> ATP stops most slower VTs (about 70–90%). If it fails, the ICD tries again or charges for a shock.'; }); };
@@ -1525,7 +1549,7 @@ function drawTele(f){
   g.strokeStyle = css('--mon-trace'); g.lineWidth = 1.8; g.lineJoin = 'round'; g.shadowBlur = 0;
   g.beginPath(); pts.forEach(([t, v], i) => { const x = X(t), y = yb - v*gain; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); g.shadowBlur = 0;
   const last = pts[pts.length-1]; if (last){ g.fillStyle = css('--mon-trace'); g.beginPath(); g.arc(X(last[0]), yb - last[1]*gain, 3, 0, 7); g.fill(); }
-  g.font = `600 12px ${css('--font-mono')}`; g.fillStyle = css('--mon-text'); g.fillText(f.teleLead + '   25 mm/s   10 mm/mV   monitor view', 10, 18);
+  g.font = `600 12px ${css('--font-mono')}`; g.fillStyle = css('--mon-text'); g.fillText(f.teleLead + '   25 mm/s   10 mm/mV' + (W >= 420 ? '   monitor view' : ''), 10, 18);
   drawAnnot(g, f, X, t0, t1, H);
   const stEl = $('.acts .st', f.el); if (stEl && stEl.dataset.h !== f.status){ stEl.innerHTML = f.status; stEl.dataset.h = f.status; }
   if (LH){
@@ -1983,101 +2007,132 @@ function makeQuiz(items, chId, inits){
 const EXAM_LV = { 1: 'Easy', 2: 'Medium', 3: 'Hard' };
 function makeExam(){
   const BANK = window.EXAM_BANK || [];
+  const BV = 2; // bank version: saved exams from an older bank are discarded
+  const TRK = { stu: 'Student', res: 'Resident', bed: 'Cath lab / CCU' };
   const wrap = document.createElement('section'); wrap.className = 'exam'; wrap.setAttribute('aria-label', 'Exam');
-  let cur = null, liveFig = null;
+  let cur = null, liveFig = null, reviewOnly = false;
   const save = () => store.set('ecgb-exam', cur);
+  const rm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const chLink = (id) => { const i = CH.findIndex(c => c.id === id); return i < 0 ? '' : `<a href="#${id}">Chapter ${i + 1}: ${CH[i].t}</a>`; };
+  const strip = (s) => s.replace(/^Correct\.\s*/, '');
+  const inTrack = (q, t) => !t || !q.tr || q.tr.includes(t);
   const dropFig = () => { if (!liveFig) return; const k = FIGS.indexOf(liveFig); if (k >= 0) FIGS.splice(k, 1); if (liveFig.io) liveFig.io.disconnect(); liveFig = null; };
-  const figSpec = (f) => {
-    const { type, live, acts, paperCtrls, opts, title, seed, ...one } = f;
+  const figSpec = (f, q) => {
+    const { type, live, acts, actLabels, paperCtrls, opts, title, seed, hideAnnot, ...one } = f;
     const o = opts || [Object.assign({ label: 'Tracing' }, one)];
-    return { type: type || '12', title: title || (type === 'strip' ? 'Rhythm strip' : '12-lead ECG'), live: !!live, acts, paperCtrls, ladder: false, hideOpts: o.length < 2, opts: o, seed: seed || 7 };
+    const pp = o[0].paper || [25, 10];
+    return { type: type || '12', title: title || (type === 'strip' ? 'Rhythm strip' : '12-lead ECG'), live: !!live, acts, actLabels, paperCtrls, ladder: false, hideOpts: o.length < 2, opts: o,
+      seed: seed || 7, speed: pp[0], gain: pp[1], exam: true, meas: !!q.meas, hideAnnot: !!f.hideAnnot,
+      onSelect: o.some(x => x.paper) ? (fg) => { const [sp, gn] = fg.opt.paper || [25, 10]; if (fg.speed !== sp || fg.gain !== gn){ fg.speed = sp; fg.gain = gn; fg.rebuild(); } } : null };
   };
+  // pick n items from the pool, never two from the same enemy group
+  const draw = (pool, n) => { const used = new Set(), out = []; for (const i of shuffle(pool.slice())){ const g = BANK[i].g; if (g && used.has(g)) continue; if (g) used.add(g); out.push(i); if (out.length >= n) break; } return out; };
   function setup(){
-    dropFig();
-    const last = store.get('ecgb-exam-last', null);
-    const cnt = (ds) => BANK.filter(q => ds.includes(q.d)).length;
-    wrap.innerHTML = `<div class="ex-setup"><h3>Set up your exam</h3>
-      <fieldset><legend>How many questions?</legend><div class="ex-row">${[10, 20, 40, 100].map((n, i) => `<label class="ex-pill"><input type="radio" name="exn" value="${n}"${i === 1 ? ' checked' : ''}> ${n === 100 ? 'All' : n}</label>`).join('')}</div></fieldset>
-      <fieldset><legend>Difficulty</legend><div class="ex-row">${[1, 2, 3].map(d => `<label class="ex-pill"><input type="checkbox" name="exd" value="${d}" checked> ${EXAM_LV[d]} <span class="ex-c">${cnt([d])}</span></label>`).join('')}</div></fieldset>
+    dropFig(); reviewOnly = false;
+    const last = store.get('ecgb-exam-last', null), trk = state.track;
+    wrap.innerHTML = `<div class="ex-setup"><h3 tabindex="-1">Set up your exam</h3>
+      <fieldset><legend>Questions for</legend><div class="ex-row"><label class="ex-pill"><input type="radio" name="ext" value="${trk}" checked> ${TRK[trk]} track</label><label class="ex-pill"><input type="radio" name="ext" value=""> All tracks</label></div></fieldset>
+      <fieldset><legend>How many questions?</legend><div class="ex-row">${[10, 20, 40, 0].map((n, i) => `<label class="ex-pill"><input type="radio" name="exn" value="${n}"${i === 1 ? ' checked' : ''}> ${n || 'All'}</label>`).join('')}</div></fieldset>
+      <fieldset><legend>Difficulty</legend><div class="ex-row">${[1, 2, 3].map(d => `<label class="ex-pill"><input type="checkbox" name="exd" value="${d}" checked> ${EXAM_LV[d]} <span class="ex-c" data-d="${d}"></span></label>`).join('')}</div></fieldset>
       <fieldset><legend>Options</legend><div class="ex-row"><label class="ex-pill"><input type="checkbox" name="exi"> Only questions with an ECG or strip</label><label class="ex-pill"><input type="checkbox" name="exa"> Only questions you act on</label></div></fieldset>
+      <fieldset><legend>Show the answers</legend><div class="ex-row"><label class="ex-pill"><input type="radio" name="exf" value="now" checked> After each question</label><label class="ex-pill"><input type="radio" name="exf" value="end"> At the end (exam conditions)</label></div></fieldset>
       <p class="ex-avail" role="status"></p>
       <button type="button" class="btn primary ex-go">Start exam</button>
-      ${last ? `<p class="ex-last">Last exam: <b>${last.ok} / ${last.n}</b> (${last.pct}%) on ${last.date}.</p>` : ''}</div>`;
+      ${last ? `<p class="ex-last">Last exam: <b>${last.ok} / ${last.n}</b> (${last.pct}%) on ${last.date}.${last.ids && last.v === BV ? ' <button type="button" class="btn ex-again">Review last exam</button>' : ''}</p>` : ''}</div>`;
     const pick = () => {
-      const ds = [...wrap.querySelectorAll('[name=exd]:checked')].map(x => +x.value), fo = $('[name=exi]', wrap).checked, ao = $('[name=exa]', wrap).checked;
-      const pool = BANK.map((q, i) => i).filter(i => ds.includes(BANK[i].d) && (!fo || BANK[i].f) && (!ao || BANK[i].x));
-      const n = Math.min(+$('[name=exn]:checked', wrap).value, pool.length);
-      $('.ex-avail', wrap).textContent = pool.length ? `${n} question${n === 1 ? '' : 's'} from ${pool.length} that match.` : 'No questions match: tick at least one difficulty.';
+      const t = $('[name=ext]:checked', wrap).value, ds = [...wrap.querySelectorAll('[name=exd]:checked')].map(x => +x.value), fo = $('[name=exi]', wrap).checked, ao = $('[name=exa]', wrap).checked;
+      wrap.querySelectorAll('.ex-c[data-d]').forEach(s => { s.textContent = BANK.filter(q => q.d === +s.dataset.d && inTrack(q, t)).length; });
+      const pool = BANK.map((q, i) => i).filter(i => ds.includes(BANK[i].d) && inTrack(BANK[i], t) && (!fo || BANK[i].f) && (!ao || BANK[i].x));
+      const groups = new Set(pool.map(i => BANK[i].g).filter(Boolean)), distinct = pool.filter(i => !BANK[i].g).length + groups.size;
+      const want = +$('[name=exn]:checked', wrap).value || distinct, n = Math.min(want, distinct);
+      $('.ex-avail', wrap).textContent = pool.length ? `${n} question${n === 1 ? '' : 's'} from ${pool.length} that match.${distinct < pool.length ? ' Closely related questions are never set together.' : ''}` : 'No questions match: tick at least one difficulty.';
       $('.ex-go', wrap).disabled = !pool.length;
       return { pool, n };
     };
     wrap.querySelectorAll('input').forEach(x => x.addEventListener('change', pick)); pick();
     $('.ex-go', wrap).addEventListener('click', () => {
       const { pool, n } = pick(); if (!n) return;
-      const ids = shuffle(pool.slice()).slice(0, n);
-      cur = { ids, ord: ids.map(i => shuffle(BANK[i].c.map((_, k) => k))), ans: {}, pos: 0 };
+      const ids = draw(pool, n);
+      cur = { v: BV, ids, ord: ids.map(i => shuffle(BANK[i].c.map((_, k) => k))), ans: {}, pos: 0, fb: $('[name=exf]:checked', wrap).value, trk: $('[name=ext]:checked', wrap).value };
       save(); question(true);
     });
+    const ag = $('.ex-again', wrap); if (ag) ag.addEventListener('click', () => { cur = { v: BV, ids: last.ids, ord: last.ord, ans: last.ans, pos: 0, fb: 'now', trk: last.trk }; reviewOnly = true; results(); });
   }
   function question(focus){
     dropFig();
-    const n = cur.ids.length, qi = cur.pos, q = BANK[cur.ids[qi]], ord = cur.ord[qi], done = cur.ans[qi] !== undefined;
-    const okSoFar = Object.entries(cur.ans).filter(([k, v]) => v === BANK[cur.ids[k]].a).length, answered = Object.keys(cur.ans).length;
-    wrap.innerHTML = `<div class="ex-bar"><span>Question <b>${qi + 1}</b> of ${n}</span><span class="ex-lv ex-d${q.d}">${EXAM_LV[q.d]}</span>${q.x ? '<span class="ex-lv ex-act">Act on the tracing</span>' : ''}<span class="ex-sc">${answered ? `Score so far ${okSoFar} / ${answered}` : ''}</span><button type="button" class="qreset ex-end">End exam</button></div>
-      <div class="ex-prog" aria-hidden="true"><span style="width:${(qi/n*100).toFixed(1)}%"></span></div>
-      <div class="q exq"><p class="stem">${q.s}</p><div class="qfig"></div>
-      <div class="choices" role="group" aria-label="Answers">${ord.map(i => `<button type="button" data-i="${i}">${q.c[i]}</button>`).join('')}</div>
-      <div class="ex-why" hidden tabindex="-1"></div></div>
+    const n = cur.ids.length, qi = cur.pos, q = BANK[cur.ids[qi]], ord = cur.ord[qi], done = cur.ans[qi] !== undefined, atEnd = cur.fb === 'end';
+    const answered = Object.keys(cur.ans).length, okSoFar = Object.entries(cur.ans).filter(([k, v]) => v === BANK[cur.ids[k]].a).length;
+    const score = () => atEnd ? `${answered} answered` : answered ? `Score so far ${okSoFar} / ${answered}` : '';
+    wrap.innerHTML = `<div class="ex-bar"><h3 class="ex-qh" tabindex="-1">Question ${qi + 1} of ${n}</h3><span class="ex-lv ex-d${q.d}">${EXAM_LV[q.d]}</span>${q.x ? '<span class="ex-lv ex-act">Act on the tracing</span>' : ''}<span class="ex-sc">${score()}</span><button type="button" class="btn ex-end">End exam</button></div>
+      <div class="ex-prog" role="progressbar" aria-label="Questions answered" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${answered}"><span style="width:${(answered/n*100).toFixed(1)}%"></span></div>
+      <div class="q exq"><p class="stem" id="ex-stem">${q.s}</p><div class="qfig"></div>
+      <div class="choices" role="group" aria-labelledby="ex-stem">${ord.map(i => `<button type="button" data-i="${i}">${q.c[i]}</button>`).join('')}</div>
+      <div class="ex-why" hidden tabindex="-1" role="region" aria-labelledby="ex-res"></div></div>
+      <p class="sr" aria-live="polite" id="ex-say"></p>
       <div class="ex-nav"><button type="button" class="btn ex-prev"${qi ? '' : ' disabled'}>← Previous</button><button type="button" class="btn primary ex-next"${done ? '' : ' hidden'}>${qi + 1 < n ? 'Next question →' : 'See my results →'}</button></div>`;
     const card = $('.exq', wrap);
-    if (q.f){ const w = makeFig(figSpec(q.f)); $('.qfig', card).appendChild(w.el); liveFig = w.f; w.el.querySelectorAll('.lad, .ladhelp').forEach(x => { (x.classList.contains('lad') ? x.parentElement : x).hidden = true; }); if (wrap.isConnected) w.init(); else requestAnimationFrame(w.init); }
+    if (q.f){ const w = makeFig(figSpec(q.f, q)); $('.qfig', card).appendChild(w.el); liveFig = w.f; w.el.querySelectorAll('.lad, .ladhelp').forEach(x => { (x.classList.contains('lad') ? x.parentElement : x).hidden = true; }); if (wrap.isConnected) w.init(); else requestAnimationFrame(w.init); }
+    const mark = (b, txt, cls, sym) => { b.classList.add(cls); b.insertAdjacentHTML('afterbegin', `<span class="mk" aria-hidden="true">${sym}</span><span class="sr">${txt}: </span>`); };
     const reveal = (i, fc) => {
       card.classList.add('answered');
+      if (liveFig){ liveFig.hideAnnot = false; const m = $('.rev', liveFig.el); if (m) m.hidden = false; }
       card.querySelectorAll('.choices button').forEach(b => { const j = +b.dataset.i; b.classList.add('locked'); b.setAttribute('aria-disabled', 'true');
-        if (j === q.a){ b.classList.add('right'); b.insertAdjacentHTML('afterbegin', '<span class="mk" aria-hidden="true">✓</span><span class="sr">Correct answer: </span>'); }
-        if (j === i && i !== q.a){ b.classList.add('wrong'); b.insertAdjacentHTML('afterbegin', '<span class="mk" aria-hidden="true">✗</span><span class="sr">Your answer: </span>'); } });
-      const why = $('.ex-why', card); why.hidden = false;
-      why.innerHTML = `<p class="ex-res ${i === q.a ? 'ok' : 'no'}"><b>${i === q.a ? 'Correct.' : 'Not quite.'}</b></p>
-        <ol class="ex-exp">${ord.map(j => `<li class="${j === q.a ? 'ok' : j === i ? 'no' : ''}"><b>${q.c[j]}</b><span>${q.e[j].replace(/^Correct\.\s*/, '')}</span></li>`).join('')}</ol>
-        <div class="key"><b>Key point</b>${q.k}</div><p class="ex-rev">Revise: ${chLink(q.t)}</p>`;
+        if (atEnd){ if (j === i) mark(b, 'Your answer', 'picked', '●'); return; }
+        if (j === q.a) mark(b, j === i ? 'Your answer, correct' : 'Correct answer', 'right', '✓');
+        if (j === i && i !== q.a) mark(b, 'Your answer', 'wrong', '✗'); });
+      const why = $('.ex-why', card);
+      if (atEnd){ why.hidden = true; $('#ex-say', wrap).textContent = 'Answer saved.'; }
+      else {
+        why.hidden = false;
+        why.innerHTML = `<p class="ex-res ${i === q.a ? 'ok' : 'no'}" id="ex-res"><b>${i === q.a ? 'Correct.' : 'Not quite.'}</b>${i === q.a ? '' : ` <span class="sr">The answer is ${q.c[q.a]}.</span>`}</p>
+          <ol class="ex-exp">${ord.map(j => `<li class="${j === q.a ? 'ok' : j === i ? 'no' : ''}"><b>${j === q.a ? '<span class="mk" aria-hidden="true">✓</span> ' : j === i ? '<span class="mk" aria-hidden="true">✗</span> ' : ''}${q.c[j]}${j === q.a ? ' <span class="ex-tag">Correct answer</span>' : j === i ? ' <span class="ex-tag">Your answer</span>' : ''}</b><span>${strip(q.e[j])}</span></li>`).join('')}</ol>
+          <div class="key"><b>Key point</b>${q.k}</div><p class="ex-rev">Revise: ${chLink(q.t)}${window.ctlReportHref ? ` · <a class="ex-report" target="_blank" rel="noopener" href="${ctlReportHref('[exam question ' + (cur.ids[qi] + 1) + ']')}">Report a problem with this question</a>` : ''}</p>`;
+        $('#ex-say', wrap).textContent = i === q.a ? 'Correct.' : `Not quite. The answer is ${q.c[q.a].replace(/<[^>]+>/g, '')}.`;
+      }
       $('.ex-next', wrap).hidden = false;
-      if (fc) why.focus({ preventScroll: true });
-      if (fc) why.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      if (fc && !atEnd){ why.focus({ preventScroll: true }); why.scrollIntoView({ behavior: rm() ? 'auto' : 'smooth', block: 'nearest' }); }
+      else if (fc) $('.ex-next', wrap).focus();
     };
     card.querySelectorAll('.choices button').forEach(b => b.addEventListener('click', () => {
       if (b.classList.contains('locked')) return;
       cur.ans[qi] = +b.dataset.i; save(); reveal(+b.dataset.i, true);
       const a2 = Object.keys(cur.ans).length, ok2 = Object.entries(cur.ans).filter(([k, v]) => v === BANK[cur.ids[k]].a).length;
-      $('.ex-sc', wrap).textContent = `Score so far ${ok2} / ${a2}`;
+      $('.ex-sc', wrap).textContent = atEnd ? `${a2} answered` : `Score so far ${ok2} / ${a2}`;
+      const pg = $('.ex-prog', wrap); pg.setAttribute('aria-valuenow', a2); $('span', pg).style.width = (a2/n*100).toFixed(1) + '%';
     }));
     if (done) reveal(cur.ans[qi], false);
     $('.ex-prev', wrap).addEventListener('click', () => { cur.pos--; save(); question(true); });
     $('.ex-next', wrap).addEventListener('click', () => { if (cur.pos + 1 < n){ cur.pos++; save(); question(true); } else results(); });
-    $('.ex-end', wrap).addEventListener('click', results);
-    if (focus){ const top = wrap.getBoundingClientRect().top; if (top < 0 || top > innerHeight*0.6) wrap.scrollIntoView({ block: 'start' }); }
+    const end = $('.ex-end', wrap); let armed = 0;
+    end.addEventListener('click', () => {
+      const left = n - Object.keys(cur.ans).length;
+      if (!left || Date.now() - armed < 5000){ results(); return; }
+      armed = Date.now(); end.textContent = `End now? ${left} unanswered`; end.classList.add('armed');
+      setTimeout(() => { if (end.isConnected){ end.textContent = 'End exam'; end.classList.remove('armed'); } }, 5000);
+    });
+    if (focus){ $('.ex-qh', wrap).focus({ preventScroll: true }); const top = wrap.getBoundingClientRect().top; if (top < 0 || top > innerHeight*0.6) wrap.scrollIntoView({ block: 'start' }); }
   }
   function results(){
     dropFig();
     const rows = cur.ids.map((id, k) => ({ q: BANK[id], k, a: cur.ans[k] })).filter(r => r.a !== undefined);
     const ok = rows.filter(r => r.a === r.q.a).length, n = rows.length, pct = n ? Math.round(ok/n*100) : 0;
-    if (n) store.set('ecgb-exam-last', { ok, n, pct, date: new Date().toLocaleDateString() });
+    if (n && !reviewOnly) store.set('ecgb-exam-last', { v: BV, ok, n, pct, date: new Date().toLocaleDateString(), ids: cur.ids, ord: cur.ord, ans: cur.ans, trk: cur.trk });
     const byD = [1, 2, 3].map(d => { const r = rows.filter(x => x.q.d === d); return r.length ? `<div><span>${EXAM_LV[d]}</span><b>${r.filter(x => x.a === x.q.a).length} / ${r.length}</b></div>` : ''; }).join('');
-    const miss = {}; rows.filter(r => r.a !== r.q.a).forEach(r => { miss[r.q.t] = (miss[r.q.t] || 0) + 1; });
-    const weak = Object.entries(miss).sort((a, b) => b[1] - a[1]).map(([t, m]) => `<li>${chLink(t)} <span class="ex-c">${m} missed</span></li>`).join('');
-    wrap.innerHTML = `<div class="ex-setup"><h3>Your results</h3>
+    const miss = {}, tot = {}; rows.forEach(r => { tot[r.q.t] = (tot[r.q.t] || 0) + 1; if (r.a !== r.q.a) (miss[r.q.t] = miss[r.q.t] || []).push(r.q); });
+    const weak = Object.entries(miss).sort((a, b) => b[1].length - a[1].length).map(([t, qs]) => `<li>${chLink(t)} <span class="ex-c">${qs.length} missed of ${tot[t]}</span><ul class="ex-learn">${qs.map(q => `<li>${q.k}</li>`).join('')}</ul></li>`).join('');
+    wrap.innerHTML = `<div class="ex-setup"><h3 tabindex="-1">${reviewOnly ? 'Your last exam' : 'Your results'}</h3>
       ${n ? `<p class="ex-big"><b>${ok} / ${n}</b> correct (${pct}%)${n < cur.ids.length ? `, ${cur.ids.length - n} not answered` : ''}</p><div class="meas ex-byd">${byD}</div>` : '<p>No questions were answered.</p>'}
-      ${weak ? `<h4>Chapters to revise</h4><ul class="ex-weak">${weak}</ul>` : n ? '<p>Every answer correct. Well done.</p>' : ''}
+      ${weak ? `<h4>Chapters to revise, and what to learn</h4><ul class="ex-weak">${weak}</ul>` : n ? '<p>Every answer correct. Well done.</p>' : ''}
       <div class="ex-nav"><button type="button" class="btn primary ex-new">Start a new exam</button></div>
-      ${n ? `<h4>Review your answers</h4><ol class="ex-review">${rows.map(r => `<li class="${r.a === r.q.a ? 'ok' : 'no'}"><details><summary><span class="mk">${r.a === r.q.a ? '✓' : '✗'}</span> ${r.q.s}</summary>
-        <p>Your answer: <b>${r.q.c[r.a]}</b>${r.a === r.q.a ? '' : `<br>Correct answer: <b>${r.q.c[r.q.a]}</b>`}</p><p>${r.q.e[r.q.a]}</p>${r.a === r.q.a ? '' : `<p><i>Why not "${r.q.c[r.a]}":</i> ${r.q.e[r.a]}</p>`}<div class="key"><b>Key point</b>${r.q.k}</div><p class="ex-rev">Revise: ${chLink(r.q.t)}</p></details></li>`).join('')}</ol>` : ''}</div>`;
+      ${n ? `<h4>Review your answers</h4><ol class="ex-review">${rows.map(r => `<li class="${r.a === r.q.a ? 'ok' : 'no'}"><details><summary><span class="mk" aria-hidden="true">${r.a === r.q.a ? '✓' : '✗'}</span><span class="sr">${r.a === r.q.a ? 'Correct' : 'Wrong'}: </span> ${r.q.s}</summary>
+        <p>Your answer: <b>${r.q.c[r.a]}</b>${r.a === r.q.a ? '' : `<br>Correct answer: <b>${r.q.c[r.q.a]}</b>`}</p><p>${strip(r.q.e[r.q.a])}</p>${r.a === r.q.a ? '' : `<p><i>Why not "${r.q.c[r.a]}":</i> ${r.q.e[r.a]}</p>`}<div class="key"><b>Key point</b>${r.q.k}</div><p class="ex-rev">Revise: ${chLink(r.q.t)}</p></details></li>`).join('')}</ol>` : ''}</div>`;
     cur = null; save();
     $('.ex-new', wrap).addEventListener('click', setup);
-    wrap.scrollIntoView({ block: 'start' });
+    wrap.scrollIntoView({ block: 'start' }); $('h3', wrap).focus({ preventScroll: true });
   }
   cur = store.get('ecgb-exam', null);
-  if (cur && cur.ids && cur.ids.every(i => BANK[i])) question(false); else { cur = null; setup(); }
+  if (cur && cur.v === BV && cur.ids && cur.ids.every(i => BANK[i])) question(false); else { cur = null; setup(); }
   return wrap;
 }
 
@@ -2110,6 +2165,15 @@ signal = function(sim, t, li, opts){
     const W = [0.06, 0.13, 0.08, -0.09, -0.02, 0.1, 0.12, 0.26, 0.3, 0.24, 0.13, 0.06, 0.08, 0.05, 0.04, 0.03][li] || 0;
     y += p.lvad*W*(Math.sin(2*Math.PI*37*t) + 0.35*Math.sin(2*Math.PI*74*t + 0.8))*(0.85 + 0.15*Math.sin(2*Math.PI*0.4*t));
   }
+  return y;
+};
+/* pericardial effusion: low voltage (whole trace scaled) and electrical alternans (every other beat smaller as the heart swings) */
+const signalEff = signal;
+signal = function(sim, t, li, opts){
+  let y = signalEff(sim, t, li, opts);
+  const p = sim.p || {};
+  if (p.lowv) y *= p.lowv;
+  if (p.alternans){ const V = sim.ven; let i = V.length - 1; while (i >= 0 && V[i].t > t + 0.01) i--; if (i >= 0 && i % 2) y *= 1 - p.alternans; }
   return y;
 };
 /* rate-related ST depression in re-entrant SVT (with ST elevation in aVR), so a fast T wave does not read as ST elevation */

@@ -137,7 +137,7 @@ const PATHOLOGIES = {
     'ST elevation in I and aVL, ± V5–V6; can be subtle (small voltages in aVL).',
     'Reciprocal ST depression in III and aVF is often more obvious than the elevation.',
     'Shown here with lateral precordial (V5–V6) involvement. Isolated first-diagonal occlusion can instead give the "South African flag": STE in I, aVL and V2 with depression in III (not drawn here).']),
-  stemi_inf: stemi('Inferior STEMI (RCA)', [-0.25,0.95,-0.35], [
+  stemi_inf: stemi('Inferior STEMI (RCA)', [-0.36,0.92,-0.3], [
     'ST elevation II, III, aVF with STE III > II (vector points rightward, typical of RCA).',
     'Reciprocal ST depression in aVL (and I): aVL depression is a sensitive early sign.',
     'Look for bradycardia and AV block (AV nodal artery usually from RCA).',
@@ -149,7 +149,12 @@ const PATHOLOGIES = {
   stemi_post: stemi('Posterior STEMI (circumflex)', [0.12,0.1,-1], [
     'Horizontal ST depression V1–V3 with an upright terminal T wave: the mirror image of posterior STE. The upright T helps separate it from subendocardial ischaemia.',
     'Tall, broad R waves in V1–V2 (R/S > 1) when evolved: the mirror image of posterior Q waves.',
-    'ST elevation ≥ 0.5 mm in V7–V9 (≥ 1 mm in men < 40) confirms it (switch on the posterior leads).'], { extraLeads: true, antT: 1.1 }),
+    'ST elevation ≥ 0.5 mm in V7–V9 (≥ 1 mm in men < 40) confirms it (switch on the posterior leads).'], { extraLeads: true, antT: 1.1,
+    apply(c){ if (c.stage !== 'acute') return stemiApply(c, this.stDir, c.sev, c.stage, this.antT);
+      const d = this.stDir, a = (c.sev*0.1) / c.maxAbs(d, ['V1','V2','V3']);
+      c.add(PLAT(c.D - 0.004, c.tPeak - 0.04, 0.005, 0.03, a, d, 'st'));          // flat, horizontal ST depression in V1–V3 (the mirror of posterior ST elevation)
+      c.add(G(c.tPeak + 0.01, 0.06, 0.05, a*1.2, dir(0.05,0.05,1), 't'));          // then an upright T
+      c.add(G(0.5*c.D, 0.12*c.D, 0.12*c.D, 0.55, neg(d), 'q')); } }),             // taller, broader R in V1–V2 (mirror of posterior Q waves)
   stemi_infpost: stemi('Inferoposterior STEMI', [0.0,0.78,-0.62], [
     'ST elevation II, III, aVF with ST depression V1–V3.',
     'Usually dominant circumflex or RCA with posterolateral branch.',

@@ -445,7 +445,7 @@ const PATHOLOGIES = {
       'Flattened, inverted or biphasic T waves; shortened QT.',
       'Effect, not toxicity. Toxicity: frequent PVCs, bigeminy, atrial tachycardia with block, bidirectional VT, any AV block.'],
     eff(){ return { qtcAdd: -0.05, prAdd: 0.02 }; },
-    apply(c){ c.scale('t', 0.35); c.add(G(c.D + 0.085, 0.07, 0.03, 0.2, neg(dir(0.65,0.7,0.25)), 'st')); } },
+    apply(c){ c.scale('t', 0.35); c.add(G(c.D + 0.085, 0.07, 0.03, 0.3, neg(dir(0.65,0.7,0.25)), 'st')); } },
 
   hypothermia: { group: 'Environmental', name: 'Hypothermia', sev: { label: 'Core temperature', min: 24, max: 35, step: 0.5, def: 29, unit: '°C' },
     features: [
@@ -539,14 +539,18 @@ const PATHOLOGIES = {
       c.add(G(0.14*c.D, 0.06*c.D, 0.06*c.D, 0.28, dir(0.35,-0.95,0), 'q'));
       c.add(G(0.86*c.D, 0.08*c.D, 0.06*c.D, 0.2, dir(-0.5,0.05,0.85), 'q'));
       c.add(G(c.tPeak, 0.065, 0.05, 0.42, dir(-0.15,-0.25,-0.95), 't'));
-      c.add(G(c.tPeak, 0.065, 0.05, 0.2, dir(0.1,-1,0), 't')); } },
+      c.add(G(c.tPeak, 0.065, 0.05, 0.2, dir(0.1,-1,0), 't'));
+      c.add(G(0.1*c.D, 0.008, 0.01, 1, { III: -0.17, aVF: -0.06 }, 'q'));         // Q3: a small, narrow q in III
+      c.add(G(c.tPeak, 0.06, 0.045, 1, { III: -0.2, aVF: -0.07 }, 't')); } },     // T3: inverted T in III
   brugada: { group: 'Other', name: 'Brugada pattern', stages: [['1','Type 1: coved'], ['2','Type 2: saddleback']], features: [
       'Type 1 (diagnostic): coved ST elevation ≥ 2 mm in V1–V2 descending into an inverted T wave.',
       'Type 2: saddleback ST elevation ≥ 0.5 mm with upright or biphasic T (suggestive only).',
       'Pseudo-RBBB appearance in V1–V2 without wide S in the lateral leads.',
       'Unmasked by fever, sodium-channel blockers and high V1–V2 lead placement. Risk of VF and sudden death.'],
     apply(c){
-      if (c.stage === '2'){ c.add(PLAT(c.D - 0.006, c.D + 0.012, 0.004, 0.02, 1, { V1: 0.12, V2: 0.22 }, 'st')); c.add(PLAT(c.D + 0.01, c.tPeak, 0.02, 0.05, 1, { V1: 0.08, V2: 0.1 }, 'st')); }
+      if (c.stage === '2'){ c.add(G(c.D - 0.004, 0.012, 0.014, 1, { V1: 0.17, V2: 0.27 }, 'st'));                 // high take-off r′ / J point (about 2–3 mm)
+        c.add(PLAT(c.D + 0.01, c.tPeak, 0.02, 0.05, 1, { V1: 0.07, V2: 0.1 }, 'st'));                                 // saddle trough that stays about 1 mm above baseline
+        c.add(G(c.tPeak, 0.06, 0.05, 1, { V1: 0.12, V2: 0.18 }, 't')); }                                              // then an upright T
       else { c.add(PLAT(c.D - 0.008, c.D + 0.025, 0.004, 0.05, 1, { V1: 0.62, V2: 0.58, V3: 0.08 }, 'st')); c.add(G(c.tPeak + 0.01, 0.05, 0.05, 1, { V1: -0.22, V2: -0.62 }, 't')); }
     } },
   ber: { group: 'Other', name: 'Early repolarisation / normal-variant ST elevation', preset: { rate: 60 }, features: [

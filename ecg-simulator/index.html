@@ -805,8 +805,8 @@ function buildConducted(e, info){
   const axisRot = e.axis - 53;
   const comps = [];
   if (conduction === 'lbbb'){
-    comps.push(G(0.28*D, 0.15*D, 0.14*D, 0.95, dir(0.8,0.25,-0.5), 'q'));
-    comps.push(G(0.62*D, 0.16*D, 0.15*D, 1.25, dir(0.75,0.15,-0.62), 'q'));
+    comps.push(G(0.28*D, 0.15*D, 0.14*D, 1.15, dir(0.8,0.25,-0.5), 'q'));
+    comps.push(G(0.62*D, 0.16*D, 0.15*D, 1.45, dir(0.5,0.1,-0.86), 'q')); // posterior enough that V4 shows an rS, the transition at V5
   } else if (conduction === 'rbbb'){
     const Dn = Math.min(0.09, D*0.68);
     for (const cp of qrsNormal(Dn, initial)) comps.push(cp);
@@ -834,7 +834,7 @@ function buildConducted(e, info){
   const ctx = makeCtx(e, { D: Dtot, QT, tPeak, tsl, tsr, Tdir, axisRot });
   for (const cp of comps) ctx.add(cp);
   if (conduction === 'lbbb'){
-    const m = rotZ(dir(0.75,0.15,-0.62), rotBy);
+    const m = rotZ(dir(0.5,0.1,-0.86), rotBy);
     ctx.add(G(tPeak, tsl, tsr, 0.42, neg(m), 't'));
     ctx.add(PLAT(Dtot, tPeak, 0.01, 0.04, 0.14, neg(m), 'st'));
   } else {
@@ -1214,12 +1214,13 @@ class Sim {
     if (kind === 'junc' || kind === 'escJ' || kind === 'avnrt'){
       this.lastNodeExit = Math.max(this.lastNodeExit, t);
       if (this.r.atrial === 'none' && kind !== 'escJ'){
-        const off = kind === 'avnrt' ? 0.035 : 0.05;
-        const a = { t: t + off, kind: 'retro', status: 'retro', m: buildP('retro', this.e, 0), from: v };
+        const off = this.p.retroRP ? this.p.retroRP/1000 : kind === 'avnrt' ? 0.035 : 0.05; // optional retroRP (ms) and retroAmp (multiplier) make the retrograde P easier to see
+        const pm = buildP('retro', this.e, 0); if (this.p.retroAmp) scaleMorph(pm, this.p.retroAmp);
+        const a = { t: t + off, kind: 'retro', status: 'retro', m: pm, from: v };
         this.atr.push(a); this.atr.sort((x, y) => x.t - y.t); v.retro = a;
       }
     }
-    if (kind === 'escV' || kind === 'tdp' || (kind === 'vt' && this.rand() < 0.3) || (kind === 'aivr' && this.rand() < 0.6)) this.lastNodeExit = Math.max(this.lastNodeExit, t + 0.1); // retrograde concealment (intermittent in VT/AIVR, so sinus beats occasionally capture)
+    if (kind === 'escV' || kind === 'tdp' || (kind === 'vt' && this.rand() < 0.85) || (kind === 'aivr' && this.rand() < 0.6)) this.lastNodeExit = Math.max(this.lastNodeExit, t + 0.1); // retrograde concealment (frequent in VT, so capture beats stay occasional and cannot lock into bigeminy; intermittent in AIVR)
     this.addV(v);
   }
 }

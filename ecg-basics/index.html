@@ -370,6 +370,7 @@ details.deeper > summary{ cursor:pointer; font-family:var(--font-head); font-wei
 .chapter .ex-exp, .chapter .ex-review{ padding-left:0; } .chapter .ex-exp li{ max-width:none; }
 .exq .choices, .ex-nav{ margin-right:56px; }
 body:has(.exam) .totop{ display:none; }
+.exq .opts{ flex-wrap:wrap !important; overflow-x:visible; }
 .fig.big .paper-wrap{ background:linear-gradient(to left, rgba(0,0,0,.14), transparent 18px) right/18px 100% no-repeat local, var(--paper); }
 @media (max-width:640px){
   .exq{ padding:12px 0; border-inline:0; border-radius:0; margin-inline:-16px; }
@@ -3840,7 +3841,7 @@ The figure below puts them side by side.</div>
     { label: 'Dextrocardia', p: 'dextro', note: 'Everything upside down in lead I and the R wave shrinks across the chest leads. True dextrocardia, or swapped arm leads (check V1–V6).' }] },
     { type: '12', live: true, heart: true, ladder: true, title: 'Rhythms in inherited conditions', opts: [
     { label: 'CPVT: bidirectional VT', r: 'bivt', set: { rate: 120, vrate: 180 }, site: 'Calcium leaks from the sarcoplasmic reticulum during epinephrine surges and triggers beats alternately from two sites in the left ventricle (near the two fascicles), so the axis flips every beat.', note: 'Regular wide-complex tachycardia whose QRS axis alternates every beat (look at the limb leads). In a young person on exertion this is CPVT until proven otherwise; in an older patient think of digoxin toxicity.' },
-    { label: 'Congenital heart block', r: 'chb', set: { rate: 110, vrate: 55 }, site: 'Complete block in the AV node, damaged before birth (maternal anti-Ro antibodies). A junctional pacemaker below it takes over: narrow QRS.', note: 'P waves at 110 /min and narrow QRS complexes at 55 /min with no relationship between them. Narrow escape and a steady rate are typical of the congenital form.' },
+    { label: 'Congenital heart block', r: 'chb', set: { rate: 130, vrate: 55 }, site: 'Complete block in the AV node, damaged before birth (maternal anti-Ro antibodies). A junctional pacemaker below it takes over: narrow QRS.', note: 'P waves at 110 /min and narrow QRS complexes at 55 /min with no relationship between them. Narrow escape and a steady rate are typical of the congenital form.' },
     { label: 'Long QT: torsades', r: 'sinus', p: 'lqt2', set: { rate: 62 }, acts: ['tdp'], status0: 'Sinus rhythm with LQT2. Press the button to see how torsades starts.', note: 'In LQTS torsades is often pause-dependent: an ectopic, a pause, then an ectopic on the T wave.' },
     { label: 'WPW (Ebstein, PRKAG2)', r: 'sinus', p: 'wpw', note: 'Short PR and a delta wave. Look for a structural cause in the family: Ebstein anomaly or PRKAG2 cardiomyopathy.' }] }],
   quiz: [

@@ -101,8 +101,8 @@ const STEMI_CRIT = 'STEMI criteria (ESC 2023 / 4th UDMI): new ST elevation at th
 function stemiApply(c, d, mm, stage, antT){
   const a = (mm * 0.1) / c.maxAbs(d, ['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6']);
   if (stage === 'hyper'){
-    c.add(PLAT(c.D - 0.004, c.tPeak - 0.02, 0.006, 0.05, a*0.35, d, 'st'));
-    c.add(G(c.tPeak - 0.015, 0.075, 0.055, a*1.6, d, 't'));
+    c.add(PLAT(c.D - 0.004, c.tPeak - 0.02, 0.006, 0.05, a*0.1, d, 'st')); // J point barely lifted (under criteria): the T wave is the finding
+    c.add(G(c.tPeak, 0.075, 0.055, a*1.7, d, 't'));
     if (antT) c.add(G(c.tPeak + 0.01, 0.06, 0.05, a*antT*1.4, dir(0.05,0.05,1), 't'));
   } else if (stage === 'acute'){
     c.add(PLAT(c.D - 0.004, c.tPeak + 0.01, 0.005, 0.045, a, d, 'st'));
@@ -178,8 +178,10 @@ const PATHOLOGIES = {
       'Often 0.5–1 mm ST elevation in aVR.',
       'Pattern may be static; treat as an occlusion MI.'],
     apply(c){
-      c.add(PLAT(c.D - 0.006, c.D + 0.03, 0.004, 0.05, 1, { V1: -0.08, V2: -0.28, V3: -0.32, V4: -0.3, V5: -0.2, V6: -0.12, I: -0.05, II: -0.05, aVR: 0.08 }, 'st'));
-      c.add(G(c.tPeak - 0.02, 0.05, 0.045, 1, { V2: 0.6, V3: 0.75, V4: 0.65, V5: 0.4, V6: 0.2 }, 't'));
+      const J = { V1: -0.12, V2: -0.3, V3: -0.34, V4: -0.32, V5: -0.24, V6: -0.14, I: -0.06, II: -0.06, aVL: -0.03, aVF: -0.04, aVR: 0.1 };
+      c.add(PLAT(c.D - 0.006, c.D + 0.02, 0.004, 0.012, 1, J, 'st'));                      // depressed J point
+      c.add(PLAT(c.D + 0.02, c.tPeak - 0.03, 0.002, 0.06, 0.6, J, 'st'));                   // straight upsloping ST back towards the baseline
+      c.add(G(c.tPeak - 0.02, 0.05, 0.045, 1, { V1: 0.25, V2: 0.75, V3: 0.9, V4: 0.8, V5: 0.5, V6: 0.25 }, 't'));
     } },
 
   hyperk: { group: 'Electrolytes', name: 'Hyperkalaemia', sev: { label: 'Serum K⁺', min: 5.5, max: 9.5, step: 0.1, def: 7.0, unit: 'mmol/L' },
@@ -660,11 +662,11 @@ function buildVentricular(kind, e, info){
   let D = 0.16, v1, v2, tAmp = 0.45, spike = false;
   if (kind === 'paced'){ D = 0.16; v1 = dir(0.35,-0.75,-0.55); v2 = dir(0.55,-0.55,-0.55); spike = true; }
   else if (kind === 'vt' || kind === 'escV' || kind === 'aivr' || (kind === 'pvc' && e.pvcOrigin === 'lv')){ D = kind === 'vt' ? 0.17 : 0.16; v1 = dir(-0.35,-0.75,0.6); v2 = dir(0.15,-0.6,0.75); }
-  else if (kind === 'tdp'){ D = 0.14; const ph = 2*Math.PI*info.t/2.6; v1 = norm([Math.cos(ph), 0.4*Math.sin(ph), 0.6*Math.sin(ph+1)]); v2 = v1; tAmp = 0.2; }
+  else if (kind === 'tdp'){ D = 0.14; const sw = Math.sin(Math.PI*info.t/2.6), cw = Math.cos(Math.PI*info.t/2.6); v1 = norm([0.3*cw, sw, 0.45*sw + 0.25*cw]); v2 = v1; tAmp = 0.2; } // the axis swings through zero where the envelope is narrowest, so the complexes twist about the baseline in spindles
   else { D = 0.15; v1 = dir(0.35,0.85,-0.45); v2 = dir(0.6,0.5,-0.6); }
   if (e.qrs > 0.12) D = Math.max(D, e.qrs + 0.04);
   let amp = 1;
-  if (kind === 'tdp') amp = 0.35 + 0.95*Math.abs(Math.sin(Math.PI*info.t/2.6));
+  if (kind === 'tdp') amp = 0.3 + 1.2*Math.abs(Math.sin(Math.PI*info.t/2.6));
   if (spike) comps.push(Object.assign(G(0, 0.0012, 0.0012, 1.4, null, 'spike'), { w: 'all' }));
   comps.push(G(0.32*D, 0.15*D, 0.15*D, 1.35*amp, v1, 'q'));
   comps.push(G(0.66*D, 0.14*D, 0.13*D, 0.6*amp, v2, 'q'));
@@ -953,6 +955,7 @@ class Sim {
   doPending(pv){
     const t = pv.t;
     if (t - this.lastV < this.e.vERP){ pv.src.status = 'vref'; return; }
+    if (this.r.auto === 'aivr' && pv.kind === 'cond' && ['vt','aivr','escV'].includes(this.lastVkind) && t - this.lastV < 0.4){ pv.src.status = 'vref'; return; } // a wide ventricular beat leaves the myocardium refractory through its T wave: no capture on the T
     const coupling = t - this.lastV;
     const bbERP = 0.27 + 0.13*this.prevRR;
     const aberrant = pv.kind === 'cond' && ['cond','aber','ap'].includes(this.lastVkind) && coupling < bbERP && coupling < 0.5;

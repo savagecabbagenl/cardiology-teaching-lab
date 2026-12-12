@@ -4080,7 +4080,7 @@ function show(id, scroll){
   inits.forEach(f => f());
   // lighter figures: the measuring hint on the first figure only; the heart animation on the first live figure only (others on request)
   sec.querySelectorAll('.fig').forEach((fg, k) => { if (k) fg.classList.add('no-hint'); });
-  sec.querySelectorAll('.heartbox').forEach((hb, k) => { if (!k) return; hb.hidden = true; const ft = hb.closest('.fig') && hb.closest('.fig').querySelector('.fig-foot'); if (!ft) return;
+  sec.querySelectorAll('.heartbox').forEach((hb, k) => { if (!k) return; const fx = FIGS.find(x => x.el === hb.closest('.fig')); if (fx && fx.acts && fx.acts.length) return; hb.hidden = true; const ft = hb.closest('.fig') && hb.closest('.fig').querySelector('.fig-foot'); if (!ft) return;
     const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'btn'; bt.textContent = 'Show heart animation'; bt.addEventListener('click', () => { hb.hidden = !hb.hidden; bt.textContent = hb.hidden ? 'Show heart animation' : 'Hide heart animation'; dispatchEvent(new Event('resize')); }); ft.prepend(bt); });
   markToc(c.id);
   document.title = `${c.t} · ECG Basics`;

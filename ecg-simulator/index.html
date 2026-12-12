@@ -967,6 +967,7 @@ class Sim {
       this.tGen = Math.max(cut, this.lastV);
       this.nextA = this.nextAtrialAfter(lastA, cut);
       if (this.lastNodeExit > cut) this.lastNodeExit = cut;
+      if (this.pmLastV > cut) this.pmLastV = this.lastV; // a sensed or paced beat that was generated ahead and has just been dropped must not delay the next pacing interval
     }
     // continuous segments (AF baseline, VF)
     const cont = this.r.atrial === 'af' ? 'af' : this.r.auto === 'vf' ? 'vf' : null;

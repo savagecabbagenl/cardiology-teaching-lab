@@ -181,13 +181,13 @@ body.trk-bed .rail a.hasbed .n::after{ content:'●'; color:var(--ok); font-size
 .dpath .strip{ fill:var(--mon-bg); stroke:#163128; } .dpath .mg{ stroke:var(--mon-grid); stroke-width:.8; } .dpath text.mtx{ fill:var(--mon-text); font-family:var(--font-mono); } .dpath .pdot{ fill:var(--mon-ap); } .dpath text.ptx{ fill:var(--mon-ap); font:700 10.5px var(--font-mono); } .dpath .rpb{ stroke:var(--mon-ap); stroke-width:1.4; } .dpath .prb{ stroke:var(--mon-text); stroke-width:1.4; opacity:.7; } .dpath text.rpt{ fill:var(--mon-ap); font:600 10.5px var(--font-mono); } .dpath text.prt{ fill:var(--mon-text); font:600 10.5px var(--font-mono); } .dpath .ecg{ fill:none; stroke:var(--mon-trace); stroke-width:1.6; stroke-linejoin:round; filter:drop-shadow(0 0 2px var(--mon-trace)); } .dpath .cur{ stroke:#e8fff2; opacity:.55; stroke-width:1.5; opacity:.8; }
 .dpath .fig-head button{ font:inherit; font-size:12.5px; padding:3px 10px; border-radius:6px; border:1px solid var(--ctl-line); background:var(--surface); color:var(--fg); cursor:pointer; min-height:28px; }
 .zoomfig .zsc{ font-size:12px; color:var(--muted); } .zoomfig .zrow{ display:flex; flex-wrap:wrap; gap:14px; justify-content:center; padding:10px 12px 0; }
-.avd .avstrip{ padding:10px 12px 0; overflow-x:auto; } .avd .avstrip svg{ display:block; width:100%; min-width:640px; }
+.avd .avstrip{ padding:10px 12px 0; overflow-x:auto; } .avd .avstrip svg{ display:block; width:100%; min-width:820px; }
 .avd .zg{ stroke:var(--grid-minor); stroke-width:.5; } .avd .zG{ stroke:var(--grid-major); stroke-width:1; } .avd .zt{ fill:none; stroke:#17232b; stroke-width:1.8; stroke-linejoin:round; }
 .avd .zl{ font:600 17px var(--font-body); paint-order:stroke; stroke:var(--paper); stroke-width:4px; } .avd .avl{ fill:#b3261e; } .avd .avc{ fill:#1b7a3a; } .avd .avf{ fill:#a85d00; }
 .avd .avp{ fill:#b3261e; opacity:.55; } .avd .avp.on{ opacity:1; } .avd .avb{ stroke:#b3261e; stroke-width:1; stroke-dasharray:3 3; }
 .avd .avk{ font:700 17px var(--font-body); fill:var(--muted); } .avd .avk.cap{ fill:#1b7a3a; } .avd .avk.fus{ fill:#a85d00; }
 .avd .avh{ fill:none; stroke-width:2.5; } .avd .avh.cap{ stroke:#1b7a3a; fill:rgba(27,122,58,.07); } .avd .avh.fus{ stroke:#a85d00; fill:rgba(168,93,0,.07); }
-.avd .avbeats{ display:flex; gap:14px; padding:10px 12px 0; flex-wrap:wrap; justify-content:center; } .avd .avbeat{ margin:0; flex:1 1 0; min-width:0; max-width:150px; } .avd .avbeats{ flex-wrap:nowrap !important; } .avd .avbeat svg{ width:100%; display:block; }
+.avd .avbeats{ display:flex; gap:14px; padding:10px 12px 0; flex-wrap:wrap; justify-content:center; } .avd .avbeat{ margin:0; flex:1 1 0; min-width:0; max-width:190px; } .avd .avbeats{ flex-wrap:nowrap !important; } .avd .avbeat svg{ width:100%; display:block; }
 .avd .avbeat figcaption{ font:700 12px var(--font-body); margin:0 0 3px; } .avd figcaption.vt{ color:var(--fg); } .avd figcaption.cap{ color:#1b7a3a; } .avd figcaption.fus{ color:#a85d00; }
 .zcell{ margin:0; flex:1 1 360px; max-width:640px; } .zcell figcaption{ font:600 12px var(--font-mono); color:var(--fg); margin:0 0 3px 2px; } .zcell svg{ width:100%; display:block; }
 .zcell .zg{ stroke:var(--grid-minor); stroke-width:.5; } .zcell .zG{ stroke:var(--grid-major); stroke-width:1; } .zcell .zb{ stroke:#1f5f9e; stroke-width:1; stroke-dasharray:4 4; opacity:.5; }
@@ -2856,9 +2856,11 @@ const ZOOM_VT = [
 function makeAVD(){
   const P = mkP({ r: 'vt', set: { vrate: 120, rate: 80, noise: 0, wander: 0, rsa: 0 } }); let sim, T0 = 0.1;
   for (let seed = 11; seed < 80; seed++){ sim = hookSim(new Sim(P, seed, -9), {}); sim.advance(20); let ok = false; // first seed whose 6 s window holds a capture, a fusion and a VT beat
-    for (T0 = 0.1; T0 < 13 && !ok; T0 += 0.5){ const w = sim.ven.filter(v => v.t > T0 + 0.3 && v.t < T0 + 5.6); ok = w.some(v => v.kind === 'cap') && w.some(v => v.kind === 'fus') && w.filter(v => v.kind === 'vt').length > 3; }
-    if (ok){ T0 -= 0.5; break; } }
-  const T1 = T0 + 6, mm = 6, pxs = 25*mm, W = (T1 - T0)*pxs, top = 1.6, bot = -1.4, H = (top - bot)*10*mm, li = LI.II;
+    // an 8 s window with the capture and the fusion beat well inside it (at least 1.5 s from either edge) and VT beats around each
+    sim.advance(40);
+    for (T0 = 0.1; T0 < 30 && !ok; T0 += 0.25){ const w = sim.ven.filter(v => v.t > T0 + 1.5 && v.t < T0 + 6.5), c = w.find(v => v.kind === 'cap'), fu = w.find(v => v.kind === 'fus'); ok = c && fu && Math.abs(c.t - fu.t) > 1.2 && sim.ven.filter(v => v.t > T0 && v.t < T0 + 8 && v.kind === 'vt').length > 8; }
+    if (ok){ T0 -= 0.25; break; } }
+  const T1 = T0 + 8, mm = 6, pxs = 25*mm, W = (T1 - T0)*pxs, top = 1.6, bot = -1.4, H = (top - bot)*10*mm, li = LI.II;
   const X = (t) => (t - T0)*pxs, Y = (u) => (top - u)*10*mm, y = (t) => signal(sim, t, li, { clean: true });
   const vs = sim.ven.filter(v => v.t > T0 + 0.05 && v.t < T1 - 0.15), ps = sim.atr.filter(a => a.t > T0 && a.t < T1 - 0.1);
   const cap = vs.find(v => v.kind === 'cap'), fus = vs.find(v => v.kind === 'fus'), vt = vs.find((v, i) => v.kind === 'vt' && i > 0 && vs[i - 1].kind === 'vt');
@@ -2878,9 +2880,12 @@ function makeAVD(){
       note: 'A <b>capture beat</b>: a sinus P wave happens to arrive when the ventricles have recovered from the last VT beat. It travels down the AV node and bundle branches as normal, so the QRS is narrow, normal-looking and a little early. The next VT beat resets the rhythm. Proof that the atria are not driving the broad beats.' },
     { label: 'Fusion beat', draw(){ const a = pFor(fus), x = X(fus.t), xa = X(pPeak(a)); return `<rect class="avh fus" x="${xa - 14}" y="-8" width="${x - xa + 60}" height="${H + 16}" rx="6"/><path class="avp on" d="M${xa - 6},-26 L${xa + 6},-26 L${xa},-15 Z"/><text class="zl avl" x="${xa - 16}" y="-36" text-anchor="${xa > W/2 ? 'end' : 'start'}">this P conducts just as the VT fires…</text><text class="zl avf" x="${Math.min(x, W - 200)}" y="${H + 30}" text-anchor="middle">…two wavefronts meet: a hybrid QRS (F)</text>`; },
       note: 'A <b>fusion beat</b>: the sinus impulse comes down the normal pathway at almost the same moment as the VT impulse leaves its circuit. Each activates part of the ventricles, so the QRS is a blend: narrower than the VT beats but wider than a normal beat, with an in-between shape. Compare the three beats below.' }];
-  const beat = (v, lab, cls) => { const a = v.t - 0.08, b = v.t + 0.42, w = (b - a)*pxs; let pts = []; for (let t = a; t <= b; t += 0.003) pts.push(((t - a)*pxs).toFixed(1) + ',' + Y(y(t)).toFixed(1));
-    let g = `<rect width="${w}" height="${H}" fill="var(--paper)"/>`; for (let i = 0; i <= w/mm; i++) g += `<line x1="${i*mm}" y1="0" x2="${i*mm}" y2="${H}" class="${i % 5 ? 'zg' : 'zG'}"/>`; for (let j = 0; j <= H/mm; j++) g += `<line x1="0" y1="${j*mm}" x2="${w}" y2="${j*mm}" class="${j % 5 ? 'zg' : 'zG'}"/>`;
-    return `<figure class="avbeat"><figcaption class="${cls}">${lab}</figcaption><svg viewBox="-2 -2 ${w + 4} ${H + 4}" role="img" aria-label="${lab}">${g}<polyline class="zt" points="${pts.join(' ')}"/></svg></figure>`; };
+  // close-ups: 0.7 s around each beat (so the P wave before a capture shows), all three on the same vertical scale, cropped to whole 5 mm boxes around the traces
+  let bLo = 9, bHi = -9; for (const v of [vt, fus, cap]) for (let t = v.t - 0.24; t <= v.t + 0.46; t += 0.004){ const u = y(t); bLo = Math.min(bLo, u); bHi = Math.max(bHi, u); }
+  const bTop = Math.ceil((bHi + 0.15)*2)/2, bBot = Math.floor((bLo - 0.15)*2)/2, BH = (bTop - bBot)*10*mm, BY = (u) => (bTop - u)*10*mm;
+  const beat = (v, lab, cls) => { const a = v.t - 0.24, b = v.t + 0.46, w = (b - a)*pxs; let pts = []; for (let t = a; t <= b; t += 0.003) pts.push(((t - a)*pxs).toFixed(1) + ',' + BY(y(t)).toFixed(1));
+    let g = `<rect width="${w}" height="${BH}" fill="var(--paper)"/>`; for (let i = 0; i <= w/mm; i++) g += `<line x1="${i*mm}" y1="0" x2="${i*mm}" y2="${BH}" class="${i % 5 ? 'zg' : 'zG'}"/>`; for (let j = 0; j <= BH/mm; j++) g += `<line x1="0" y1="${j*mm}" x2="${w}" y2="${j*mm}" class="${j % 5 ? 'zg' : 'zG'}"/>`;
+    return `<figure class="avbeat"><figcaption class="${cls}">${lab}</figcaption><svg viewBox="-2 -2 ${w + 4} ${BH + 4}" role="img" aria-label="${lab}">${g}<polyline class="zt" points="${pts.join(' ')}"/></svg></figure>`; };
   const el = document.createElement('div'); el.className = 'fig zoomfig avd';
   el.innerHTML = `<div class="fig-head"><h4>Seeing VT: AV dissociation, capture and fusion beats</h4><span class="zsc">Lead II · 25 mm/s</span></div><div class="opts" role="group" aria-label="Show">${TABS.map((t, i) => `<button type="button" data-i="${i}">${t.label}</button>`).join('')}</div>
     <div class="avstrip"><svg viewBox="-10 -58 ${W + 20} ${H + 108}" role="img" aria-label="Lead II rhythm strip of VT with P waves marked, one capture beat and one fusion beat"><g class="avdyn"></g>${G0}<g class="avtop"></g></svg></div>

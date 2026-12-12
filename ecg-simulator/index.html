@@ -296,8 +296,8 @@ const STEMI_CRIT = 'STEMI criteria (ESC 2023 / 4th UDMI): new ST elevation at th
 function stemiApply(c, d, mm, stage, antT){
   const a = (mm * 0.1) / c.maxAbs(d, ['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6']);
   if (stage === 'hyper'){
-    c.add(PLAT(c.D - 0.004, c.tPeak - 0.02, 0.006, 0.05, a*0.35, d, 'st'));
-    c.add(G(c.tPeak - 0.015, 0.075, 0.055, a*1.6, d, 't'));
+    c.add(PLAT(c.D - 0.004, c.tPeak - 0.02, 0.006, 0.05, a*0.1, d, 'st')); // J point barely lifted (under criteria): the T wave is the finding
+    c.add(G(c.tPeak, 0.075, 0.055, a*1.7, d, 't'));
     if (antT) c.add(G(c.tPeak + 0.01, 0.06, 0.05, a*antT*1.4, dir(0.05,0.05,1), 't'));
   } else if (stage === 'acute'){
     c.add(PLAT(c.D - 0.004, c.tPeak + 0.01, 0.005, 0.045, a, d, 'st'));
@@ -332,7 +332,7 @@ const PATHOLOGIES = {
     'ST elevation in I and aVL, ± V5–V6; can be subtle (small voltages in aVL).',
     'Reciprocal ST depression in III and aVF is often more obvious than the elevation.',
     'Shown here with lateral precordial (V5–V6) involvement. Isolated first-diagonal occlusion can instead give the "South African flag": STE in I, aVL and V2 with depression in III (not drawn here).']),
-  stemi_inf: stemi('Inferior STEMI (RCA)', [-0.25,0.95,-0.35], [
+  stemi_inf: stemi('Inferior STEMI (RCA)', [-0.36,0.92,-0.3], [
     'ST elevation II, III, aVF with STE III > II (vector points rightward, typical of RCA).',
     'Reciprocal ST depression in aVL (and I): aVL depression is a sensitive early sign.',
     'Look for bradycardia and AV block (AV nodal artery usually from RCA).',
@@ -344,7 +344,12 @@ const PATHOLOGIES = {
   stemi_post: stemi('Posterior STEMI (circumflex)', [0.12,0.1,-1], [
     'Horizontal ST depression V1–V3 with an upright terminal T wave: the mirror image of posterior STE. The upright T helps separate it from subendocardial ischaemia.',
     'Tall, broad R waves in V1–V2 (R/S > 1) when evolved: the mirror image of posterior Q waves.',
-    'ST elevation ≥ 0.5 mm in V7–V9 (≥ 1 mm in men < 40) confirms it (switch on the posterior leads).'], { extraLeads: true, antT: 1.1 }),
+    'ST elevation ≥ 0.5 mm in V7–V9 (≥ 1 mm in men < 40) confirms it (switch on the posterior leads).'], { extraLeads: true, antT: 1.1,
+    apply(c){ if (c.stage !== 'acute') return stemiApply(c, this.stDir, c.sev, c.stage, this.antT);
+      const d = this.stDir, a = (c.sev*0.1) / c.maxAbs(d, ['V1','V2','V3']);
+      c.add(PLAT(c.D - 0.004, c.tPeak - 0.04, 0.005, 0.03, a, d, 'st'));          // flat, horizontal ST depression in V1–V3 (the mirror of posterior ST elevation)
+      c.add(G(c.tPeak + 0.01, 0.06, 0.05, a*1.2, dir(0.05,0.05,1), 't'));          // then an upright T
+      c.add(G(0.5*c.D, 0.12*c.D, 0.12*c.D, 0.55, neg(d), 'q')); } }),             // taller, broader R in V1–V2 (mirror of posterior Q waves)
   stemi_infpost: stemi('Inferoposterior STEMI', [0.0,0.78,-0.62], [
     'ST elevation II, III, aVF with ST depression V1–V3.',
     'Usually dominant circumflex or RCA with posterolateral branch.',
@@ -373,8 +378,10 @@ const PATHOLOGIES = {
       'Often 0.5–1 mm ST elevation in aVR.',
       'Pattern may be static; treat as an occlusion MI.'],
     apply(c){
-      c.add(PLAT(c.D - 0.006, c.D + 0.03, 0.004, 0.05, 1, { V1: -0.08, V2: -0.28, V3: -0.32, V4: -0.3, V5: -0.2, V6: -0.12, I: -0.05, II: -0.05, aVR: 0.08 }, 'st'));
-      c.add(G(c.tPeak - 0.02, 0.05, 0.045, 1, { V2: 0.6, V3: 0.75, V4: 0.65, V5: 0.4, V6: 0.2 }, 't'));
+      const J = { V1: -0.12, V2: -0.3, V3: -0.34, V4: -0.32, V5: -0.24, V6: -0.14, I: -0.06, II: -0.06, aVL: -0.03, aVF: -0.04, aVR: 0.1 };
+      c.add(PLAT(c.D - 0.006, c.D + 0.02, 0.004, 0.012, 1, J, 'st'));                      // depressed J point
+      c.add(PLAT(c.D + 0.02, c.tPeak - 0.03, 0.002, 0.06, 0.6, J, 'st'));                   // straight upsloping ST back towards the baseline
+      c.add(G(c.tPeak - 0.02, 0.05, 0.045, 1, { V1: 0.25, V2: 0.75, V3: 0.9, V4: 0.8, V5: 0.5, V6: 0.25 }, 't'));
     } },
 
   hyperk: { group: 'Electrolytes', name: 'Hyperkalaemia', sev: { label: 'Serum K⁺', min: 5.5, max: 9.5, step: 0.1, def: 7.0, unit: 'mmol/L' },
@@ -438,7 +445,7 @@ const PATHOLOGIES = {
       'Flattened, inverted or biphasic T waves; shortened QT.',
       'Effect, not toxicity. Toxicity: frequent PVCs, bigeminy, atrial tachycardia with block, bidirectional VT, any AV block.'],
     eff(){ return { qtcAdd: -0.05, prAdd: 0.02 }; },
-    apply(c){ c.scale('t', 0.35); c.add(G(c.D + 0.085, 0.07, 0.03, 0.2, neg(dir(0.65,0.7,0.25)), 'st')); } },
+    apply(c){ c.scale('t', 0.35); c.add(G(c.D + 0.085, 0.07, 0.03, 0.3, neg(dir(0.65,0.7,0.25)), 'st')); } },
 
   hypothermia: { group: 'Environmental', name: 'Hypothermia', sev: { label: 'Core temperature', min: 24, max: 35, step: 0.5, def: 29, unit: '°C' },
     features: [
@@ -532,14 +539,18 @@ const PATHOLOGIES = {
       c.add(G(0.14*c.D, 0.06*c.D, 0.06*c.D, 0.28, dir(0.35,-0.95,0), 'q'));
       c.add(G(0.86*c.D, 0.08*c.D, 0.06*c.D, 0.2, dir(-0.5,0.05,0.85), 'q'));
       c.add(G(c.tPeak, 0.065, 0.05, 0.42, dir(-0.15,-0.25,-0.95), 't'));
-      c.add(G(c.tPeak, 0.065, 0.05, 0.2, dir(0.1,-1,0), 't')); } },
+      c.add(G(c.tPeak, 0.065, 0.05, 0.2, dir(0.1,-1,0), 't'));
+      c.add(G(0.1*c.D, 0.008, 0.01, 1, { III: -0.17, aVF: -0.06 }, 'q'));         // Q3: a small, narrow q in III
+      c.add(G(c.tPeak, 0.06, 0.045, 1, { III: -0.2, aVF: -0.07 }, 't')); } },     // T3: inverted T in III
   brugada: { group: 'Other', name: 'Brugada pattern', stages: [['1','Type 1: coved'], ['2','Type 2: saddleback']], features: [
       'Type 1 (diagnostic): coved ST elevation ≥ 2 mm in V1–V2 descending into an inverted T wave.',
       'Type 2: saddleback ST elevation ≥ 0.5 mm with upright or biphasic T (suggestive only).',
       'Pseudo-RBBB appearance in V1–V2 without wide S in the lateral leads.',
       'Unmasked by fever, sodium-channel blockers and high V1–V2 lead placement. Risk of VF and sudden death.'],
     apply(c){
-      if (c.stage === '2'){ c.add(PLAT(c.D - 0.006, c.D + 0.012, 0.004, 0.02, 1, { V1: 0.12, V2: 0.22 }, 'st')); c.add(PLAT(c.D + 0.01, c.tPeak, 0.02, 0.05, 1, { V1: 0.08, V2: 0.1 }, 'st')); }
+      if (c.stage === '2'){ c.add(G(c.D - 0.004, 0.012, 0.014, 1, { V1: 0.17, V2: 0.27 }, 'st'));                 // high take-off r′ / J point (about 2–3 mm)
+        c.add(PLAT(c.D + 0.01, c.tPeak, 0.02, 0.05, 1, { V1: 0.07, V2: 0.1 }, 'st'));                                 // saddle trough that stays about 1 mm above baseline
+        c.add(G(c.tPeak, 0.06, 0.05, 1, { V1: 0.12, V2: 0.18 }, 't')); }                                              // then an upright T
       else { c.add(PLAT(c.D - 0.008, c.D + 0.025, 0.004, 0.05, 1, { V1: 0.62, V2: 0.58, V3: 0.08 }, 'st')); c.add(G(c.tPeak + 0.01, 0.05, 0.05, 1, { V1: -0.22, V2: -0.62 }, 't')); }
     } },
   ber: { group: 'Other', name: 'Early repolarisation / normal-variant ST elevation', preset: { rate: 60 }, features: [
@@ -805,8 +816,8 @@ function buildConducted(e, info){
   const axisRot = e.axis - 53;
   const comps = [];
   if (conduction === 'lbbb'){
-    comps.push(G(0.28*D, 0.15*D, 0.14*D, 0.95, dir(0.8,0.25,-0.5), 'q'));
-    comps.push(G(0.62*D, 0.16*D, 0.15*D, 1.25, dir(0.75,0.15,-0.62), 'q'));
+    comps.push(G(0.28*D, 0.15*D, 0.14*D, 1.15, dir(0.8,0.25,-0.5), 'q'));
+    comps.push(G(0.62*D, 0.16*D, 0.15*D, 1.45, dir(0.5,0.1,-0.86), 'q')); // posterior enough that V4 shows an rS, the transition at V5
   } else if (conduction === 'rbbb'){
     const Dn = Math.min(0.09, D*0.68);
     for (const cp of qrsNormal(Dn, initial)) comps.push(cp);
@@ -834,7 +845,7 @@ function buildConducted(e, info){
   const ctx = makeCtx(e, { D: Dtot, QT, tPeak, tsl, tsr, Tdir, axisRot });
   for (const cp of comps) ctx.add(cp);
   if (conduction === 'lbbb'){
-    const m = rotZ(dir(0.75,0.15,-0.62), rotBy);
+    const m = rotZ(dir(0.5,0.1,-0.86), rotBy);
     ctx.add(G(tPeak, tsl, tsr, 0.42, neg(m), 't'));
     ctx.add(PLAT(Dtot, tPeak, 0.01, 0.04, 0.14, neg(m), 'st'));
   } else {
@@ -855,11 +866,11 @@ function buildVentricular(kind, e, info){
   let D = 0.16, v1, v2, tAmp = 0.45, spike = false;
   if (kind === 'paced'){ D = 0.16; v1 = dir(0.35,-0.75,-0.55); v2 = dir(0.55,-0.55,-0.55); spike = true; }
   else if (kind === 'vt' || kind === 'escV' || kind === 'aivr' || (kind === 'pvc' && e.pvcOrigin === 'lv')){ D = kind === 'vt' ? 0.17 : 0.16; v1 = dir(-0.35,-0.75,0.6); v2 = dir(0.15,-0.6,0.75); }
-  else if (kind === 'tdp'){ D = 0.14; const ph = 2*Math.PI*info.t/2.6; v1 = norm([Math.cos(ph), 0.4*Math.sin(ph), 0.6*Math.sin(ph+1)]); v2 = v1; tAmp = 0.2; }
+  else if (kind === 'tdp'){ D = 0.14; const sw = Math.sin(Math.PI*info.t/2.6), cw = Math.cos(Math.PI*info.t/2.6); v1 = norm([0.3*cw, sw, 0.45*sw + 0.25*cw]); v2 = v1; tAmp = 0.2; } // the axis swings through zero where the envelope is narrowest, so the complexes twist about the baseline in spindles
   else { D = 0.15; v1 = dir(0.35,0.85,-0.45); v2 = dir(0.6,0.5,-0.6); }
   if (e.qrs > 0.12) D = Math.max(D, e.qrs + 0.04);
   let amp = 1;
-  if (kind === 'tdp') amp = 0.35 + 0.95*Math.abs(Math.sin(Math.PI*info.t/2.6));
+  if (kind === 'tdp') amp = 0.3 + 1.2*Math.abs(Math.sin(Math.PI*info.t/2.6));
   if (spike) comps.push(Object.assign(G(0, 0.0012, 0.0012, 1.4, null, 'spike'), { w: 'all' }));
   comps.push(G(0.32*D, 0.15*D, 0.15*D, 1.35*amp, v1, 'q'));
   comps.push(G(0.66*D, 0.14*D, 0.13*D, 0.6*amp, v2, 'q'));
@@ -956,6 +967,7 @@ class Sim {
       this.tGen = Math.max(cut, this.lastV);
       this.nextA = this.nextAtrialAfter(lastA, cut);
       if (this.lastNodeExit > cut) this.lastNodeExit = cut;
+      if (this.pmLastV > cut) this.pmLastV = this.lastV; // a sensed or paced beat that was generated ahead and has just been dropped must not delay the next pacing interval
     }
     // continuous segments (AF baseline, VF)
     const cont = this.r.atrial === 'af' ? 'af' : this.r.auto === 'vf' ? 'vf' : null;
@@ -1148,6 +1160,7 @@ class Sim {
   doPending(pv){
     const t = pv.t;
     if (t - this.lastV < this.e.vERP){ pv.src.status = 'vref'; return; }
+    if (this.r.auto === 'aivr' && pv.kind === 'cond' && ['vt','aivr','escV'].includes(this.lastVkind) && t - this.lastV < 0.4){ pv.src.status = 'vref'; return; } // a wide ventricular beat leaves the myocardium refractory through its T wave: no capture on the T
     const coupling = t - this.lastV;
     const bbERP = 0.27 + 0.13*this.prevRR;
     const aberrant = pv.kind === 'cond' && ['cond','aber','ap'].includes(this.lastVkind) && coupling < bbERP && coupling < 0.5;
@@ -1214,12 +1227,13 @@ class Sim {
     if (kind === 'junc' || kind === 'escJ' || kind === 'avnrt'){
       this.lastNodeExit = Math.max(this.lastNodeExit, t);
       if (this.r.atrial === 'none' && kind !== 'escJ'){
-        const off = kind === 'avnrt' ? 0.035 : 0.05;
-        const a = { t: t + off, kind: 'retro', status: 'retro', m: buildP('retro', this.e, 0), from: v };
+        const off = this.p.retroRP ? this.p.retroRP/1000 : kind === 'avnrt' ? 0.035 : 0.05; // optional retroRP (ms) and retroAmp (multiplier) make the retrograde P easier to see
+        const pm = buildP('retro', this.e, 0); if (this.p.retroAmp) scaleMorph(pm, this.p.retroAmp);
+        const a = { t: t + off, kind: 'retro', status: 'retro', m: pm, from: v };
         this.atr.push(a); this.atr.sort((x, y) => x.t - y.t); v.retro = a;
       }
     }
-    if (kind === 'escV' || kind === 'tdp' || (kind === 'vt' && this.rand() < 0.3) || (kind === 'aivr' && this.rand() < 0.6)) this.lastNodeExit = Math.max(this.lastNodeExit, t + 0.1); // retrograde concealment (intermittent in VT/AIVR, so sinus beats occasionally capture)
+    if (kind === 'escV' || kind === 'tdp' || (kind === 'vt' && this.rand() < 0.85) || (kind === 'aivr' && this.rand() < 0.6)) this.lastNodeExit = Math.max(this.lastNodeExit, t + 0.1); // retrograde concealment (frequent in VT, so capture beats stay occasional and cannot lock into bigeminy; intermittent in AIVR)
     this.addV(v);
   }
 }
@@ -1252,7 +1266,7 @@ function contSignal(sim, t, li){
         const [f, ph] = AFF[k];
         const env = 0.6 + 0.4*Math.sin(2*Math.PI*0.37*t + k*2.1);
         const w = Math.sin(2*Math.PI*f*t + ph + 1.3*Math.sin(2*Math.PI*0.53*t + k)) * env;
-        s += 0.05 * w * projOf(AFV[k], tech)[li] * fade;
+        s += 0.05 * (sim.p.afAmp || 1) * w * projOf(AFV[k], tech)[li] * fade; // afAmp: coarse AF
       }
     } else if (sg.kind === 'vf'){
       const env = 0.55 + 0.45*Math.sin(2*Math.PI*0.21*t) * Math.sin(2*Math.PI*0.13*t + 1);

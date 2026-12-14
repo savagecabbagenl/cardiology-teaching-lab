@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cardiology Teaching Lab</title>
-<meta name="description" content="Free interactive cardiology teaching tools: ECG basics course, right heart cath simulator, ECG rhythm lab, PV loop simulator, heart sounds simulator and case-based Ticker Talks.">
+<meta name="description" content="ECG Basics: a free, interactive ECG course for medical students, residents and cath lab and CCU staff, with live rhythm strips, calipers, quizzes and a case-based exam.">
 <meta name="theme-color" content="#14202b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -34,6 +34,7 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(32px,6vw,52px);lin
 .strip .hr{position:absolute;top:8px;right:12px;font-family:var(--mono);font-size:12px;color:var(--trace)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 @media (max-width:720px){.grid{grid-template-columns:1fr}}
+.grid.single{grid-template-columns:1fr;max-width:720px}
 .tool{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:22px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .tool h2{margin:0;font-family:var(--display);font-weight:600;font-size:24px}
 .tag{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
@@ -56,26 +57,27 @@ body{margin:0}
   <header>
     <div class="eyebrow">Teaching tools · cardiology</div>
     <h1>Cardiology Teaching Lab</h1>
-    <p class="lede">Six tools in one place: learn ECG basics, simulate a right heart cath, read rhythm strips, explore pressure–volume loops, listen to heart sounds and murmurs, and present short case-based Ticker Talks.</p>
+    <p class="lede">Free interactive cardiology teaching, starting with ECG Basics: a step-by-step course with live strips, calipers, quizzes and a case-based exam. More tools are on the way.</p>
   </header>
 
   <div class="strip" aria-hidden="true"><canvas id="ecg"></canvas><div class="hr">HR 72 · NSR</div></div>
 
-  <section class="grid">
+  <section class="grid single">
+    <article class="tool">
+      <div class="tag">ECG course</div>
+      <h2>ECG Basics</h2>
+      <p>A 20-chapter course in six parts for students, residents and cath lab and CCU staff: rate, rhythm, axis, intervals, AV block, bundle branch blocks, AF and flutter, SVT, VT, torsades and cardiac arrest, hypertrophy, ischaemia, STEMI territories and mimics, inherited conditions, pacemakers and ICDs, with live strips, calipers and quick quizzes. Ends with a 113-question case-based exam (pick the number and difficulty) and an appendix on ladder diagrams.</p>
+      <div class="vars"><span>Rate</span><span>Axis</span><span>BBB</span><span>AV block</span><span>STEMI territories</span></div>
+      <div class="links"><a class="btn" href="ecg-basics/">Start the course</a></div>
+    </article>
+
+    <!-- Hidden while being refined (Dec 2026). Their pages are still online with noindex; to restore one, move its card back out of this comment and add it back to sw.js PRECACHE.
     <article class="tool">
       <div class="tag">Haemodynamics</div>
       <h2>Right Heart Cath Simulator</h2>
       <p>Advance the catheter through RA, RV, PA and wedge, read the waveforms and work through haemodynamic cases.</p>
       <div class="vars"><span>RA</span><span>RV</span><span>PA</span><span>PCWP</span><span>CO / CI</span><span>PVR (WU)</span></div>
       <div class="links"><a class="btn" href="rhc-simulator/">Open simulator</a></div>
-    </article>
-
-    <article class="tool">
-      <div class="tag">For medical students</div>
-      <h2>ECG Basics</h2>
-      <p>A 20-chapter course in six parts for students, residents and cath lab and CCU staff: rate, rhythm, axis, intervals, AV block, bundle branch blocks, AF and flutter, SVT, VT, torsades and cardiac arrest, hypertrophy, ischaemia, STEMI territories and mimics, inherited conditions, pacemakers and ICDs, with live strips, calipers and quick quizzes. Ends with a 113-question case-based exam (pick the number and difficulty) and an appendix on ladder diagrams.</p>
-      <div class="vars"><span>Rate</span><span>Axis</span><span>BBB</span><span>AV block</span><span>STEMI territories</span></div>
-      <div class="links"><a class="btn" href="ecg-basics/">Start the course</a></div>
     </article>
 
     <article class="tool">
@@ -109,9 +111,10 @@ body{margin:0}
       <div class="vars"><span>20 sessions</span><span>Case decisions</span><span>MCQs</span></div>
       <div class="links"><a class="btn" href="ticker-talks/">Open Ticker Talks</a></div>
     </article>
+    -->
   </section>
 
-  <footer>Work in progress, built with AI assistance, so mistakes are possible: please use Report a mistake if you spot one. Free to use and adapt for non-commercial teaching under <a href="about/">CC BY-NC-SA 4.0</a>. Add this page to your home screen and the tools keep working without a connection. For education only, not for clinical decision-making. <a href="about/">About, disclaimer and privacy</a>.</footer>
+  <footer>Work in progress, built with AI assistance, so mistakes are possible: please use Report a mistake if you spot one. Free to use and adapt for non-commercial teaching under <a href="about/">CC BY-NC-SA 4.0</a>. Add this page to your home screen and the course keeps working without a connection. For education only, not for clinical decision-making. <a href="about/">About, disclaimer and privacy</a>.</footer>
 </div>
 
 <script>

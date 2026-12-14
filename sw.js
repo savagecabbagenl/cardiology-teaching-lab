@@ -1,5 +1,5 @@
 // Offline support: every page is cached on first visit, pages refresh from the network when online.
-const VERSION = 'ctl-v67';
+const VERSION = 'ctl-v68';
 const PRECACHE = [
   "./",
   "index.html",
@@ -10,37 +10,12 @@ const PRECACHE = [
   "icons/icon.svg",
   "icons/icon-192.png",
   "icons/apple-touch-icon.png",
-  "rhc-simulator/",
-  "ecg-simulator/",
   "ecg-basics/",
   "ecg-basics/ecg-engine.js",
   "ecg-basics/heart-art.js",
   "ecg-basics/exam-bank.js",
   "ecg-basics/img/cor-front.webp",
-  "ecg-basics/img/cor-back.webp",
-  "pv-loop-simulator/",
-  "heart-sounds/",
-  "ticker-talks/",
-  "ticker-talks/01-STEMI-4-hours-from-the-cath-lab.html",
-  "ticker-talks/02-Severe-aortic-stenosis.html",
-  "ticker-talks/03-Rheumatic-mitral-stenosis.html",
-  "ticker-talks/04-Primary-mitral-regurgitation.html",
-  "ticker-talks/05-Functional-mitral-regurgitation.html",
-  "ticker-talks/06-Aortic-regurgitation.html",
-  "ticker-talks/07-HOCM.html",
-  "ticker-talks/08-Acute-decompensated-heart-failure.html",
-  "ticker-talks/09-Chronic-HFrEF.html",
-  "ticker-talks/10-AF-rapid-ventricular-response.html",
-  "ticker-talks/11-SVT-AVNRT.html",
-  "ticker-talks/12-Wide-complex-tachycardia.html",
-  "ticker-talks/13-Bradycardia-AV-block.html",
-  "ticker-talks/14-Cardiogenic-shock.html",
-  "ticker-talks/15-NSTE-ACS.html",
-  "ticker-talks/16-Cardiac-tamponade.html",
-  "ticker-talks/17-Aortic-dissection.html",
-  "ticker-talks/18-Syncope.html",
-  "ticker-talks/19-Post-cardiac-arrest-care.html",
-  "ticker-talks/20-Acute-pericarditis.html"
+  "ecg-basics/img/cor-back.webp"
 ];
 
 self.addEventListener('install', e => {

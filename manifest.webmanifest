@@ -1,7 +1,7 @@
 {
   "name": "Cardiology Teaching Lab",
   "short_name": "Cardio Lab",
-  "description": "Interactive cardiology teaching tools: RHC simulator, ECG rhythm lab, PV loop simulator, heart sounds simulator and Ticker Talks.",
+  "description": "Interactive cardiology teaching: ECG Basics, a step-by-step ECG course with live strips, quizzes and a case-based exam.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

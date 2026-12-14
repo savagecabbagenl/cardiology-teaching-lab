@@ -1,10 +1,11 @@
 // Offline support: every page is cached on first visit, pages refresh from the network when online.
-const VERSION = 'ctl-v68';
+const VERSION = 'ctl-v69';
 const PRECACHE = [
   "./",
   "index.html",
   "manifest.webmanifest",
   "ctl-notice.js",
+  "ctl-profile.js",
   "fonts/fonts.css",
   "about/",
   "icons/icon.svg",

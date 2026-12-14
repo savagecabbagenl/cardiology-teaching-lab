@@ -451,7 +451,7 @@ body:has(.exam) .totop{ display:none; }
   <nav class="rail" aria-label="Chapters">
     <h2>Chapters</h2>
     <ol id="toc"></ol>
-    <p class="src">Follows the conventional systematic order for reading an ECG. All explanations and tracings here are original. <a href="../about/">About, licence and privacy</a>.</p>
+    <p class="src">Follows the conventional systematic order for reading an ECG. All explanations and tracings here are original. <a href="../about/">About, licence and privacy</a>. <a href="#" data-edit-profile>Change your role or institution</a>.</p>
   </nav>
   <main id="main"></main>
 </div>
@@ -2118,6 +2118,7 @@ function makeExam(){
     dropFig();
     const rows = cur.ids.map((id, k) => ({ q: BANK[id], k, a: cur.ans[k] })).filter(r => r.a !== undefined);
     const ok = rows.filter(r => r.a === r.q.a).length, n = rows.length, pct = n ? Math.round(ok/n*100) : 0;
+    if (n && !reviewOnly){ const band = pct >= 90 ? '90-100' : pct >= 70 ? '70-89' : pct >= 50 ? '50-69' : '0-49'; ev('exam/finished/' + whoTag(), 'Exam finished: ' + whoTag()); ev('exam/score/' + band, `Exam score ${band}%`); }
     if (n && !reviewOnly) store.set('ecgb-exam-last', { v: BV, ok, n, pct, date: new Date().toLocaleDateString(), ids: cur.ids, ord: cur.ord, ans: cur.ans, trk: cur.trk });
     const byD = [1, 2, 3].map(d => { const r = rows.filter(x => x.q.d === d); return r.length ? `<div><span>${EXAM_LV[d]}</span><b>${r.filter(x => x.a === x.q.a).length} / ${r.length}</b></div>` : ''; }).join('');
     const miss = {}, tot = {}; rows.forEach(r => { tot[r.q.t] = (tot[r.q.t] || 0) + 1; if (r.a !== r.q.a) (miss[r.q.t] = miss[r.q.t] || []).push(r.q); });
@@ -4040,9 +4041,13 @@ function markToc(id){
   toc.querySelectorAll('a').forEach(a => { a.toggleAttribute('aria-current', false); if (a.dataset.id === id) a.setAttribute('aria-current', 'page'); a.classList.toggle('done', !!state.done[a.dataset.id]); });
   const cur = toc.querySelector('[aria-current]'); if (cur && cur.scrollIntoView && window.innerWidth <= 900) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
+// anonymous usage events (see ../ctl-profile.js); queued until that script has loaded
+const ev = (p, t) => window.ctlEvent ? window.ctlEvent(p, t) : (window.__ctlq = window.__ctlq || []).push([p, t]);
+const whoTag = () => window.ctlProfileTag ? window.ctlProfileTag() : 'unknown';
 let navigated = false;
 function show(id, scroll){
   const i = Math.max(0, CH.findIndex(c => c.id === id)); const c = CH[i];
+  ev('chapter/' + c.id, (c.appendix ? 'Appendix: ' : `Chapter ${i+1}: `) + c.t);
   for (const f of FIGS) if (f.io) f.io.disconnect();
   FIGS.length = 0;
   const sec = document.createElement('article'); sec.className = 'chapter' + (c.appendix ? ' appx' : '');
@@ -4109,6 +4114,7 @@ window.__ecgb = { CH, FIGS, show, measureSim, mkP };
 })();
 </script>
 <script src="../ctl-notice.js" defer></script>
+<script src="../ctl-profile.js" defer></script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{}))}</script>
 </body>
 </html>

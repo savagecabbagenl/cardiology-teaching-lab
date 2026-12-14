@@ -127,6 +127,7 @@
       var changed = !old.role || old.role !== p.role || old.pgy !== p.pgy || old.inst !== p.inst || old.other !== p.other;
       save(p);
       if (changed) sendProfile(p);
+      if (!old.role || old.role !== p.role) { try { window.dispatchEvent(new CustomEvent('ctl-profile', { detail: p })); } catch (x) {} }
       doc.documentElement.style.overflow = prevOverflow;
       v.remove();
     });

@@ -4107,6 +4107,9 @@ addEventListener('scroll', () => totop.classList.toggle('on', scrollY > innerHei
 const setTrack = (t) => { state.track = t; store.set('ecgb-track', t); document.body.classList.remove('trk-stu', 'trk-res', 'trk-bed'); document.body.classList.add('trk-' + t); document.querySelectorAll('.track button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t))); };
 document.querySelectorAll('.track button').forEach(b => b.addEventListener('click', () => { setTrack(b.dataset.t); show((location.hash || '#basics').slice(1)); }));
 setTrack(state.track);
+// the "Tell us about you" answer (../ctl-profile.js) sets the starting track; the switch can still change it
+const TRACK_FOR = { student: 'stu', resident: 'res', fellow: 'res', physician: 'res', nurse: 'bed', allied: 'bed', other: 'stu' };
+addEventListener('ctl-profile', (e) => { const t = TRACK_FOR[e.detail && e.detail.role]; if (t && t !== state.track){ setTrack(t); show((location.hash || '#basics').slice(1)); } });
 document.addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('details') && e.target.open) dispatchEvent(new Event('resize')); }, true);
 let rz = 0; addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => FIGS.forEach(drawFig)); });
 const mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', () => { CSSC = {}; FIGS.forEach(drawFig); });
